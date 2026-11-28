@@ -3,13 +3,13 @@
   "category": "User interface",
   "extensionNamespace": "",
   "fullName": "Shop",
-  "gdevelopVersion": ">=5.5.230",
+  "gdevelopVersion": ">=5.6.288",
   "helpPath": "",
   "iconUrl": "https://resources.gdevelop-app.com/assets/Icons/Line Hero Pack/Master/SVG/Shopping and Ecommerce/Shopping and Ecommerce_store_shop.svg",
   "name": "Shop",
   "previewIconUrl": "https://resources.gdevelop-app.com/assets/Icons/Line Hero Pack/Master/SVG/Shopping and Ecommerce/Shopping and Ecommerce_store_shop.svg",
   "shortDescription": "A shop dialog with tabs, money, upgrades with levels, locked items and items to equip, with a list or a grid of items.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": [
     "A shop to spend the money of the player: upgrades with levels, items bought once or again and again, skins to equip, locked items...",
     "",
@@ -4374,13 +4374,14 @@
               "conditions": [
                 {
                   "type": {
-                    "value": "IsCursorOnObject"
+                    "value": "IsCursorOnObject2"
                   },
                   "parameters": [
                     "Background",
                     "",
                     "",
-                    ""
+                    "",
+                    "yes"
                   ]
                 }
               ],
@@ -5373,6 +5374,12 @@
               "rightEdgeAnchor": 2,
               "topEdgeAnchor": 1,
               "useLegacyBottomAndRightAnchors": false
+            },
+            {
+              "name": "InterfaceElement",
+              "type": "InterfaceElement::InterfaceElement",
+              "blocksPointer": true,
+              "isModal": true
             }
           ]
         },
@@ -7725,65 +7732,856 @@
                       ]
                     },
                     {
+                      "type": "BuiltinCommonInstructions::Comment",
+                      "color": {
+                        "b": 109,
+                        "g": 230,
+                        "r": 255,
+                        "textB": 0,
+                        "textG": 0,
+                        "textR": 0
+                      },
+                      "comment": "Keyboard and gamepad, only when the shop has the focus (no dialog was opened above it): arrows to choose an item, Enter, Space or A to buy it, Q/E, Page up/down or the shoulder buttons to change the tab (also left/right in a list), Escape or B to close."
+                    },
+                    {
                       "type": "BuiltinCommonInstructions::Standard",
                       "conditions": [
                         {
                           "type": {
-                            "value": "BooleanVariable"
+                            "value": "HasInputFocus"
                           },
                           "parameters": [
-                            "ShouldCloseWithEscape",
-                            "True",
-                            ""
+                            "Object"
                           ]
-                        },
+                        }
+                      ],
+                      "actions": [],
+                      "events": [
                         {
-                          "type": {
-                            "value": "BuiltinCommonInstructions::Or"
-                          },
-                          "parameters": [],
-                          "subInstructions": [
+                          "type": "BuiltinCommonInstructions::Standard",
+                          "conditions": [
                             {
                               "type": {
-                                "value": "KeyFromTextJustPressed"
+                                "value": "BooleanVariable"
                               },
                               "parameters": [
-                                "",
-                                "\"Escape\""
+                                "ShouldCloseWithEscape",
+                                "True",
+                                ""
                               ]
                             },
                             {
                               "type": {
-                                "value": "Gamepads::IsButtonJustPressed"
+                                "value": "BuiltinCommonInstructions::Or"
+                              },
+                              "parameters": [],
+                              "subInstructions": [
+                                {
+                                  "type": {
+                                    "value": "KeyFromTextJustPressed"
+                                  },
+                                  "parameters": [
+                                    "",
+                                    "\"Escape\""
+                                  ]
+                                },
+                                {
+                                  "type": {
+                                    "value": "Gamepads::IsButtonJustPressed"
+                                  },
+                                  "parameters": [
+                                    "",
+                                    "1",
+                                    "\"B\"",
+                                    ""
+                                  ]
+                                }
+                              ]
+                            }
+                          ],
+                          "actions": [
+                            {
+                              "type": {
+                                "value": "SetBooleanVariable"
                               },
                               "parameters": [
-                                "",
-                                "1",
-                                "\"B\"",
+                                "WasClosed",
+                                "True",
+                                ""
+                              ]
+                            },
+                            {
+                              "type": {
+                                "value": "Shop::ShopDialog::Close"
+                              },
+                              "parameters": [
+                                "Object",
                                 ""
                               ]
                             }
                           ]
-                        }
-                      ],
-                      "actions": [
+                        },
                         {
-                          "type": {
-                            "value": "SetBooleanVariable"
-                          },
-                          "parameters": [
-                            "WasClosed",
-                            "True",
-                            ""
+                          "type": "BuiltinCommonInstructions::Standard",
+                          "conditions": [
+                            {
+                              "type": {
+                                "value": "BuiltinCommonInstructions::Or"
+                              },
+                              "parameters": [],
+                              "subInstructions": [
+                                {
+                                  "type": {
+                                    "value": "KeyFromTextJustPressed"
+                                  },
+                                  "parameters": [
+                                    "",
+                                    "\"Down\""
+                                  ]
+                                },
+                                {
+                                  "type": {
+                                    "value": "Gamepads::IsButtonJustPressed"
+                                  },
+                                  "parameters": [
+                                    "",
+                                    "1",
+                                    "\"Down\"",
+                                    ""
+                                  ]
+                                }
+                              ]
+                            }
+                          ],
+                          "actions": [
+                            {
+                              "type": {
+                                "value": "SetNumberVariable"
+                              },
+                              "parameters": [
+                                "FocusedIndex",
+                                "=",
+                                "clamp(FocusedIndex + (max(1, Columns)), 0, max(0, ListCount - 1))"
+                              ]
+                            },
+                            {
+                              "type": {
+                                "value": "SetBooleanVariable"
+                              },
+                              "parameters": [
+                                "IsFocusVisible",
+                                "True",
+                                ""
+                              ]
+                            }
+                          ],
+                          "events": [
+                            {
+                              "type": "BuiltinCommonInstructions::Standard",
+                              "conditions": [
+                                {
+                                  "type": {
+                                    "value": "BuiltinCommonInstructions::CompareNumbers"
+                                  },
+                                  "parameters": [
+                                    "floor(FocusedIndex / max(1, Columns)) * (ModelHeight + RowSpacing)",
+                                    "<",
+                                    "TargetScroll"
+                                  ]
+                                }
+                              ],
+                              "actions": [
+                                {
+                                  "type": {
+                                    "value": "SetNumberVariable"
+                                  },
+                                  "parameters": [
+                                    "TargetScroll",
+                                    "=",
+                                    "floor(FocusedIndex / max(1, Columns)) * (ModelHeight + RowSpacing)"
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "BuiltinCommonInstructions::Standard",
+                              "conditions": [
+                                {
+                                  "type": {
+                                    "value": "BuiltinCommonInstructions::CompareNumbers"
+                                  },
+                                  "parameters": [
+                                    "floor(FocusedIndex / max(1, Columns)) * (ModelHeight + RowSpacing) + ModelHeight + 2 * (ModelY - ViewTop)",
+                                    ">",
+                                    "TargetScroll + ViewHeight"
+                                  ]
+                                }
+                              ],
+                              "actions": [
+                                {
+                                  "type": {
+                                    "value": "SetNumberVariable"
+                                  },
+                                  "parameters": [
+                                    "TargetScroll",
+                                    "=",
+                                    "floor(FocusedIndex / max(1, Columns)) * (ModelHeight + RowSpacing) + ModelHeight + 2 * (ModelY - ViewTop) - ViewHeight"
+                                  ]
+                                }
+                              ]
+                            }
                           ]
                         },
                         {
-                          "type": {
-                            "value": "Shop::ShopDialog::Close"
-                          },
-                          "parameters": [
-                            "Object",
-                            ""
+                          "type": "BuiltinCommonInstructions::Standard",
+                          "conditions": [
+                            {
+                              "type": {
+                                "value": "BuiltinCommonInstructions::Or"
+                              },
+                              "parameters": [],
+                              "subInstructions": [
+                                {
+                                  "type": {
+                                    "value": "KeyFromTextJustPressed"
+                                  },
+                                  "parameters": [
+                                    "",
+                                    "\"Up\""
+                                  ]
+                                },
+                                {
+                                  "type": {
+                                    "value": "Gamepads::IsButtonJustPressed"
+                                  },
+                                  "parameters": [
+                                    "",
+                                    "1",
+                                    "\"Up\"",
+                                    ""
+                                  ]
+                                }
+                              ]
+                            }
+                          ],
+                          "actions": [
+                            {
+                              "type": {
+                                "value": "SetNumberVariable"
+                              },
+                              "parameters": [
+                                "FocusedIndex",
+                                "=",
+                                "clamp(FocusedIndex + (-max(1, Columns)), 0, max(0, ListCount - 1))"
+                              ]
+                            },
+                            {
+                              "type": {
+                                "value": "SetBooleanVariable"
+                              },
+                              "parameters": [
+                                "IsFocusVisible",
+                                "True",
+                                ""
+                              ]
+                            }
+                          ],
+                          "events": [
+                            {
+                              "type": "BuiltinCommonInstructions::Standard",
+                              "conditions": [
+                                {
+                                  "type": {
+                                    "value": "BuiltinCommonInstructions::CompareNumbers"
+                                  },
+                                  "parameters": [
+                                    "floor(FocusedIndex / max(1, Columns)) * (ModelHeight + RowSpacing)",
+                                    "<",
+                                    "TargetScroll"
+                                  ]
+                                }
+                              ],
+                              "actions": [
+                                {
+                                  "type": {
+                                    "value": "SetNumberVariable"
+                                  },
+                                  "parameters": [
+                                    "TargetScroll",
+                                    "=",
+                                    "floor(FocusedIndex / max(1, Columns)) * (ModelHeight + RowSpacing)"
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "BuiltinCommonInstructions::Standard",
+                              "conditions": [
+                                {
+                                  "type": {
+                                    "value": "BuiltinCommonInstructions::CompareNumbers"
+                                  },
+                                  "parameters": [
+                                    "floor(FocusedIndex / max(1, Columns)) * (ModelHeight + RowSpacing) + ModelHeight + 2 * (ModelY - ViewTop)",
+                                    ">",
+                                    "TargetScroll + ViewHeight"
+                                  ]
+                                }
+                              ],
+                              "actions": [
+                                {
+                                  "type": {
+                                    "value": "SetNumberVariable"
+                                  },
+                                  "parameters": [
+                                    "TargetScroll",
+                                    "=",
+                                    "floor(FocusedIndex / max(1, Columns)) * (ModelHeight + RowSpacing) + ModelHeight + 2 * (ModelY - ViewTop) - ViewHeight"
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "BuiltinCommonInstructions::Standard",
+                          "conditions": [
+                            {
+                              "type": {
+                                "value": "BuiltinCommonInstructions::CompareNumbers"
+                              },
+                              "parameters": [
+                                "Columns",
+                                ">",
+                                "1"
+                              ]
+                            },
+                            {
+                              "type": {
+                                "value": "BuiltinCommonInstructions::Or"
+                              },
+                              "parameters": [],
+                              "subInstructions": [
+                                {
+                                  "type": {
+                                    "value": "KeyFromTextJustPressed"
+                                  },
+                                  "parameters": [
+                                    "",
+                                    "\"Right\""
+                                  ]
+                                },
+                                {
+                                  "type": {
+                                    "value": "Gamepads::IsButtonJustPressed"
+                                  },
+                                  "parameters": [
+                                    "",
+                                    "1",
+                                    "\"Right\"",
+                                    ""
+                                  ]
+                                }
+                              ]
+                            }
+                          ],
+                          "actions": [
+                            {
+                              "type": {
+                                "value": "SetNumberVariable"
+                              },
+                              "parameters": [
+                                "FocusedIndex",
+                                "=",
+                                "clamp(FocusedIndex + (1), 0, max(0, ListCount - 1))"
+                              ]
+                            },
+                            {
+                              "type": {
+                                "value": "SetBooleanVariable"
+                              },
+                              "parameters": [
+                                "IsFocusVisible",
+                                "True",
+                                ""
+                              ]
+                            }
+                          ],
+                          "events": [
+                            {
+                              "type": "BuiltinCommonInstructions::Standard",
+                              "conditions": [
+                                {
+                                  "type": {
+                                    "value": "BuiltinCommonInstructions::CompareNumbers"
+                                  },
+                                  "parameters": [
+                                    "floor(FocusedIndex / max(1, Columns)) * (ModelHeight + RowSpacing)",
+                                    "<",
+                                    "TargetScroll"
+                                  ]
+                                }
+                              ],
+                              "actions": [
+                                {
+                                  "type": {
+                                    "value": "SetNumberVariable"
+                                  },
+                                  "parameters": [
+                                    "TargetScroll",
+                                    "=",
+                                    "floor(FocusedIndex / max(1, Columns)) * (ModelHeight + RowSpacing)"
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "BuiltinCommonInstructions::Standard",
+                              "conditions": [
+                                {
+                                  "type": {
+                                    "value": "BuiltinCommonInstructions::CompareNumbers"
+                                  },
+                                  "parameters": [
+                                    "floor(FocusedIndex / max(1, Columns)) * (ModelHeight + RowSpacing) + ModelHeight + 2 * (ModelY - ViewTop)",
+                                    ">",
+                                    "TargetScroll + ViewHeight"
+                                  ]
+                                }
+                              ],
+                              "actions": [
+                                {
+                                  "type": {
+                                    "value": "SetNumberVariable"
+                                  },
+                                  "parameters": [
+                                    "TargetScroll",
+                                    "=",
+                                    "floor(FocusedIndex / max(1, Columns)) * (ModelHeight + RowSpacing) + ModelHeight + 2 * (ModelY - ViewTop) - ViewHeight"
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "BuiltinCommonInstructions::Standard",
+                          "conditions": [
+                            {
+                              "type": {
+                                "value": "BuiltinCommonInstructions::CompareNumbers"
+                              },
+                              "parameters": [
+                                "Columns",
+                                ">",
+                                "1"
+                              ]
+                            },
+                            {
+                              "type": {
+                                "value": "BuiltinCommonInstructions::Or"
+                              },
+                              "parameters": [],
+                              "subInstructions": [
+                                {
+                                  "type": {
+                                    "value": "KeyFromTextJustPressed"
+                                  },
+                                  "parameters": [
+                                    "",
+                                    "\"Left\""
+                                  ]
+                                },
+                                {
+                                  "type": {
+                                    "value": "Gamepads::IsButtonJustPressed"
+                                  },
+                                  "parameters": [
+                                    "",
+                                    "1",
+                                    "\"Left\"",
+                                    ""
+                                  ]
+                                }
+                              ]
+                            }
+                          ],
+                          "actions": [
+                            {
+                              "type": {
+                                "value": "SetNumberVariable"
+                              },
+                              "parameters": [
+                                "FocusedIndex",
+                                "=",
+                                "clamp(FocusedIndex + (-1), 0, max(0, ListCount - 1))"
+                              ]
+                            },
+                            {
+                              "type": {
+                                "value": "SetBooleanVariable"
+                              },
+                              "parameters": [
+                                "IsFocusVisible",
+                                "True",
+                                ""
+                              ]
+                            }
+                          ],
+                          "events": [
+                            {
+                              "type": "BuiltinCommonInstructions::Standard",
+                              "conditions": [
+                                {
+                                  "type": {
+                                    "value": "BuiltinCommonInstructions::CompareNumbers"
+                                  },
+                                  "parameters": [
+                                    "floor(FocusedIndex / max(1, Columns)) * (ModelHeight + RowSpacing)",
+                                    "<",
+                                    "TargetScroll"
+                                  ]
+                                }
+                              ],
+                              "actions": [
+                                {
+                                  "type": {
+                                    "value": "SetNumberVariable"
+                                  },
+                                  "parameters": [
+                                    "TargetScroll",
+                                    "=",
+                                    "floor(FocusedIndex / max(1, Columns)) * (ModelHeight + RowSpacing)"
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "BuiltinCommonInstructions::Standard",
+                              "conditions": [
+                                {
+                                  "type": {
+                                    "value": "BuiltinCommonInstructions::CompareNumbers"
+                                  },
+                                  "parameters": [
+                                    "floor(FocusedIndex / max(1, Columns)) * (ModelHeight + RowSpacing) + ModelHeight + 2 * (ModelY - ViewTop)",
+                                    ">",
+                                    "TargetScroll + ViewHeight"
+                                  ]
+                                }
+                              ],
+                              "actions": [
+                                {
+                                  "type": {
+                                    "value": "SetNumberVariable"
+                                  },
+                                  "parameters": [
+                                    "TargetScroll",
+                                    "=",
+                                    "floor(FocusedIndex / max(1, Columns)) * (ModelHeight + RowSpacing) + ModelHeight + 2 * (ModelY - ViewTop) - ViewHeight"
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "BuiltinCommonInstructions::Standard",
+                          "conditions": [
+                            {
+                              "type": {
+                                "value": "BuiltinCommonInstructions::Or"
+                              },
+                              "parameters": [],
+                              "subInstructions": [
+                                {
+                                  "type": {
+                                    "value": "BuiltinCommonInstructions::Or"
+                                  },
+                                  "parameters": [],
+                                  "subInstructions": [
+                                    {
+                                      "type": {
+                                        "value": "KeyFromTextJustPressed"
+                                      },
+                                      "parameters": [
+                                        "",
+                                        "\"e\""
+                                      ]
+                                    },
+                                    {
+                                      "type": {
+                                        "value": "KeyFromTextJustPressed"
+                                      },
+                                      "parameters": [
+                                        "",
+                                        "\"PageDown\""
+                                      ]
+                                    },
+                                    {
+                                      "type": {
+                                        "value": "Gamepads::IsButtonJustPressed"
+                                      },
+                                      "parameters": [
+                                        "",
+                                        "1",
+                                        "\"RB\"",
+                                        ""
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": {
+                                    "value": "BuiltinCommonInstructions::And"
+                                  },
+                                  "parameters": [],
+                                  "subInstructions": [
+                                    {
+                                      "type": {
+                                        "value": "BuiltinCommonInstructions::CompareNumbers"
+                                      },
+                                      "parameters": [
+                                        "Columns",
+                                        "<=",
+                                        "1"
+                                      ]
+                                    },
+                                    {
+                                      "type": {
+                                        "value": "BuiltinCommonInstructions::Or"
+                                      },
+                                      "parameters": [],
+                                      "subInstructions": [
+                                        {
+                                          "type": {
+                                            "value": "KeyFromTextJustPressed"
+                                          },
+                                          "parameters": [
+                                            "",
+                                            "\"Right\""
+                                          ]
+                                        },
+                                        {
+                                          "type": {
+                                            "value": "Gamepads::IsButtonJustPressed"
+                                          },
+                                          "parameters": [
+                                            "",
+                                            "1",
+                                            "\"Right\"",
+                                            ""
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ],
+                          "actions": [
+                            {
+                              "type": {
+                                "value": "Shop::ShopDialog::ShowNextCategory"
+                              },
+                              "parameters": [
+                                "Object",
+                                "1",
+                                ""
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "BuiltinCommonInstructions::Standard",
+                          "conditions": [
+                            {
+                              "type": {
+                                "value": "BuiltinCommonInstructions::Or"
+                              },
+                              "parameters": [],
+                              "subInstructions": [
+                                {
+                                  "type": {
+                                    "value": "BuiltinCommonInstructions::Or"
+                                  },
+                                  "parameters": [],
+                                  "subInstructions": [
+                                    {
+                                      "type": {
+                                        "value": "KeyFromTextJustPressed"
+                                      },
+                                      "parameters": [
+                                        "",
+                                        "\"q\""
+                                      ]
+                                    },
+                                    {
+                                      "type": {
+                                        "value": "KeyFromTextJustPressed"
+                                      },
+                                      "parameters": [
+                                        "",
+                                        "\"PageUp\""
+                                      ]
+                                    },
+                                    {
+                                      "type": {
+                                        "value": "Gamepads::IsButtonJustPressed"
+                                      },
+                                      "parameters": [
+                                        "",
+                                        "1",
+                                        "\"LB\"",
+                                        ""
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": {
+                                    "value": "BuiltinCommonInstructions::And"
+                                  },
+                                  "parameters": [],
+                                  "subInstructions": [
+                                    {
+                                      "type": {
+                                        "value": "BuiltinCommonInstructions::CompareNumbers"
+                                      },
+                                      "parameters": [
+                                        "Columns",
+                                        "<=",
+                                        "1"
+                                      ]
+                                    },
+                                    {
+                                      "type": {
+                                        "value": "BuiltinCommonInstructions::Or"
+                                      },
+                                      "parameters": [],
+                                      "subInstructions": [
+                                        {
+                                          "type": {
+                                            "value": "KeyFromTextJustPressed"
+                                          },
+                                          "parameters": [
+                                            "",
+                                            "\"Left\""
+                                          ]
+                                        },
+                                        {
+                                          "type": {
+                                            "value": "Gamepads::IsButtonJustPressed"
+                                          },
+                                          "parameters": [
+                                            "",
+                                            "1",
+                                            "\"Left\"",
+                                            ""
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ],
+                          "actions": [
+                            {
+                              "type": {
+                                "value": "Shop::ShopDialog::ShowNextCategory"
+                              },
+                              "parameters": [
+                                "Object",
+                                "-1",
+                                ""
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "BuiltinCommonInstructions::Standard",
+                          "conditions": [
+                            {
+                              "type": {
+                                "value": "BuiltinCommonInstructions::Or"
+                              },
+                              "parameters": [],
+                              "subInstructions": [
+                                {
+                                  "type": {
+                                    "value": "KeyFromTextJustPressed"
+                                  },
+                                  "parameters": [
+                                    "",
+                                    "\"Return\""
+                                  ]
+                                },
+                                {
+                                  "type": {
+                                    "value": "KeyFromTextJustPressed"
+                                  },
+                                  "parameters": [
+                                    "",
+                                    "\"NumpadReturn\""
+                                  ]
+                                },
+                                {
+                                  "type": {
+                                    "value": "KeyFromTextJustPressed"
+                                  },
+                                  "parameters": [
+                                    "",
+                                    "\"Space\""
+                                  ]
+                                },
+                                {
+                                  "type": {
+                                    "value": "Gamepads::IsButtonJustPressed"
+                                  },
+                                  "parameters": [
+                                    "",
+                                    "1",
+                                    "\"A\"",
+                                    ""
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": {
+                                "value": "BuiltinCommonInstructions::CompareStrings"
+                              },
+                              "parameters": [
+                                "FocusedItemId",
+                                "!=",
+                                "\"\""
+                              ]
+                            }
+                          ],
+                          "actions": [
+                            {
+                              "type": {
+                                "value": "SetBooleanVariable"
+                              },
+                              "parameters": [
+                                "IsFocusVisible",
+                                "True",
+                                ""
+                              ]
+                            },
+                            {
+                              "type": {
+                                "value": "Shop::ShopDialog::TryToBuy"
+                              },
+                              "parameters": [
+                                "Object",
+                                "FocusedItemId",
+                                ""
+                              ]
+                            }
                           ]
                         }
                       ]
@@ -7798,782 +8596,7 @@
                         "textG": 0,
                         "textR": 0
                       },
-                      "comment": "Keyboard and gamepad: arrows to choose an item, Enter, Space or A to buy it, Q/E, Page up/down or the shoulder buttons to change the tab (also left/right in a list)."
-                    },
-                    {
-                      "type": "BuiltinCommonInstructions::Standard",
-                      "conditions": [
-                        {
-                          "type": {
-                            "value": "BuiltinCommonInstructions::Or"
-                          },
-                          "parameters": [],
-                          "subInstructions": [
-                            {
-                              "type": {
-                                "value": "KeyFromTextJustPressed"
-                              },
-                              "parameters": [
-                                "",
-                                "\"Down\""
-                              ]
-                            },
-                            {
-                              "type": {
-                                "value": "Gamepads::IsButtonJustPressed"
-                              },
-                              "parameters": [
-                                "",
-                                "1",
-                                "\"Down\"",
-                                ""
-                              ]
-                            }
-                          ]
-                        }
-                      ],
-                      "actions": [
-                        {
-                          "type": {
-                            "value": "SetNumberVariable"
-                          },
-                          "parameters": [
-                            "FocusedIndex",
-                            "=",
-                            "clamp(FocusedIndex + (max(1, Columns)), 0, max(0, ListCount - 1))"
-                          ]
-                        },
-                        {
-                          "type": {
-                            "value": "SetBooleanVariable"
-                          },
-                          "parameters": [
-                            "IsFocusVisible",
-                            "True",
-                            ""
-                          ]
-                        }
-                      ],
-                      "events": [
-                        {
-                          "type": "BuiltinCommonInstructions::Standard",
-                          "conditions": [
-                            {
-                              "type": {
-                                "value": "BuiltinCommonInstructions::CompareNumbers"
-                              },
-                              "parameters": [
-                                "floor(FocusedIndex / max(1, Columns)) * (ModelHeight + RowSpacing)",
-                                "<",
-                                "TargetScroll"
-                              ]
-                            }
-                          ],
-                          "actions": [
-                            {
-                              "type": {
-                                "value": "SetNumberVariable"
-                              },
-                              "parameters": [
-                                "TargetScroll",
-                                "=",
-                                "floor(FocusedIndex / max(1, Columns)) * (ModelHeight + RowSpacing)"
-                              ]
-                            }
-                          ]
-                        },
-                        {
-                          "type": "BuiltinCommonInstructions::Standard",
-                          "conditions": [
-                            {
-                              "type": {
-                                "value": "BuiltinCommonInstructions::CompareNumbers"
-                              },
-                              "parameters": [
-                                "floor(FocusedIndex / max(1, Columns)) * (ModelHeight + RowSpacing) + ModelHeight + 2 * (ModelY - ViewTop)",
-                                ">",
-                                "TargetScroll + ViewHeight"
-                              ]
-                            }
-                          ],
-                          "actions": [
-                            {
-                              "type": {
-                                "value": "SetNumberVariable"
-                              },
-                              "parameters": [
-                                "TargetScroll",
-                                "=",
-                                "floor(FocusedIndex / max(1, Columns)) * (ModelHeight + RowSpacing) + ModelHeight + 2 * (ModelY - ViewTop) - ViewHeight"
-                              ]
-                            }
-                          ]
-                        }
-                      ]
-                    },
-                    {
-                      "type": "BuiltinCommonInstructions::Standard",
-                      "conditions": [
-                        {
-                          "type": {
-                            "value": "BuiltinCommonInstructions::Or"
-                          },
-                          "parameters": [],
-                          "subInstructions": [
-                            {
-                              "type": {
-                                "value": "KeyFromTextJustPressed"
-                              },
-                              "parameters": [
-                                "",
-                                "\"Up\""
-                              ]
-                            },
-                            {
-                              "type": {
-                                "value": "Gamepads::IsButtonJustPressed"
-                              },
-                              "parameters": [
-                                "",
-                                "1",
-                                "\"Up\"",
-                                ""
-                              ]
-                            }
-                          ]
-                        }
-                      ],
-                      "actions": [
-                        {
-                          "type": {
-                            "value": "SetNumberVariable"
-                          },
-                          "parameters": [
-                            "FocusedIndex",
-                            "=",
-                            "clamp(FocusedIndex + (-max(1, Columns)), 0, max(0, ListCount - 1))"
-                          ]
-                        },
-                        {
-                          "type": {
-                            "value": "SetBooleanVariable"
-                          },
-                          "parameters": [
-                            "IsFocusVisible",
-                            "True",
-                            ""
-                          ]
-                        }
-                      ],
-                      "events": [
-                        {
-                          "type": "BuiltinCommonInstructions::Standard",
-                          "conditions": [
-                            {
-                              "type": {
-                                "value": "BuiltinCommonInstructions::CompareNumbers"
-                              },
-                              "parameters": [
-                                "floor(FocusedIndex / max(1, Columns)) * (ModelHeight + RowSpacing)",
-                                "<",
-                                "TargetScroll"
-                              ]
-                            }
-                          ],
-                          "actions": [
-                            {
-                              "type": {
-                                "value": "SetNumberVariable"
-                              },
-                              "parameters": [
-                                "TargetScroll",
-                                "=",
-                                "floor(FocusedIndex / max(1, Columns)) * (ModelHeight + RowSpacing)"
-                              ]
-                            }
-                          ]
-                        },
-                        {
-                          "type": "BuiltinCommonInstructions::Standard",
-                          "conditions": [
-                            {
-                              "type": {
-                                "value": "BuiltinCommonInstructions::CompareNumbers"
-                              },
-                              "parameters": [
-                                "floor(FocusedIndex / max(1, Columns)) * (ModelHeight + RowSpacing) + ModelHeight + 2 * (ModelY - ViewTop)",
-                                ">",
-                                "TargetScroll + ViewHeight"
-                              ]
-                            }
-                          ],
-                          "actions": [
-                            {
-                              "type": {
-                                "value": "SetNumberVariable"
-                              },
-                              "parameters": [
-                                "TargetScroll",
-                                "=",
-                                "floor(FocusedIndex / max(1, Columns)) * (ModelHeight + RowSpacing) + ModelHeight + 2 * (ModelY - ViewTop) - ViewHeight"
-                              ]
-                            }
-                          ]
-                        }
-                      ]
-                    },
-                    {
-                      "type": "BuiltinCommonInstructions::Standard",
-                      "conditions": [
-                        {
-                          "type": {
-                            "value": "BuiltinCommonInstructions::CompareNumbers"
-                          },
-                          "parameters": [
-                            "Columns",
-                            ">",
-                            "1"
-                          ]
-                        },
-                        {
-                          "type": {
-                            "value": "BuiltinCommonInstructions::Or"
-                          },
-                          "parameters": [],
-                          "subInstructions": [
-                            {
-                              "type": {
-                                "value": "KeyFromTextJustPressed"
-                              },
-                              "parameters": [
-                                "",
-                                "\"Right\""
-                              ]
-                            },
-                            {
-                              "type": {
-                                "value": "Gamepads::IsButtonJustPressed"
-                              },
-                              "parameters": [
-                                "",
-                                "1",
-                                "\"Right\"",
-                                ""
-                              ]
-                            }
-                          ]
-                        }
-                      ],
-                      "actions": [
-                        {
-                          "type": {
-                            "value": "SetNumberVariable"
-                          },
-                          "parameters": [
-                            "FocusedIndex",
-                            "=",
-                            "clamp(FocusedIndex + (1), 0, max(0, ListCount - 1))"
-                          ]
-                        },
-                        {
-                          "type": {
-                            "value": "SetBooleanVariable"
-                          },
-                          "parameters": [
-                            "IsFocusVisible",
-                            "True",
-                            ""
-                          ]
-                        }
-                      ],
-                      "events": [
-                        {
-                          "type": "BuiltinCommonInstructions::Standard",
-                          "conditions": [
-                            {
-                              "type": {
-                                "value": "BuiltinCommonInstructions::CompareNumbers"
-                              },
-                              "parameters": [
-                                "floor(FocusedIndex / max(1, Columns)) * (ModelHeight + RowSpacing)",
-                                "<",
-                                "TargetScroll"
-                              ]
-                            }
-                          ],
-                          "actions": [
-                            {
-                              "type": {
-                                "value": "SetNumberVariable"
-                              },
-                              "parameters": [
-                                "TargetScroll",
-                                "=",
-                                "floor(FocusedIndex / max(1, Columns)) * (ModelHeight + RowSpacing)"
-                              ]
-                            }
-                          ]
-                        },
-                        {
-                          "type": "BuiltinCommonInstructions::Standard",
-                          "conditions": [
-                            {
-                              "type": {
-                                "value": "BuiltinCommonInstructions::CompareNumbers"
-                              },
-                              "parameters": [
-                                "floor(FocusedIndex / max(1, Columns)) * (ModelHeight + RowSpacing) + ModelHeight + 2 * (ModelY - ViewTop)",
-                                ">",
-                                "TargetScroll + ViewHeight"
-                              ]
-                            }
-                          ],
-                          "actions": [
-                            {
-                              "type": {
-                                "value": "SetNumberVariable"
-                              },
-                              "parameters": [
-                                "TargetScroll",
-                                "=",
-                                "floor(FocusedIndex / max(1, Columns)) * (ModelHeight + RowSpacing) + ModelHeight + 2 * (ModelY - ViewTop) - ViewHeight"
-                              ]
-                            }
-                          ]
-                        }
-                      ]
-                    },
-                    {
-                      "type": "BuiltinCommonInstructions::Standard",
-                      "conditions": [
-                        {
-                          "type": {
-                            "value": "BuiltinCommonInstructions::CompareNumbers"
-                          },
-                          "parameters": [
-                            "Columns",
-                            ">",
-                            "1"
-                          ]
-                        },
-                        {
-                          "type": {
-                            "value": "BuiltinCommonInstructions::Or"
-                          },
-                          "parameters": [],
-                          "subInstructions": [
-                            {
-                              "type": {
-                                "value": "KeyFromTextJustPressed"
-                              },
-                              "parameters": [
-                                "",
-                                "\"Left\""
-                              ]
-                            },
-                            {
-                              "type": {
-                                "value": "Gamepads::IsButtonJustPressed"
-                              },
-                              "parameters": [
-                                "",
-                                "1",
-                                "\"Left\"",
-                                ""
-                              ]
-                            }
-                          ]
-                        }
-                      ],
-                      "actions": [
-                        {
-                          "type": {
-                            "value": "SetNumberVariable"
-                          },
-                          "parameters": [
-                            "FocusedIndex",
-                            "=",
-                            "clamp(FocusedIndex + (-1), 0, max(0, ListCount - 1))"
-                          ]
-                        },
-                        {
-                          "type": {
-                            "value": "SetBooleanVariable"
-                          },
-                          "parameters": [
-                            "IsFocusVisible",
-                            "True",
-                            ""
-                          ]
-                        }
-                      ],
-                      "events": [
-                        {
-                          "type": "BuiltinCommonInstructions::Standard",
-                          "conditions": [
-                            {
-                              "type": {
-                                "value": "BuiltinCommonInstructions::CompareNumbers"
-                              },
-                              "parameters": [
-                                "floor(FocusedIndex / max(1, Columns)) * (ModelHeight + RowSpacing)",
-                                "<",
-                                "TargetScroll"
-                              ]
-                            }
-                          ],
-                          "actions": [
-                            {
-                              "type": {
-                                "value": "SetNumberVariable"
-                              },
-                              "parameters": [
-                                "TargetScroll",
-                                "=",
-                                "floor(FocusedIndex / max(1, Columns)) * (ModelHeight + RowSpacing)"
-                              ]
-                            }
-                          ]
-                        },
-                        {
-                          "type": "BuiltinCommonInstructions::Standard",
-                          "conditions": [
-                            {
-                              "type": {
-                                "value": "BuiltinCommonInstructions::CompareNumbers"
-                              },
-                              "parameters": [
-                                "floor(FocusedIndex / max(1, Columns)) * (ModelHeight + RowSpacing) + ModelHeight + 2 * (ModelY - ViewTop)",
-                                ">",
-                                "TargetScroll + ViewHeight"
-                              ]
-                            }
-                          ],
-                          "actions": [
-                            {
-                              "type": {
-                                "value": "SetNumberVariable"
-                              },
-                              "parameters": [
-                                "TargetScroll",
-                                "=",
-                                "floor(FocusedIndex / max(1, Columns)) * (ModelHeight + RowSpacing) + ModelHeight + 2 * (ModelY - ViewTop) - ViewHeight"
-                              ]
-                            }
-                          ]
-                        }
-                      ]
-                    },
-                    {
-                      "type": "BuiltinCommonInstructions::Standard",
-                      "conditions": [
-                        {
-                          "type": {
-                            "value": "BuiltinCommonInstructions::Or"
-                          },
-                          "parameters": [],
-                          "subInstructions": [
-                            {
-                              "type": {
-                                "value": "BuiltinCommonInstructions::Or"
-                              },
-                              "parameters": [],
-                              "subInstructions": [
-                                {
-                                  "type": {
-                                    "value": "KeyFromTextJustPressed"
-                                  },
-                                  "parameters": [
-                                    "",
-                                    "\"e\""
-                                  ]
-                                },
-                                {
-                                  "type": {
-                                    "value": "KeyFromTextJustPressed"
-                                  },
-                                  "parameters": [
-                                    "",
-                                    "\"PageDown\""
-                                  ]
-                                },
-                                {
-                                  "type": {
-                                    "value": "Gamepads::IsButtonJustPressed"
-                                  },
-                                  "parameters": [
-                                    "",
-                                    "1",
-                                    "\"RB\"",
-                                    ""
-                                  ]
-                                }
-                              ]
-                            },
-                            {
-                              "type": {
-                                "value": "BuiltinCommonInstructions::And"
-                              },
-                              "parameters": [],
-                              "subInstructions": [
-                                {
-                                  "type": {
-                                    "value": "BuiltinCommonInstructions::CompareNumbers"
-                                  },
-                                  "parameters": [
-                                    "Columns",
-                                    "<=",
-                                    "1"
-                                  ]
-                                },
-                                {
-                                  "type": {
-                                    "value": "BuiltinCommonInstructions::Or"
-                                  },
-                                  "parameters": [],
-                                  "subInstructions": [
-                                    {
-                                      "type": {
-                                        "value": "KeyFromTextJustPressed"
-                                      },
-                                      "parameters": [
-                                        "",
-                                        "\"Right\""
-                                      ]
-                                    },
-                                    {
-                                      "type": {
-                                        "value": "Gamepads::IsButtonJustPressed"
-                                      },
-                                      "parameters": [
-                                        "",
-                                        "1",
-                                        "\"Right\"",
-                                        ""
-                                      ]
-                                    }
-                                  ]
-                                }
-                              ]
-                            }
-                          ]
-                        }
-                      ],
-                      "actions": [
-                        {
-                          "type": {
-                            "value": "Shop::ShopDialog::ShowNextCategory"
-                          },
-                          "parameters": [
-                            "Object",
-                            "1",
-                            ""
-                          ]
-                        }
-                      ]
-                    },
-                    {
-                      "type": "BuiltinCommonInstructions::Standard",
-                      "conditions": [
-                        {
-                          "type": {
-                            "value": "BuiltinCommonInstructions::Or"
-                          },
-                          "parameters": [],
-                          "subInstructions": [
-                            {
-                              "type": {
-                                "value": "BuiltinCommonInstructions::Or"
-                              },
-                              "parameters": [],
-                              "subInstructions": [
-                                {
-                                  "type": {
-                                    "value": "KeyFromTextJustPressed"
-                                  },
-                                  "parameters": [
-                                    "",
-                                    "\"q\""
-                                  ]
-                                },
-                                {
-                                  "type": {
-                                    "value": "KeyFromTextJustPressed"
-                                  },
-                                  "parameters": [
-                                    "",
-                                    "\"PageUp\""
-                                  ]
-                                },
-                                {
-                                  "type": {
-                                    "value": "Gamepads::IsButtonJustPressed"
-                                  },
-                                  "parameters": [
-                                    "",
-                                    "1",
-                                    "\"LB\"",
-                                    ""
-                                  ]
-                                }
-                              ]
-                            },
-                            {
-                              "type": {
-                                "value": "BuiltinCommonInstructions::And"
-                              },
-                              "parameters": [],
-                              "subInstructions": [
-                                {
-                                  "type": {
-                                    "value": "BuiltinCommonInstructions::CompareNumbers"
-                                  },
-                                  "parameters": [
-                                    "Columns",
-                                    "<=",
-                                    "1"
-                                  ]
-                                },
-                                {
-                                  "type": {
-                                    "value": "BuiltinCommonInstructions::Or"
-                                  },
-                                  "parameters": [],
-                                  "subInstructions": [
-                                    {
-                                      "type": {
-                                        "value": "KeyFromTextJustPressed"
-                                      },
-                                      "parameters": [
-                                        "",
-                                        "\"Left\""
-                                      ]
-                                    },
-                                    {
-                                      "type": {
-                                        "value": "Gamepads::IsButtonJustPressed"
-                                      },
-                                      "parameters": [
-                                        "",
-                                        "1",
-                                        "\"Left\"",
-                                        ""
-                                      ]
-                                    }
-                                  ]
-                                }
-                              ]
-                            }
-                          ]
-                        }
-                      ],
-                      "actions": [
-                        {
-                          "type": {
-                            "value": "Shop::ShopDialog::ShowNextCategory"
-                          },
-                          "parameters": [
-                            "Object",
-                            "-1",
-                            ""
-                          ]
-                        }
-                      ]
-                    },
-                    {
-                      "type": "BuiltinCommonInstructions::Standard",
-                      "conditions": [
-                        {
-                          "type": {
-                            "value": "BuiltinCommonInstructions::Or"
-                          },
-                          "parameters": [],
-                          "subInstructions": [
-                            {
-                              "type": {
-                                "value": "KeyFromTextJustPressed"
-                              },
-                              "parameters": [
-                                "",
-                                "\"Return\""
-                              ]
-                            },
-                            {
-                              "type": {
-                                "value": "KeyFromTextJustPressed"
-                              },
-                              "parameters": [
-                                "",
-                                "\"NumpadReturn\""
-                              ]
-                            },
-                            {
-                              "type": {
-                                "value": "KeyFromTextJustPressed"
-                              },
-                              "parameters": [
-                                "",
-                                "\"Space\""
-                              ]
-                            },
-                            {
-                              "type": {
-                                "value": "Gamepads::IsButtonJustPressed"
-                              },
-                              "parameters": [
-                                "",
-                                "1",
-                                "\"A\"",
-                                ""
-                              ]
-                            }
-                          ]
-                        },
-                        {
-                          "type": {
-                            "value": "BuiltinCommonInstructions::CompareStrings"
-                          },
-                          "parameters": [
-                            "FocusedItemId",
-                            "!=",
-                            "\"\""
-                          ]
-                        }
-                      ],
-                      "actions": [
-                        {
-                          "type": {
-                            "value": "SetBooleanVariable"
-                          },
-                          "parameters": [
-                            "IsFocusVisible",
-                            "True",
-                            ""
-                          ]
-                        },
-                        {
-                          "type": {
-                            "value": "Shop::ShopDialog::TryToBuy"
-                          },
-                          "parameters": [
-                            "Object",
-                            "FocusedItemId",
-                            ""
-                          ]
-                        }
-                      ]
-                    },
-                    {
-                      "type": "BuiltinCommonInstructions::Comment",
-                      "color": {
-                        "b": 109,
-                        "g": 230,
-                        "r": 255,
-                        "textB": 0,
-                        "textG": 0,
-                        "textR": 0
-                      },
-                      "comment": "Mouse wheel, and dragging the list with a finger or the mouse."
+                      "comment": "Mouse wheel, and dragging the list with a finger or the mouse (not where a dialog covers the shop)."
                     },
                     {
                       "type": "BuiltinCommonInstructions::Standard",
@@ -8590,13 +8613,14 @@
                         },
                         {
                           "type": {
-                            "value": "IsCursorOnObject"
+                            "value": "IsCursorOnObject2"
                           },
                           "parameters": [
                             "Panel",
                             "",
                             "",
-                            ""
+                            "",
+                            "yes"
                           ]
                         }
                       ],
@@ -8673,6 +8697,17 @@
                             "CursorY(\"\", 0)",
                             "<=",
                             "ViewTop + ViewHeight"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "inverted": true,
+                            "value": "IsCoveredAt"
+                          },
+                          "parameters": [
+                            "Panel",
+                            "CursorX(\"\", 0)",
+                            "CursorY(\"\", 0)"
                           ]
                         }
                       ],
@@ -9915,6 +9950,14 @@
                             "IsFocusVisible",
                             "True",
                             ""
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "HasInputFocus"
+                          },
+                          "parameters": [
+                            "Object"
                           ]
                         }
                       ],
