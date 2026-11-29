@@ -46,6 +46,16 @@ jobs:
           at: .
       - aws-cli/setup
       - run: npm run deploy -- --cf-zoneid $CLOUDFLARE_ZONE_ID --cf-token $CLOUDFLARE_TOKEN
+      - run:
+          name: Rebuild the search index of the AI agent (GDevelop-ai-prompts)
+          command: |
+            if [ -z "$AI_PROMPTS_CIRCLECI_TOKEN" ]; then
+              echo "AI_PROMPTS_CIRCLECI_TOKEN is not set: the index is rebuilt at the next scheduled deploy."
+              exit 0
+            fi
+            curl --fail -sS -X POST https://circleci.com/api/v2/project/gh/GDevelopApp/GDevelop-ai-prompts/pipeline \
+              -H "Circle-Token: $AI_PROMPTS_CIRCLECI_TOKEN" -H "Content-Type: application/json" \
+              -d '{"branch": "main", "parameters": {"deploy-live-on-request": true}}'
 
 workflows:
   tests:
