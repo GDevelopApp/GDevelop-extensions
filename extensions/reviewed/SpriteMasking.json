@@ -11,7 +11,7 @@
   "previewIconUrl": "https://resources.gdevelop-app.com/assets/Icons/transition-masked.svg",
   "shortDescription": "Mask objects using a sprite or a Shape Painter.",
   "dimension": "2D",
-  "version": "2.1.1",
+  "version": "2.2.0",
   "tags": [
     "masking",
     "javascript",
@@ -108,6 +108,48 @@
       "objectGroups": []
     },
     {
+      "description": "Define the bounding rectangle of a sprite as a mask of an object. Faster than pixel-accurate sprite masking when the mask is a rectangle (such as a scrollable list viewport), because it uses hardware scissor clipping instead of an offscreen texture.",
+      "fullName": "Mask an object with a sprite rectangle",
+      "functionType": "Action",
+      "name": "MaskWithSpriteRectangle",
+      "private": false,
+      "sentence": "Mask _PARAM1_ with rectangle of _PARAM2_",
+      "events": [
+        {
+          "disabled": false,
+          "folded": false,
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": "const maskObject = eventsFunctionContext.getObjects(\"Mask\")[0];\nif (!maskObject) return;\n\nconst maskRenderer = maskObject.getRendererObject();\nif (!maskRenderer) return;\n\nlet rectMask = maskRenderer._gdjsRectMask;\nif (!rectMask) {\n    const orig = maskRenderer.texture && maskRenderer.texture.orig;\n    const width = orig ? orig.width : 0;\n    const height = orig ? orig.height : 0;\n    if (width === 0 || height === 0) return;\n\n    rectMask = new PIXI.Graphics();\n    rectMask.beginFill(0xffffff);\n    rectMask.drawRect(\n        -maskRenderer.anchor.x * width,\n        -maskRenderer.anchor.y * height,\n        width,\n        height\n    );\n    rectMask.endFill();\n    maskRenderer.addChild(rectMask);\n    maskRenderer._gdjsRectMask = rectMask;\n}\nmaskRenderer.renderable = false;\n\nconst maskedObjects = eventsFunctionContext.getObjects(\"Masked\");\nfor (const maskedObject of maskedObjects) {\n    const maskedRenderer = maskedObject.getRendererObject();\n    if (maskedRenderer) {\n        maskedRenderer.mask = rectMask;\n    }\n}\n",
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ],
+      "parameters": [
+        {
+          "codeOnly": false,
+          "defaultValue": "",
+          "description": "Object to mask",
+          "longDescription": "",
+          "name": "Masked",
+          "optional": false,
+          "supplementaryInformation": "",
+          "type": "objectList"
+        },
+        {
+          "codeOnly": false,
+          "defaultValue": "",
+          "description": "Sprite object whose rectangle to use as a mask",
+          "longDescription": "",
+          "name": "Mask",
+          "optional": false,
+          "supplementaryInformation": "Sprite",
+          "type": "objectList"
+        }
+      ],
+      "objectGroups": []
+    },
+    {
       "description": "Remove the mask of the specified object.",
       "fullName": "Remove the mask",
       "functionType": "Action",
@@ -119,7 +161,7 @@
           "disabled": false,
           "folded": false,
           "type": "BuiltinCommonInstructions::JsCode",
-          "inlineCode": "const maskedObjects = eventsFunctionContext.getObjects(\"Masked\");\n\nfor (const maskedObject of maskedObjects) {\n    const maskedRenderer = maskedObject.getRendererObject(); \n    maskedRenderer.mask = null;\n}\n",
+          "inlineCode": "const maskedObjects = eventsFunctionContext.getObjects(\"Masked\");\n\nfor (const maskedObject of maskedObjects) {\n    const maskedRenderer = maskedObject.getRendererObject();\n    if (!maskedRenderer) continue;\n    const previousMask = maskedRenderer.mask;\n    maskedRenderer.mask = null;\n    if (\n        previousMask &&\n        previousMask.parent &&\n        previousMask.parent._gdjsRectMask === previousMask &&\n        previousMask._maskRefCount === 0\n    ) {\n        previousMask.parent.removeChild(previousMask);\n        previousMask.parent._gdjsRectMask = null;\n        previousMask.parent.renderable = true;\n        previousMask.destroy();\n    }\n}\n",
           "parameterObjects": "",
           "useStrict": true,
           "eventsSheetExpanded": false
