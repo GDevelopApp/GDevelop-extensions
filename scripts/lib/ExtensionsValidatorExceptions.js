@@ -92,6 +92,7 @@ const extensionsAllowedProperties = {
     gdjsEvtToolsAllowedProperties: ['common'],
     runtimeSceneAllowedProperties: [
       'getVariables',
+      'getVariablesForExtension',
       'getLayer',
       'getGame',
       'getBackgroundColor',
