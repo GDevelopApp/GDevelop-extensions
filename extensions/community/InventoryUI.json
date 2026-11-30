@@ -7357,6 +7357,30 @@
           "unit": "Dimensionless"
         },
         {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "WheelSum",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "WheelCooldown",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "WheelIdleTime",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
           "value": "",
           "type": "String",
           "label": "",
@@ -8690,41 +8714,16 @@
                   ]
                 },
                 {
-                  "type": "BuiltinCommonInstructions::Standard",
-                  "conditions": [
-                    {
-                      "type": {
-                        "value": "BooleanVariable"
-                      },
-                      "parameters": [
-                        "ShouldUseMouseWheel",
-                        "True",
-                        ""
-                      ]
-                    },
-                    {
-                      "type": {
-                        "value": "BuiltinCommonInstructions::CompareNumbers"
-                      },
-                      "parameters": [
-                        "MouseWheelDelta()",
-                        "<",
-                        "0"
-                      ]
-                    }
-                  ],
-                  "actions": [
-                    {
-                      "type": {
-                        "value": "SetNumberVariable"
-                      },
-                      "parameters": [
-                        "SelectedSlot",
-                        "=",
-                        "mod(SelectedSlot + 1, max(1, SlotCount))"
-                      ]
-                    }
-                  ]
+                  "type": "BuiltinCommonInstructions::Comment",
+                  "color": {
+                    "b": 109,
+                    "g": 230,
+                    "r": 255,
+                    "textB": 0,
+                    "textG": 0,
+                    "textR": 0
+                  },
+                  "comment": "The mouse wheel moves one slot per notch: the small steps of a touchpad or of a touch mouse are added until they make a notch, and the slot changes at most every 0.15 second."
                 },
                 {
                   "type": "BuiltinCommonInstructions::Standard",
@@ -8738,16 +8737,6 @@
                         "True",
                         ""
                       ]
-                    },
-                    {
-                      "type": {
-                        "value": "BuiltinCommonInstructions::CompareNumbers"
-                      },
-                      "parameters": [
-                        "MouseWheelDelta()",
-                        ">",
-                        "0"
-                      ]
                     }
                   ],
                   "actions": [
@@ -8756,9 +8745,216 @@
                         "value": "SetNumberVariable"
                       },
                       "parameters": [
-                        "SelectedSlot",
-                        "=",
-                        "mod(SelectedSlot - 1 + max(1, SlotCount), max(1, SlotCount))"
+                        "WheelCooldown",
+                        "-",
+                        "TimeDelta()"
+                      ]
+                    }
+                  ],
+                  "events": [
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [
+                        {
+                          "type": {
+                            "value": "BuiltinCommonInstructions::CompareNumbers"
+                          },
+                          "parameters": [
+                            "MouseWheelDelta()",
+                            "!=",
+                            "0"
+                          ]
+                        }
+                      ],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "WheelSum",
+                            "+",
+                            "MouseWheelDelta()"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "WheelIdleTime",
+                            "=",
+                            "0"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [
+                        {
+                          "type": {
+                            "value": "BuiltinCommonInstructions::CompareNumbers"
+                          },
+                          "parameters": [
+                            "MouseWheelDelta()",
+                            "=",
+                            "0"
+                          ]
+                        }
+                      ],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "WheelIdleTime",
+                            "+",
+                            "TimeDelta()"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [
+                        {
+                          "type": {
+                            "value": "BuiltinCommonInstructions::CompareNumbers"
+                          },
+                          "parameters": [
+                            "WheelIdleTime",
+                            ">",
+                            "0.3"
+                          ]
+                        }
+                      ],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "WheelSum",
+                            "=",
+                            "0"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [
+                        {
+                          "type": {
+                            "value": "BuiltinCommonInstructions::CompareNumbers"
+                          },
+                          "parameters": [
+                            "WheelCooldown",
+                            "<=",
+                            "0"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "BuiltinCommonInstructions::CompareNumbers"
+                          },
+                          "parameters": [
+                            "WheelSum",
+                            "<=",
+                            "-80"
+                          ]
+                        }
+                      ],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "SelectedSlot",
+                            "=",
+                            "mod(SelectedSlot + 1, max(1, SlotCount))"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "WheelSum",
+                            "=",
+                            "0"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "WheelCooldown",
+                            "=",
+                            "0.15"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [
+                        {
+                          "type": {
+                            "value": "BuiltinCommonInstructions::CompareNumbers"
+                          },
+                          "parameters": [
+                            "WheelCooldown",
+                            "<=",
+                            "0"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "BuiltinCommonInstructions::CompareNumbers"
+                          },
+                          "parameters": [
+                            "WheelSum",
+                            ">=",
+                            "80"
+                          ]
+                        }
+                      ],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "SelectedSlot",
+                            "=",
+                            "mod(SelectedSlot - 1 + max(1, SlotCount), max(1, SlotCount))"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "WheelSum",
+                            "=",
+                            "0"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "WheelCooldown",
+                            "=",
+                            "0.15"
+                          ]
+                        }
                       ]
                     }
                   ]
