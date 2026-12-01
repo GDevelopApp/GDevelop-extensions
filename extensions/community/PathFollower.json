@@ -1,0 +1,3596 @@
+{
+  "author": "",
+  "category": "Movement",
+  "extensionNamespace": "",
+  "fullName": "Path follower",
+  "gdevelopVersion": ">=5.5.230",
+  "helpPath": "",
+  "iconUrl": "https://asset-resources.gdevelop.io/public-resources/Icons/4ab6bb9f91ea1110c0c2aabd7fe17e320c1d0ebbb44f56d01885307d7d2e723b_arrow-decision-auto.svg",
+  "previewIconUrl": "https://asset-resources.gdevelop.io/public-resources/Icons/4ab6bb9f91ea1110c0c2aabd7fe17e320c1d0ebbb44f56d01885307d7d2e723b_arrow-decision-auto.svg",
+  "name": "PathFollower",
+  "version": "1.0.0",
+  "shortDescription": "Move objects from point to point along a path: cars in traffic, pedestrians, guards, boats, moving platforms. Loop, back and forth, once or random.",
+  "description": [
+    "Add the **\"Follow a path\"** behavior to an object (a 2D object or a 3D model), then give it a path:",
+    "- with the action **\"Add a point\"**, at the beginning of the scene,",
+    "- or place instances of a marker object in the scene, with a number variable **\"Order\"** (1, 2, 3...), and use the action **\"Add points from objects\"**. A text variable **\"Path\"** on the markers lets one marker object draw several paths.",
+    "",
+    "The object goes from point to point: in a **loop**, **back and forth**, **once**, or **randomly** along the path (like a pedestrian). It starts toward the end of the nearest part of the path. It speeds up and brakes, turns toward where it goes and can wait at each point.",
+    "",
+    "Call the action **\"Stop for obstacles ahead\"** every frame with the objects following a path (a group of cars) and the objects that must stop them (the cars, the pedestrians, the player): they brake and wait while one of them is just ahead."
+  ],
+  "origin": {
+    "identifier": "PathFollower",
+    "name": "gdevelop-extension-store"
+  },
+  "tags": [
+    "path",
+    "waypoint",
+    "traffic",
+    "car",
+    "pedestrian",
+    "npc",
+    "patrol",
+    "route",
+    "follow",
+    "moving platform"
+  ],
+  "authorIds": [
+    "R0F5QGNCzgOY5w2cxGeKJOq2UaD2"
+  ],
+  "dependencies": [],
+  "globalVariables": [],
+  "sceneVariables": [],
+  "eventsFunctions": [
+    {
+      "description": "Check if the events are running for the editor.",
+      "fullName": "Editor is running",
+      "functionType": "Condition",
+      "name": "IsInGameEdition",
+      "private": true,
+      "sentence": "Events are running for the editor",
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const game = runtimeScene.getGame();",
+            "eventsFunctionContext.returnValue = game.isInGameEdition && game.isInGameEdition();"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ],
+      "parameters": [],
+      "objectGroups": []
+    },
+    {
+      "fullName": "Stop for obstacles ahead",
+      "functionType": "Action",
+      "name": "StopForObstaclesAhead",
+      "sentence": "Make _PARAM1_ stop for _PARAM3_ ahead",
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::Standard",
+          "conditions": [],
+          "actions": [
+            {
+              "type": {
+                "value": "PathFollower::PathFollower::StopForObstaclesAhead"
+              },
+              "parameters": [
+                "Followers",
+                "Behavior",
+                "Obstacles",
+                ""
+              ]
+            }
+          ]
+        }
+      ],
+      "parameters": [
+        {
+          "description": "Objects following a path",
+          "name": "Followers",
+          "supplementaryInformation": "",
+          "type": "objectList"
+        },
+        {
+          "description": "Behavior",
+          "name": "Behavior",
+          "supplementaryInformation": "PathFollower::PathFollower",
+          "type": "behavior"
+        },
+        {
+          "description": "Obstacles",
+          "name": "Obstacles",
+          "type": "objectList"
+        }
+      ],
+      "objectGroups": [],
+      "description": "Make objects following a path brake and stop while one of the obstacles is just ahead (within their stop distance): cars stopping for other cars, pedestrians or the player. The obstacles can be the same objects (a group with all the cars). Call this action every frame, without condition.",
+      "group": "Path"
+    }
+  ],
+  "eventsBasedBehaviors": [
+    {
+      "description": "Move the object from point to point along a path (added with actions, or placed in the scene as markers): cars in traffic, pedestrians, guards, boats, moving platforms.",
+      "fullName": "Follow a path",
+      "name": "PathFollower",
+      "objectType": "",
+      "helpPath": "",
+      "eventsFunctions": [
+        {
+          "fullName": "",
+          "functionType": "Action",
+          "name": "doStepPostEvents",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetBooleanVariable"
+                  },
+                  "parameters": [
+                    "WasPointReached",
+                    "False",
+                    ""
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetBooleanVariable"
+                  },
+                  "parameters": [
+                    "WasFinished",
+                    "False",
+                    ""
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetBooleanVariable"
+                  },
+                  "parameters": [
+                    "IsBlocked",
+                    "False",
+                    ""
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "inverted": true,
+                    "value": "PathFollower::IsInGameEdition"
+                  },
+                  "parameters": [
+                    "",
+                    ""
+                  ]
+                }
+              ],
+              "actions": [],
+              "events": [
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "BooleanVariable"
+                      },
+                      "parameters": [
+                        "HasStarted",
+                        "False",
+                        ""
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetBooleanVariable"
+                      },
+                      "parameters": [
+                        "HasStarted",
+                        "True",
+                        ""
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "Direction",
+                        "=",
+                        "1"
+                      ]
+                    }
+                  ],
+                  "events": [
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [
+                        {
+                          "type": {
+                            "value": "BooleanVariable"
+                          },
+                          "parameters": [
+                            "ShouldStartAutomatically",
+                            "True",
+                            ""
+                          ]
+                        }
+                      ],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "SetBooleanVariable"
+                          },
+                          "parameters": [
+                            "IsFollowing",
+                            "True",
+                            ""
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Comment",
+                  "color": {
+                    "b": 109,
+                    "g": 230,
+                    "r": 255,
+                    "textB": 0,
+                    "textG": 0,
+                    "textR": 0
+                  },
+                  "comment": "It starts toward the end of the nearest segment of the path."
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "BooleanVariable"
+                      },
+                      "parameters": [
+                        "HasPickedStart",
+                        "False",
+                        ""
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "BuiltinCommonInstructions::CompareNumbers"
+                      },
+                      "parameters": [
+                        "Object.VariableChildCount(__PathFollower.X)",
+                        ">",
+                        "0"
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetBooleanVariable"
+                      },
+                      "parameters": [
+                        "HasPickedStart",
+                        "True",
+                        ""
+                      ]
+                    }
+                  ],
+                  "events": [
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "PointIndex",
+                            "=",
+                            "0"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "Best",
+                            "=",
+                            "-1"
+                          ]
+                        }
+                      ],
+                      "events": [
+                        {
+                          "type": "BuiltinCommonInstructions::Standard",
+                          "conditions": [
+                            {
+                              "type": {
+                                "value": "BuiltinCommonInstructions::CompareNumbers"
+                              },
+                              "parameters": [
+                                "Object.VariableChildCount(__PathFollower.X)",
+                                "=",
+                                "1"
+                              ]
+                            }
+                          ],
+                          "actions": [
+                            {
+                              "type": {
+                                "value": "SetNumberVariable"
+                              },
+                              "parameters": [
+                                "PointIndex",
+                                "=",
+                                "0"
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "BuiltinCommonInstructions::Standard",
+                          "conditions": [
+                            {
+                              "type": {
+                                "value": "BuiltinCommonInstructions::CompareNumbers"
+                              },
+                              "parameters": [
+                                "Object.VariableChildCount(__PathFollower.X)",
+                                ">=",
+                                "2"
+                              ]
+                            }
+                          ],
+                          "actions": [
+                            {
+                              "type": {
+                                "value": "SetNumberVariable"
+                              },
+                              "parameters": [
+                                "Segments",
+                                "=",
+                                "Object.VariableChildCount(__PathFollower.X) - 1"
+                              ]
+                            }
+                          ],
+                          "events": [
+                            {
+                              "type": "BuiltinCommonInstructions::Standard",
+                              "conditions": [
+                                {
+                                  "type": {
+                                    "value": "StringVariable"
+                                  },
+                                  "parameters": [
+                                    "Mode",
+                                    "=",
+                                    "\"Loop\""
+                                  ]
+                                }
+                              ],
+                              "actions": [
+                                {
+                                  "type": {
+                                    "value": "SetNumberVariable"
+                                  },
+                                  "parameters": [
+                                    "Segments",
+                                    "=",
+                                    "Object.VariableChildCount(__PathFollower.X)"
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "BuiltinCommonInstructions::Repeat",
+                              "repeatExpression": "Segments",
+                              "conditions": [],
+                              "actions": [],
+                              "events": [
+                                {
+                                  "type": "BuiltinCommonInstructions::Standard",
+                                  "conditions": [],
+                                  "actions": [
+                                    {
+                                      "type": {
+                                        "value": "SetNumberVariable"
+                                      },
+                                      "parameters": [
+                                        "Next",
+                                        "=",
+                                        "mod(Index + 1, Object.VariableChildCount(__PathFollower.X))"
+                                      ]
+                                    },
+                                    {
+                                      "type": {
+                                        "value": "SetNumberVariable"
+                                      },
+                                      "parameters": [
+                                        "Ratio",
+                                        "=",
+                                        "clamp(((Object.CenterX() - Object.Variable(__PathFollower.X[Index])) * (Object.Variable(__PathFollower.X[Next]) - Object.Variable(__PathFollower.X[Index])) + (Object.CenterY() - Object.Variable(__PathFollower.Y[Index])) * (Object.Variable(__PathFollower.Y[Next]) - Object.Variable(__PathFollower.Y[Index]))) / max(0.0001, pow(Object.Variable(__PathFollower.X[Next]) - Object.Variable(__PathFollower.X[Index]), 2) + pow(Object.Variable(__PathFollower.Y[Next]) - Object.Variable(__PathFollower.Y[Index]), 2)), 0, 1)"
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "BuiltinCommonInstructions::Standard",
+                                  "conditions": [
+                                    {
+                                      "type": {
+                                        "value": "BuiltinCommonInstructions::Or"
+                                      },
+                                      "parameters": [],
+                                      "subInstructions": [
+                                        {
+                                          "type": {
+                                            "value": "BuiltinCommonInstructions::CompareNumbers"
+                                          },
+                                          "parameters": [
+                                            "Best",
+                                            "<",
+                                            "0"
+                                          ]
+                                        },
+                                        {
+                                          "type": {
+                                            "value": "BuiltinCommonInstructions::CompareNumbers"
+                                          },
+                                          "parameters": [
+                                            "DistanceBetweenPositions(Object.CenterX(), Object.CenterY(), Object.Variable(__PathFollower.X[Index]) + Ratio * (Object.Variable(__PathFollower.X[Next]) - Object.Variable(__PathFollower.X[Index])), Object.Variable(__PathFollower.Y[Index]) + Ratio * (Object.Variable(__PathFollower.Y[Next]) - Object.Variable(__PathFollower.Y[Index])))",
+                                            "<",
+                                            "Best"
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ],
+                                  "actions": [
+                                    {
+                                      "type": {
+                                        "value": "SetNumberVariable"
+                                      },
+                                      "parameters": [
+                                        "PointIndex",
+                                        "=",
+                                        "Next"
+                                      ]
+                                    },
+                                    {
+                                      "type": {
+                                        "value": "SetNumberVariable"
+                                      },
+                                      "parameters": [
+                                        "Best",
+                                        "=",
+                                        "DistanceBetweenPositions(Object.CenterX(), Object.CenterY(), Object.Variable(__PathFollower.X[Index]) + Ratio * (Object.Variable(__PathFollower.X[Next]) - Object.Variable(__PathFollower.X[Index])), Object.Variable(__PathFollower.Y[Index]) + Ratio * (Object.Variable(__PathFollower.Y[Next]) - Object.Variable(__PathFollower.Y[Index])))"
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "BuiltinCommonInstructions::Standard",
+                                  "conditions": [],
+                                  "actions": [
+                                    {
+                                      "type": {
+                                        "value": "SetNumberVariable"
+                                      },
+                                      "parameters": [
+                                        "Index",
+                                        "+",
+                                        "1"
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ],
+                      "variables": [
+                        {
+                          "name": "Best",
+                          "type": "number",
+                          "value": -1
+                        },
+                        {
+                          "name": "Index",
+                          "type": "number",
+                          "value": 0
+                        },
+                        {
+                          "name": "Next",
+                          "type": "number",
+                          "value": 0
+                        },
+                        {
+                          "name": "Ratio",
+                          "type": "number",
+                          "value": 0
+                        },
+                        {
+                          "name": "Segments",
+                          "type": "number",
+                          "value": 0
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "BooleanVariable"
+                      },
+                      "parameters": [
+                        "IsBlockedThisFrame",
+                        "True",
+                        ""
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetBooleanVariable"
+                      },
+                      "parameters": [
+                        "IsBlocked",
+                        "True",
+                        ""
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "SetBooleanVariable"
+                      },
+                      "parameters": [
+                        "IsBlockedThisFrame",
+                        "False",
+                        ""
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "BooleanVariable"
+                      },
+                      "parameters": [
+                        "IsFollowing",
+                        "True",
+                        ""
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "BuiltinCommonInstructions::CompareNumbers"
+                      },
+                      "parameters": [
+                        "Object.VariableChildCount(__PathFollower.X)",
+                        ">",
+                        "0"
+                      ]
+                    }
+                  ],
+                  "actions": [],
+                  "events": [
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [
+                        {
+                          "type": {
+                            "value": "BuiltinCommonInstructions::CompareNumbers"
+                          },
+                          "parameters": [
+                            "PointIndex",
+                            ">=",
+                            "Object.VariableChildCount(__PathFollower.X)"
+                          ]
+                        }
+                      ],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "PointIndex",
+                            "=",
+                            "Object.VariableChildCount(__PathFollower.X) - 1"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "WantedSpeed",
+                            "=",
+                            "Speed"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [
+                        {
+                          "type": {
+                            "value": "BuiltinCommonInstructions::Or"
+                          },
+                          "parameters": [],
+                          "subInstructions": [
+                            {
+                              "type": {
+                                "value": "NumberVariable"
+                              },
+                              "parameters": [
+                                "WaitLeft",
+                                ">",
+                                "0"
+                              ]
+                            },
+                            {
+                              "type": {
+                                "value": "BooleanVariable"
+                              },
+                              "parameters": [
+                                "IsBlocked",
+                                "True",
+                                ""
+                              ]
+                            }
+                          ]
+                        }
+                      ],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "WantedSpeed",
+                            "=",
+                            "0"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [
+                        {
+                          "type": {
+                            "value": "NumberVariable"
+                          },
+                          "parameters": [
+                            "WaitLeft",
+                            ">",
+                            "0"
+                          ]
+                        }
+                      ],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "WaitLeft",
+                            "-",
+                            "TimeDelta()"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "BuiltinCommonInstructions::Comment",
+                      "color": {
+                        "b": 109,
+                        "g": 230,
+                        "r": 255,
+                        "textB": 0,
+                        "textG": 0,
+                        "textR": 0
+                      },
+                      "comment": "Accelerate or brake toward the wanted speed (at once without acceleration)."
+                    },
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [
+                        {
+                          "type": {
+                            "value": "NumberVariable"
+                          },
+                          "parameters": [
+                            "Acceleration",
+                            "<=",
+                            "0"
+                          ]
+                        }
+                      ],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "CurrentSpeed",
+                            "=",
+                            "WantedSpeed"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [
+                        {
+                          "type": {
+                            "value": "NumberVariable"
+                          },
+                          "parameters": [
+                            "Acceleration",
+                            ">",
+                            "0"
+                          ]
+                        }
+                      ],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "CurrentSpeed",
+                            "=",
+                            "CurrentSpeed + clamp(WantedSpeed - CurrentSpeed, -Acceleration * TimeDelta(), Acceleration * TimeDelta())"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "BrakingDistance",
+                            "=",
+                            "0"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [
+                        {
+                          "type": {
+                            "value": "NumberVariable"
+                          },
+                          "parameters": [
+                            "Acceleration",
+                            ">",
+                            "0"
+                          ]
+                        }
+                      ],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "BrakingDistance",
+                            "=",
+                            "CurrentSpeed * CurrentSpeed / (2 * Acceleration)"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [
+                        {
+                          "type": {
+                            "value": "NumberVariable"
+                          },
+                          "parameters": [
+                            "WaitLeft",
+                            "<=",
+                            "0"
+                          ]
+                        }
+                      ],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "MoveAngle",
+                            "=",
+                            "AngleBetweenPositions(Object.CenterX(), Object.CenterY(), Object.Variable(__PathFollower.X[PointIndex]), Object.Variable(__PathFollower.Y[PointIndex]))"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [
+                        {
+                          "type": {
+                            "value": "NumberVariable"
+                          },
+                          "parameters": [
+                            "CurrentSpeed",
+                            ">",
+                            "0"
+                          ]
+                        }
+                      ],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "RemainingDistance",
+                            "=",
+                            "DistanceBetweenPositions(Object.CenterX(), Object.CenterY(), Object.Variable(__PathFollower.X[PointIndex]), Object.Variable(__PathFollower.Y[PointIndex]))"
+                          ]
+                        }
+                      ],
+                      "events": [
+                        {
+                          "type": "BuiltinCommonInstructions::Standard",
+                          "conditions": [
+                            {
+                              "type": {
+                                "value": "BuiltinCommonInstructions::CompareNumbers"
+                              },
+                              "parameters": [
+                                "CurrentSpeed * TimeDelta()",
+                                ">=",
+                                "RemainingDistance"
+                              ]
+                            }
+                          ],
+                          "actions": [
+                            {
+                              "type": {
+                                "value": "MettreX"
+                              },
+                              "parameters": [
+                                "Object",
+                                "+",
+                                "Object.Variable(__PathFollower.X[PointIndex]) - Object.CenterX()"
+                              ]
+                            },
+                            {
+                              "type": {
+                                "value": "MettreY"
+                              },
+                              "parameters": [
+                                "Object",
+                                "+",
+                                "Object.Variable(__PathFollower.Y[PointIndex]) - Object.CenterY()"
+                              ]
+                            },
+                            {
+                              "type": {
+                                "value": "SetBooleanVariable"
+                              },
+                              "parameters": [
+                                "WasPointReached",
+                                "True",
+                                ""
+                              ]
+                            },
+                            {
+                              "type": {
+                                "value": "SetNumberVariable"
+                              },
+                              "parameters": [
+                                "ReachedPointIndex",
+                                "=",
+                                "PointIndex"
+                              ]
+                            },
+                            {
+                              "type": {
+                                "value": "SetNumberVariable"
+                              },
+                              "parameters": [
+                                "WaitLeft",
+                                "=",
+                                "PauseAtPoints"
+                              ]
+                            }
+                          ],
+                          "events": [
+                            {
+                              "type": "BuiltinCommonInstructions::Standard",
+                              "conditions": [
+                                {
+                                  "type": {
+                                    "value": "StringVariable"
+                                  },
+                                  "parameters": [
+                                    "Mode",
+                                    "=",
+                                    "\"Loop\""
+                                  ]
+                                }
+                              ],
+                              "actions": [
+                                {
+                                  "type": {
+                                    "value": "SetNumberVariable"
+                                  },
+                                  "parameters": [
+                                    "PointIndex",
+                                    "=",
+                                    "mod(PointIndex + 1, Object.VariableChildCount(__PathFollower.X))"
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "BuiltinCommonInstructions::Standard",
+                              "conditions": [
+                                {
+                                  "type": {
+                                    "value": "StringVariable"
+                                  },
+                                  "parameters": [
+                                    "Mode",
+                                    "=",
+                                    "\"Back and forth\""
+                                  ]
+                                }
+                              ],
+                              "actions": [],
+                              "events": [
+                                {
+                                  "type": "BuiltinCommonInstructions::Standard",
+                                  "conditions": [
+                                    {
+                                      "type": {
+                                        "value": "BuiltinCommonInstructions::CompareNumbers"
+                                      },
+                                      "parameters": [
+                                        "PointIndex",
+                                        ">=",
+                                        "Object.VariableChildCount(__PathFollower.X) - 1"
+                                      ]
+                                    }
+                                  ],
+                                  "actions": [
+                                    {
+                                      "type": {
+                                        "value": "SetNumberVariable"
+                                      },
+                                      "parameters": [
+                                        "Direction",
+                                        "=",
+                                        "-1"
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "BuiltinCommonInstructions::Standard",
+                                  "conditions": [
+                                    {
+                                      "type": {
+                                        "value": "BuiltinCommonInstructions::CompareNumbers"
+                                      },
+                                      "parameters": [
+                                        "PointIndex",
+                                        "<=",
+                                        "0"
+                                      ]
+                                    }
+                                  ],
+                                  "actions": [
+                                    {
+                                      "type": {
+                                        "value": "SetNumberVariable"
+                                      },
+                                      "parameters": [
+                                        "Direction",
+                                        "=",
+                                        "1"
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "BuiltinCommonInstructions::Standard",
+                                  "conditions": [],
+                                  "actions": [
+                                    {
+                                      "type": {
+                                        "value": "SetNumberVariable"
+                                      },
+                                      "parameters": [
+                                        "PointIndex",
+                                        "=",
+                                        "clamp(PointIndex + Direction, 0, Object.VariableChildCount(__PathFollower.X) - 1)"
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "BuiltinCommonInstructions::Standard",
+                              "conditions": [
+                                {
+                                  "type": {
+                                    "value": "StringVariable"
+                                  },
+                                  "parameters": [
+                                    "Mode",
+                                    "=",
+                                    "\"Once\""
+                                  ]
+                                }
+                              ],
+                              "actions": [],
+                              "events": [
+                                {
+                                  "type": "BuiltinCommonInstructions::Standard",
+                                  "conditions": [
+                                    {
+                                      "type": {
+                                        "value": "BuiltinCommonInstructions::CompareNumbers"
+                                      },
+                                      "parameters": [
+                                        "PointIndex",
+                                        ">=",
+                                        "Object.VariableChildCount(__PathFollower.X) - 1"
+                                      ]
+                                    }
+                                  ],
+                                  "actions": [
+                                    {
+                                      "type": {
+                                        "value": "SetBooleanVariable"
+                                      },
+                                      "parameters": [
+                                        "IsFollowing",
+                                        "False",
+                                        ""
+                                      ]
+                                    },
+                                    {
+                                      "type": {
+                                        "value": "SetBooleanVariable"
+                                      },
+                                      "parameters": [
+                                        "WasFinished",
+                                        "True",
+                                        ""
+                                      ]
+                                    },
+                                    {
+                                      "type": {
+                                        "value": "SetNumberVariable"
+                                      },
+                                      "parameters": [
+                                        "CurrentSpeed",
+                                        "=",
+                                        "0"
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "BuiltinCommonInstructions::Standard",
+                                  "conditions": [
+                                    {
+                                      "type": {
+                                        "value": "BuiltinCommonInstructions::CompareNumbers"
+                                      },
+                                      "parameters": [
+                                        "PointIndex",
+                                        "<",
+                                        "Object.VariableChildCount(__PathFollower.X) - 1"
+                                      ]
+                                    }
+                                  ],
+                                  "actions": [
+                                    {
+                                      "type": {
+                                        "value": "SetNumberVariable"
+                                      },
+                                      "parameters": [
+                                        "PointIndex",
+                                        "+",
+                                        "1"
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "BuiltinCommonInstructions::Standard",
+                              "conditions": [
+                                {
+                                  "type": {
+                                    "value": "StringVariable"
+                                  },
+                                  "parameters": [
+                                    "Mode",
+                                    "=",
+                                    "\"Random\""
+                                  ]
+                                }
+                              ],
+                              "actions": [],
+                              "events": [
+                                {
+                                  "type": "BuiltinCommonInstructions::Standard",
+                                  "conditions": [
+                                    {
+                                      "type": {
+                                        "value": "BuiltinCommonInstructions::CompareNumbers"
+                                      },
+                                      "parameters": [
+                                        "PointIndex",
+                                        "<=",
+                                        "0"
+                                      ]
+                                    }
+                                  ],
+                                  "actions": [
+                                    {
+                                      "type": {
+                                        "value": "SetNumberVariable"
+                                      },
+                                      "parameters": [
+                                        "Direction",
+                                        "=",
+                                        "1"
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "BuiltinCommonInstructions::Standard",
+                                  "conditions": [
+                                    {
+                                      "type": {
+                                        "value": "BuiltinCommonInstructions::CompareNumbers"
+                                      },
+                                      "parameters": [
+                                        "PointIndex",
+                                        ">=",
+                                        "Object.VariableChildCount(__PathFollower.X) - 1"
+                                      ]
+                                    }
+                                  ],
+                                  "actions": [
+                                    {
+                                      "type": {
+                                        "value": "SetNumberVariable"
+                                      },
+                                      "parameters": [
+                                        "Direction",
+                                        "=",
+                                        "-1"
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "BuiltinCommonInstructions::Standard",
+                                  "conditions": [
+                                    {
+                                      "type": {
+                                        "value": "BuiltinCommonInstructions::CompareNumbers"
+                                      },
+                                      "parameters": [
+                                        "PointIndex",
+                                        ">",
+                                        "0"
+                                      ]
+                                    },
+                                    {
+                                      "type": {
+                                        "value": "BuiltinCommonInstructions::CompareNumbers"
+                                      },
+                                      "parameters": [
+                                        "PointIndex",
+                                        "<",
+                                        "Object.VariableChildCount(__PathFollower.X) - 1"
+                                      ]
+                                    },
+                                    {
+                                      "type": {
+                                        "value": "BuiltinCommonInstructions::CompareNumbers"
+                                      },
+                                      "parameters": [
+                                        "RandomFloat(1)",
+                                        "<",
+                                        "0.3"
+                                      ]
+                                    }
+                                  ],
+                                  "actions": [
+                                    {
+                                      "type": {
+                                        "value": "SetNumberVariable"
+                                      },
+                                      "parameters": [
+                                        "Direction",
+                                        "=",
+                                        "-Direction"
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "BuiltinCommonInstructions::Standard",
+                                  "conditions": [],
+                                  "actions": [
+                                    {
+                                      "type": {
+                                        "value": "SetNumberVariable"
+                                      },
+                                      "parameters": [
+                                        "PointIndex",
+                                        "=",
+                                        "clamp(PointIndex + Direction, 0, Object.VariableChildCount(__PathFollower.X) - 1)"
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "BuiltinCommonInstructions::Standard",
+                          "conditions": [
+                            {
+                              "type": {
+                                "value": "BuiltinCommonInstructions::CompareNumbers"
+                              },
+                              "parameters": [
+                                "CurrentSpeed * TimeDelta()",
+                                "<",
+                                "RemainingDistance"
+                              ]
+                            }
+                          ],
+                          "actions": [
+                            {
+                              "type": {
+                                "value": "MettreX"
+                              },
+                              "parameters": [
+                                "Object",
+                                "+",
+                                "cos(ToRad(MoveAngle)) * CurrentSpeed * TimeDelta()"
+                              ]
+                            },
+                            {
+                              "type": {
+                                "value": "MettreY"
+                              },
+                              "parameters": [
+                                "Object",
+                                "+",
+                                "sin(ToRad(MoveAngle)) * CurrentSpeed * TimeDelta()"
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [
+                        {
+                          "type": {
+                            "value": "BooleanVariable"
+                          },
+                          "parameters": [
+                            "ShouldRotate",
+                            "True",
+                            ""
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "NumberVariable"
+                          },
+                          "parameters": [
+                            "CurrentSpeed",
+                            ">",
+                            "0"
+                          ]
+                        }
+                      ],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "RotateTowardAngle"
+                          },
+                          "parameters": [
+                            "Object",
+                            "MoveAngle + AngleOffset",
+                            "TurnSpeed",
+                            ""
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "supplementaryInformation": "PathFollower::PathFollower",
+              "type": "behavior"
+            }
+          ],
+          "objectGroups": []
+        },
+        {
+          "fullName": "Add a point",
+          "functionType": "Action",
+          "name": "AddPoint",
+          "sentence": "Add the point _PARAM2_;_PARAM3_ to the path of _PARAM0_",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "ObjectVariablePushNumber"
+                  },
+                  "parameters": [
+                    "Object",
+                    "__PathFollower.X",
+                    "X"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "ObjectVariablePushNumber"
+                  },
+                  "parameters": [
+                    "Object",
+                    "__PathFollower.Y",
+                    "Y"
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "supplementaryInformation": "PathFollower::PathFollower",
+              "type": "behavior"
+            },
+            {
+              "description": "X position",
+              "name": "X",
+              "type": "expression"
+            },
+            {
+              "description": "Y position",
+              "name": "Y",
+              "type": "expression"
+            }
+          ],
+          "objectGroups": [],
+          "description": "Add a point at the end of the path of the object.",
+          "group": "Path"
+        },
+        {
+          "fullName": "Add points from objects",
+          "functionType": "Action",
+          "name": "AddPointsFromObjects",
+          "sentence": "Add the instances of _PARAM2_ (path _PARAM3_) to the path of _PARAM0_, in the order of their variable \"Order\"",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [],
+              "events": [
+                {
+                  "type": "BuiltinCommonInstructions::Repeat",
+                  "repeatExpression": "Count(Points)",
+                  "conditions": [],
+                  "actions": [],
+                  "events": [
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [
+                        {
+                          "type": {
+                            "value": "BuiltinCommonInstructions::CompareStrings"
+                          },
+                          "parameters": [
+                            "PathName",
+                            "=",
+                            "\"\""
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "NumberObjectVariable"
+                          },
+                          "parameters": [
+                            "Points",
+                            "Order",
+                            "=",
+                            "Index + 1"
+                          ]
+                        }
+                      ],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "ObjectVariablePushNumber"
+                          },
+                          "parameters": [
+                            "Object",
+                            "__PathFollower.X",
+                            "Points.CenterX()"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "ObjectVariablePushNumber"
+                          },
+                          "parameters": [
+                            "Object",
+                            "__PathFollower.Y",
+                            "Points.CenterY()"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [
+                        {
+                          "type": {
+                            "value": "BuiltinCommonInstructions::CompareStrings"
+                          },
+                          "parameters": [
+                            "PathName",
+                            "!=",
+                            "\"\""
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "NumberObjectVariable"
+                          },
+                          "parameters": [
+                            "Points",
+                            "Order",
+                            "=",
+                            "Index + 1"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "StringObjectVariable"
+                          },
+                          "parameters": [
+                            "Points",
+                            "Path",
+                            "=",
+                            "PathName"
+                          ]
+                        }
+                      ],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "ObjectVariablePushNumber"
+                          },
+                          "parameters": [
+                            "Object",
+                            "__PathFollower.X",
+                            "Points.CenterX()"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "ObjectVariablePushNumber"
+                          },
+                          "parameters": [
+                            "Object",
+                            "__PathFollower.Y",
+                            "Points.CenterY()"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "Index",
+                            "+",
+                            "1"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "variables": [
+                {
+                  "name": "Index",
+                  "type": "number",
+                  "value": 0
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetBooleanVariable"
+                  },
+                  "parameters": [
+                    "HasPickedStart",
+                    "False",
+                    ""
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "supplementaryInformation": "PathFollower::PathFollower",
+              "type": "behavior"
+            },
+            {
+              "description": "Path points (markers)",
+              "name": "Points",
+              "type": "objectList"
+            },
+            {
+              "description": "Path name (leave empty for all the markers)",
+              "name": "PathName",
+              "type": "string"
+            }
+          ],
+          "objectGroups": [],
+          "description": "Add the instances of an object (placed in the scene as markers) to the path, in the order of their number variable \"Order\" (1, 2, 3...). With a path name, only the instances with a text variable \"Path\" equal to it are added: one marker object can draw several paths.",
+          "group": "Path"
+        },
+        {
+          "fullName": "Remove the points",
+          "functionType": "Action",
+          "name": "ClearPath",
+          "sentence": "Remove the points of the path of _PARAM0_",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "ObjectVariableClearChildren"
+                  },
+                  "parameters": [
+                    "Object",
+                    "__PathFollower.X"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "ObjectVariableClearChildren"
+                  },
+                  "parameters": [
+                    "Object",
+                    "__PathFollower.Y"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "PointIndex",
+                    "=",
+                    "0"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetBooleanVariable"
+                  },
+                  "parameters": [
+                    "HasPickedStart",
+                    "False",
+                    ""
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "supplementaryInformation": "PathFollower::PathFollower",
+              "type": "behavior"
+            }
+          ],
+          "objectGroups": [],
+          "description": "Remove all the points of the path of the object.",
+          "group": "Path"
+        },
+        {
+          "fullName": "Follow the path",
+          "functionType": "Action",
+          "name": "Start",
+          "sentence": "_PARAM0_ follows its path",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetBooleanVariable"
+                  },
+                  "parameters": [
+                    "IsFollowing",
+                    "True",
+                    ""
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "supplementaryInformation": "PathFollower::PathFollower",
+              "type": "behavior"
+            }
+          ],
+          "objectGroups": [],
+          "description": "Make the object follow its path (again, after it was stopped or finished).",
+          "group": "Path"
+        },
+        {
+          "fullName": "Stop",
+          "functionType": "Action",
+          "name": "Stop",
+          "sentence": "Stop _PARAM0_",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetBooleanVariable"
+                  },
+                  "parameters": [
+                    "IsFollowing",
+                    "False",
+                    ""
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "CurrentSpeed",
+                    "=",
+                    "0"
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "supplementaryInformation": "PathFollower::PathFollower",
+              "type": "behavior"
+            }
+          ],
+          "objectGroups": [],
+          "description": "Stop the object where it is.",
+          "group": "Path"
+        },
+        {
+          "fullName": "Go to a point",
+          "functionType": "Action",
+          "name": "GoToPoint",
+          "sentence": "_PARAM0_ goes to the point _PARAM2_ of its path",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "PointIndex",
+                    "=",
+                    "clamp(Index, 0, max(0, Object.VariableChildCount(__PathFollower.X) - 1))"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetBooleanVariable"
+                  },
+                  "parameters": [
+                    "HasPickedStart",
+                    "True",
+                    ""
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "supplementaryInformation": "PathFollower::PathFollower",
+              "type": "behavior"
+            },
+            {
+              "description": "Point index (0 for the first point)",
+              "name": "Index",
+              "type": "expression"
+            }
+          ],
+          "objectGroups": [],
+          "description": "Make the object go to a point of its path, then go on from there.",
+          "group": "Path"
+        },
+        {
+          "fullName": "Teleport to a point",
+          "functionType": "Action",
+          "name": "TeleportToPoint",
+          "sentence": "Teleport _PARAM0_ to the point _PARAM2_ of its path",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "BuiltinCommonInstructions::CompareNumbers"
+                  },
+                  "parameters": [
+                    "Object.VariableChildCount(__PathFollower.X)",
+                    ">",
+                    "Index"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "BuiltinCommonInstructions::CompareNumbers"
+                  },
+                  "parameters": [
+                    "Index",
+                    ">=",
+                    "0"
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "MettreX"
+                  },
+                  "parameters": [
+                    "Object",
+                    "+",
+                    "Object.Variable(__PathFollower.X[Index]) - Object.CenterX()"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "MettreY"
+                  },
+                  "parameters": [
+                    "Object",
+                    "+",
+                    "Object.Variable(__PathFollower.Y[Index]) - Object.CenterY()"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "PointIndex",
+                    "=",
+                    "Index"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetBooleanVariable"
+                  },
+                  "parameters": [
+                    "HasPickedStart",
+                    "True",
+                    ""
+                  ]
+                }
+              ],
+              "events": [
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "StringVariable"
+                      },
+                      "parameters": [
+                        "Mode",
+                        "=",
+                        "\"Loop\""
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "PointIndex",
+                        "=",
+                        "mod(PointIndex + 1, Object.VariableChildCount(__PathFollower.X))"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "StringVariable"
+                      },
+                      "parameters": [
+                        "Mode",
+                        "=",
+                        "\"Back and forth\""
+                      ]
+                    }
+                  ],
+                  "actions": [],
+                  "events": [
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [
+                        {
+                          "type": {
+                            "value": "BuiltinCommonInstructions::CompareNumbers"
+                          },
+                          "parameters": [
+                            "PointIndex",
+                            ">=",
+                            "Object.VariableChildCount(__PathFollower.X) - 1"
+                          ]
+                        }
+                      ],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "Direction",
+                            "=",
+                            "-1"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [
+                        {
+                          "type": {
+                            "value": "BuiltinCommonInstructions::CompareNumbers"
+                          },
+                          "parameters": [
+                            "PointIndex",
+                            "<=",
+                            "0"
+                          ]
+                        }
+                      ],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "Direction",
+                            "=",
+                            "1"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "PointIndex",
+                            "=",
+                            "clamp(PointIndex + Direction, 0, Object.VariableChildCount(__PathFollower.X) - 1)"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "StringVariable"
+                      },
+                      "parameters": [
+                        "Mode",
+                        "=",
+                        "\"Once\""
+                      ]
+                    }
+                  ],
+                  "actions": [],
+                  "events": [
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [
+                        {
+                          "type": {
+                            "value": "BuiltinCommonInstructions::CompareNumbers"
+                          },
+                          "parameters": [
+                            "PointIndex",
+                            ">=",
+                            "Object.VariableChildCount(__PathFollower.X) - 1"
+                          ]
+                        }
+                      ],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "SetBooleanVariable"
+                          },
+                          "parameters": [
+                            "IsFollowing",
+                            "False",
+                            ""
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "SetBooleanVariable"
+                          },
+                          "parameters": [
+                            "WasFinished",
+                            "True",
+                            ""
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "CurrentSpeed",
+                            "=",
+                            "0"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [
+                        {
+                          "type": {
+                            "value": "BuiltinCommonInstructions::CompareNumbers"
+                          },
+                          "parameters": [
+                            "PointIndex",
+                            "<",
+                            "Object.VariableChildCount(__PathFollower.X) - 1"
+                          ]
+                        }
+                      ],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "PointIndex",
+                            "+",
+                            "1"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "StringVariable"
+                      },
+                      "parameters": [
+                        "Mode",
+                        "=",
+                        "\"Random\""
+                      ]
+                    }
+                  ],
+                  "actions": [],
+                  "events": [
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [
+                        {
+                          "type": {
+                            "value": "BuiltinCommonInstructions::CompareNumbers"
+                          },
+                          "parameters": [
+                            "PointIndex",
+                            "<=",
+                            "0"
+                          ]
+                        }
+                      ],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "Direction",
+                            "=",
+                            "1"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [
+                        {
+                          "type": {
+                            "value": "BuiltinCommonInstructions::CompareNumbers"
+                          },
+                          "parameters": [
+                            "PointIndex",
+                            ">=",
+                            "Object.VariableChildCount(__PathFollower.X) - 1"
+                          ]
+                        }
+                      ],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "Direction",
+                            "=",
+                            "-1"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [
+                        {
+                          "type": {
+                            "value": "BuiltinCommonInstructions::CompareNumbers"
+                          },
+                          "parameters": [
+                            "PointIndex",
+                            ">",
+                            "0"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "BuiltinCommonInstructions::CompareNumbers"
+                          },
+                          "parameters": [
+                            "PointIndex",
+                            "<",
+                            "Object.VariableChildCount(__PathFollower.X) - 1"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "BuiltinCommonInstructions::CompareNumbers"
+                          },
+                          "parameters": [
+                            "RandomFloat(1)",
+                            "<",
+                            "0.3"
+                          ]
+                        }
+                      ],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "Direction",
+                            "=",
+                            "-Direction"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "PointIndex",
+                            "=",
+                            "clamp(PointIndex + Direction, 0, Object.VariableChildCount(__PathFollower.X) - 1)"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "supplementaryInformation": "PathFollower::PathFollower",
+              "type": "behavior"
+            },
+            {
+              "description": "Point index (0 for the first point)",
+              "name": "Index",
+              "type": "expression"
+            }
+          ],
+          "objectGroups": [],
+          "description": "Move the object at once to a point of its path, then go on to the next point.",
+          "group": "Path"
+        },
+        {
+          "fullName": "Stop for obstacles ahead",
+          "functionType": "Action",
+          "name": "StopForObstaclesAhead",
+          "sentence": "_PARAM0_ stops for _PARAM2_ ahead",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [],
+              "events": [
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "BooleanVariable"
+                      },
+                      "parameters": [
+                        "IsFollowing",
+                        "True",
+                        ""
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "Angle",
+                        "=",
+                        "MoveAngle"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "Reach",
+                        "=",
+                        "StopDistance + BrakingDistance"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "Side",
+                        "=",
+                        "min(Object.Width(), Object.Height()) * 0.4"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "StartX",
+                        "=",
+                        "Object.CenterX() + cos(ToRad(MoveAngle)) * (max(Object.Width(), Object.Height()) / 2 + 2)"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "StartY",
+                        "=",
+                        "Object.CenterY() + sin(ToRad(MoveAngle)) * (max(Object.Width(), Object.Height()) / 2 + 2)"
+                      ]
+                    }
+                  ],
+                  "events": [
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [
+                        {
+                          "type": {
+                            "value": "RaycastToPosition"
+                          },
+                          "parameters": [
+                            "Obstacles",
+                            "StartX + cos(ToRad(Angle)) * 0 - sin(ToRad(Angle)) * -1 * Side",
+                            "StartY + sin(ToRad(Angle)) * 0 + cos(ToRad(Angle)) * -1 * Side",
+                            "StartX + cos(ToRad(Angle)) * 0 - sin(ToRad(Angle)) * -1 * Side + cos(ToRad(Angle)) * Reach",
+                            "StartY + sin(ToRad(Angle)) * 0 + cos(ToRad(Angle)) * -1 * Side + sin(ToRad(Angle)) * Reach",
+                            "RayX",
+                            "RayY",
+                            ""
+                          ]
+                        }
+                      ],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "SetBooleanVariable"
+                          },
+                          "parameters": [
+                            "IsHit",
+                            "True",
+                            ""
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [
+                        {
+                          "type": {
+                            "value": "CollisionPoint"
+                          },
+                          "parameters": [
+                            "Obstacles",
+                            "StartX + cos(ToRad(Angle)) * 0 - sin(ToRad(Angle)) * -1 * Side",
+                            "StartY + sin(ToRad(Angle)) * 0 + cos(ToRad(Angle)) * -1 * Side"
+                          ]
+                        }
+                      ],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "SetBooleanVariable"
+                          },
+                          "parameters": [
+                            "IsHit",
+                            "True",
+                            ""
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [
+                        {
+                          "type": {
+                            "value": "RaycastToPosition"
+                          },
+                          "parameters": [
+                            "Obstacles",
+                            "StartX + cos(ToRad(Angle)) * 0 - sin(ToRad(Angle)) * 0 * Side",
+                            "StartY + sin(ToRad(Angle)) * 0 + cos(ToRad(Angle)) * 0 * Side",
+                            "StartX + cos(ToRad(Angle)) * 0 - sin(ToRad(Angle)) * 0 * Side + cos(ToRad(Angle)) * Reach",
+                            "StartY + sin(ToRad(Angle)) * 0 + cos(ToRad(Angle)) * 0 * Side + sin(ToRad(Angle)) * Reach",
+                            "RayX",
+                            "RayY",
+                            ""
+                          ]
+                        }
+                      ],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "SetBooleanVariable"
+                          },
+                          "parameters": [
+                            "IsHit",
+                            "True",
+                            ""
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [
+                        {
+                          "type": {
+                            "value": "CollisionPoint"
+                          },
+                          "parameters": [
+                            "Obstacles",
+                            "StartX + cos(ToRad(Angle)) * 0 - sin(ToRad(Angle)) * 0 * Side",
+                            "StartY + sin(ToRad(Angle)) * 0 + cos(ToRad(Angle)) * 0 * Side"
+                          ]
+                        }
+                      ],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "SetBooleanVariable"
+                          },
+                          "parameters": [
+                            "IsHit",
+                            "True",
+                            ""
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [
+                        {
+                          "type": {
+                            "value": "RaycastToPosition"
+                          },
+                          "parameters": [
+                            "Obstacles",
+                            "StartX + cos(ToRad(Angle)) * 0 - sin(ToRad(Angle)) * 1 * Side",
+                            "StartY + sin(ToRad(Angle)) * 0 + cos(ToRad(Angle)) * 1 * Side",
+                            "StartX + cos(ToRad(Angle)) * 0 - sin(ToRad(Angle)) * 1 * Side + cos(ToRad(Angle)) * Reach",
+                            "StartY + sin(ToRad(Angle)) * 0 + cos(ToRad(Angle)) * 1 * Side + sin(ToRad(Angle)) * Reach",
+                            "RayX",
+                            "RayY",
+                            ""
+                          ]
+                        }
+                      ],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "SetBooleanVariable"
+                          },
+                          "parameters": [
+                            "IsHit",
+                            "True",
+                            ""
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [
+                        {
+                          "type": {
+                            "value": "CollisionPoint"
+                          },
+                          "parameters": [
+                            "Obstacles",
+                            "StartX + cos(ToRad(Angle)) * 0 - sin(ToRad(Angle)) * 1 * Side",
+                            "StartY + sin(ToRad(Angle)) * 0 + cos(ToRad(Angle)) * 1 * Side"
+                          ]
+                        }
+                      ],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "SetBooleanVariable"
+                          },
+                          "parameters": [
+                            "IsHit",
+                            "True",
+                            ""
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "variables": [
+                    {
+                      "name": "RayX",
+                      "type": "number",
+                      "value": 0
+                    },
+                    {
+                      "name": "RayY",
+                      "type": "number",
+                      "value": 0
+                    },
+                    {
+                      "name": "Angle",
+                      "type": "number",
+                      "value": 0
+                    },
+                    {
+                      "name": "Reach",
+                      "type": "number",
+                      "value": 0
+                    },
+                    {
+                      "name": "Side",
+                      "type": "number",
+                      "value": 0
+                    },
+                    {
+                      "name": "StartX",
+                      "type": "number",
+                      "value": 0
+                    },
+                    {
+                      "name": "StartY",
+                      "type": "number",
+                      "value": 0
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "BooleanVariable"
+                      },
+                      "parameters": [
+                        "IsHit",
+                        "True",
+                        ""
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetBooleanVariable"
+                      },
+                      "parameters": [
+                        "IsBlockedThisFrame",
+                        "True",
+                        ""
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "variables": [
+                {
+                  "name": "IsHit",
+                  "type": "boolean",
+                  "value": false
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "supplementaryInformation": "PathFollower::PathFollower",
+              "type": "behavior"
+            },
+            {
+              "description": "Obstacles",
+              "name": "Obstacles",
+              "type": "objectList"
+            }
+          ],
+          "objectGroups": [],
+          "description": "Brake and stop while one of the objects is just ahead (within the stop distance).",
+          "private": true,
+          "group": "Path"
+        },
+        {
+          "fullName": "Mode",
+          "functionType": "Action",
+          "name": "SetMode",
+          "sentence": "Change the mode of _PARAM0_ to _PARAM2_",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetStringVariable"
+                  },
+                  "parameters": [
+                    "Mode",
+                    "=",
+                    "Value"
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "supplementaryInformation": "PathFollower::PathFollower",
+              "type": "behavior"
+            },
+            {
+              "description": "Mode",
+              "name": "Value",
+              "type": "stringWithSelector",
+              "supplementaryInformation": "[\"Loop\", \"Back and forth\", \"Once\", \"Random\"]"
+            }
+          ],
+          "objectGroups": [],
+          "description": "Change what the object does at the end of the path: \"Loop\", \"Back and forth\", \"Once\" (stop at the end) or \"Random\" (walk randomly along the path).",
+          "group": "Path configuration"
+        },
+        {
+          "fullName": "Speed",
+          "functionType": "ExpressionAndCondition",
+          "name": "Speed",
+          "sentence": "the speed",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetReturnNumber"
+                  },
+                  "parameters": [
+                    "Speed"
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "supplementaryInformation": "PathFollower::PathFollower",
+              "type": "behavior"
+            }
+          ],
+          "objectGroups": [],
+          "description": "the speed of the object on its path.",
+          "group": "Path configuration",
+          "expressionType": {
+            "type": "number"
+          }
+        },
+        {
+          "fullName": "",
+          "functionType": "ActionWithOperator",
+          "name": "SetSpeed",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "Speed",
+                    "=",
+                    "Value"
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "supplementaryInformation": "PathFollower::PathFollower",
+              "type": "behavior"
+            }
+          ],
+          "objectGroups": [],
+          "group": "Path configuration",
+          "getterName": "Speed"
+        },
+        {
+          "fullName": "Is following the path",
+          "functionType": "Condition",
+          "name": "IsFollowing",
+          "sentence": "_PARAM0_ follows its path",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "BooleanVariable"
+                  },
+                  "parameters": [
+                    "IsFollowing",
+                    "True",
+                    ""
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetReturnBoolean"
+                  },
+                  "parameters": [
+                    "True"
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "supplementaryInformation": "PathFollower::PathFollower",
+              "type": "behavior"
+            }
+          ],
+          "objectGroups": [],
+          "description": "Check if the object follows its path (it is not stopped or finished).",
+          "group": "Path state"
+        },
+        {
+          "fullName": "Is moving",
+          "functionType": "Condition",
+          "name": "IsMoving",
+          "sentence": "_PARAM0_ is moving",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "BooleanVariable"
+                  },
+                  "parameters": [
+                    "IsFollowing",
+                    "True",
+                    ""
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "NumberVariable"
+                  },
+                  "parameters": [
+                    "CurrentSpeed",
+                    ">",
+                    "0"
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetReturnBoolean"
+                  },
+                  "parameters": [
+                    "True"
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "supplementaryInformation": "PathFollower::PathFollower",
+              "type": "behavior"
+            }
+          ],
+          "objectGroups": [],
+          "description": "Check if the object is moving (not waiting at a point or stopped by an obstacle).",
+          "group": "Path state"
+        },
+        {
+          "fullName": "Is stopped by an obstacle",
+          "functionType": "Condition",
+          "name": "IsBlocked",
+          "sentence": "_PARAM0_ is stopped by an obstacle",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "BooleanVariable"
+                  },
+                  "parameters": [
+                    "IsBlocked",
+                    "True",
+                    ""
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetReturnBoolean"
+                  },
+                  "parameters": [
+                    "True"
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "supplementaryInformation": "PathFollower::PathFollower",
+              "type": "behavior"
+            }
+          ],
+          "objectGroups": [],
+          "description": "Check if an obstacle is ahead of the object (with the action \"Stop for obstacles ahead\").",
+          "group": "Path state"
+        },
+        {
+          "fullName": "Is waiting at a point",
+          "functionType": "Condition",
+          "name": "IsWaiting",
+          "sentence": "_PARAM0_ is waiting at a point",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "BooleanVariable"
+                  },
+                  "parameters": [
+                    "IsFollowing",
+                    "True",
+                    ""
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "NumberVariable"
+                  },
+                  "parameters": [
+                    "WaitLeft",
+                    ">",
+                    "0"
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetReturnBoolean"
+                  },
+                  "parameters": [
+                    "True"
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "supplementaryInformation": "PathFollower::PathFollower",
+              "type": "behavior"
+            }
+          ],
+          "objectGroups": [],
+          "description": "Check if the object waits at a point (pause at points).",
+          "group": "Path state"
+        },
+        {
+          "fullName": "Point reached",
+          "functionType": "Condition",
+          "name": "HasReachedPoint",
+          "sentence": "_PARAM0_ has just reached a point",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "BooleanVariable"
+                  },
+                  "parameters": [
+                    "WasPointReached",
+                    "True",
+                    ""
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetReturnBoolean"
+                  },
+                  "parameters": [
+                    "True"
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "supplementaryInformation": "PathFollower::PathFollower",
+              "type": "behavior"
+            }
+          ],
+          "objectGroups": [],
+          "description": "Check if the object has just reached a point of its path.",
+          "group": "Path state"
+        },
+        {
+          "fullName": "Path finished",
+          "functionType": "Condition",
+          "name": "HasFinished",
+          "sentence": "_PARAM0_ has just finished its path",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "BooleanVariable"
+                  },
+                  "parameters": [
+                    "WasFinished",
+                    "True",
+                    ""
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetReturnBoolean"
+                  },
+                  "parameters": [
+                    "True"
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "supplementaryInformation": "PathFollower::PathFollower",
+              "type": "behavior"
+            }
+          ],
+          "objectGroups": [],
+          "description": "Check if the object has just reached the end of its path (mode \"Once\").",
+          "group": "Path state"
+        },
+        {
+          "fullName": "Point index",
+          "functionType": "Expression",
+          "name": "PointIndex",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetReturnNumber"
+                  },
+                  "parameters": [
+                    "PointIndex"
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "supplementaryInformation": "PathFollower::PathFollower",
+              "type": "behavior"
+            }
+          ],
+          "objectGroups": [],
+          "description": "The index of the point the object goes to (0 for the first point).",
+          "group": "Path state",
+          "expressionType": {
+            "type": "number"
+          }
+        },
+        {
+          "fullName": "Reached point index",
+          "functionType": "Expression",
+          "name": "ReachedPointIndex",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetReturnNumber"
+                  },
+                  "parameters": [
+                    "ReachedPointIndex"
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "supplementaryInformation": "PathFollower::PathFollower",
+              "type": "behavior"
+            }
+          ],
+          "objectGroups": [],
+          "description": "The index of the last point reached by the object.",
+          "group": "Path state",
+          "expressionType": {
+            "type": "number"
+          }
+        },
+        {
+          "fullName": "Number of points",
+          "functionType": "Expression",
+          "name": "PointCount",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetReturnNumber"
+                  },
+                  "parameters": [
+                    "Object.VariableChildCount(__PathFollower.X)"
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "supplementaryInformation": "PathFollower::PathFollower",
+              "type": "behavior"
+            }
+          ],
+          "objectGroups": [],
+          "description": "The number of points of the path.",
+          "group": "Path",
+          "expressionType": {
+            "type": "number"
+          }
+        },
+        {
+          "fullName": "Point X position",
+          "functionType": "Expression",
+          "name": "PointX",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetReturnNumber"
+                  },
+                  "parameters": [
+                    "Object.Variable(__PathFollower.X[Index])"
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "supplementaryInformation": "PathFollower::PathFollower",
+              "type": "behavior"
+            },
+            {
+              "description": "Point index (0 for the first point)",
+              "name": "Index",
+              "type": "expression"
+            }
+          ],
+          "objectGroups": [],
+          "description": "The X position of a point of the path.",
+          "group": "Path",
+          "expressionType": {
+            "type": "number"
+          }
+        },
+        {
+          "fullName": "Point Y position",
+          "functionType": "Expression",
+          "name": "PointY",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetReturnNumber"
+                  },
+                  "parameters": [
+                    "Object.Variable(__PathFollower.Y[Index])"
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "supplementaryInformation": "PathFollower::PathFollower",
+              "type": "behavior"
+            },
+            {
+              "description": "Point index (0 for the first point)",
+              "name": "Index",
+              "type": "expression"
+            }
+          ],
+          "objectGroups": [],
+          "description": "The Y position of a point of the path.",
+          "group": "Path",
+          "expressionType": {
+            "type": "number"
+          }
+        },
+        {
+          "fullName": "Current speed",
+          "functionType": "Expression",
+          "name": "CurrentSpeed",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetReturnNumber"
+                  },
+                  "parameters": [
+                    "CurrentSpeed"
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "supplementaryInformation": "PathFollower::PathFollower",
+              "type": "behavior"
+            }
+          ],
+          "objectGroups": [],
+          "description": "The current speed of the object (it accelerates, brakes, waits).",
+          "group": "Path state",
+          "expressionType": {
+            "type": "number"
+          }
+        }
+      ],
+      "propertyDescriptors": [
+        {
+          "value": "150",
+          "type": "Number",
+          "label": "Speed",
+          "name": "Speed",
+          "group": "Movement",
+          "unit": "PixelSpeed"
+        },
+        {
+          "value": "300",
+          "type": "Number",
+          "label": "Acceleration",
+          "name": "Acceleration",
+          "description": "How fast the object speeds up and brakes (0: at once).",
+          "group": "Movement",
+          "unit": "PixelAcceleration"
+        },
+        {
+          "value": "Loop",
+          "type": "Choice",
+          "label": "At the end of the path",
+          "name": "Mode",
+          "description": "Loop: go back to the first point. Back and forth: come back along the path. Once: stop. Random: walk randomly along the path, like a pedestrian.",
+          "group": "Path",
+          "choices": [
+            {
+              "label": "Loop",
+              "value": "Loop"
+            },
+            {
+              "label": "Back and forth",
+              "value": "Back and forth"
+            },
+            {
+              "label": "Once",
+              "value": "Once"
+            },
+            {
+              "label": "Random",
+              "value": "Random"
+            }
+          ]
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "Pause at points",
+          "name": "PauseAtPoints",
+          "description": "How long the object waits at each point.",
+          "group": "Path",
+          "unit": "Second"
+        },
+        {
+          "value": "true",
+          "type": "Boolean",
+          "label": "Start automatically",
+          "name": "ShouldStartAutomatically",
+          "description": "Follow the path as soon as it has points. Otherwise, use the action \"Follow the path\".",
+          "group": "Path"
+        },
+        {
+          "value": "true",
+          "type": "Boolean",
+          "label": "Rotate",
+          "name": "ShouldRotate",
+          "description": "Turn the object toward where it goes.",
+          "group": "Rotation"
+        },
+        {
+          "value": "360",
+          "type": "Number",
+          "label": "Turn speed",
+          "name": "TurnSpeed",
+          "description": "How fast the object turns (0: at once).",
+          "group": "Rotation",
+          "unit": "AngularSpeed"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "Angle offset",
+          "name": "AngleOffset",
+          "description": "The angle of the object when it goes to the right: -90 if its image looks up...",
+          "group": "Rotation",
+          "unit": "DegreeAngle"
+        },
+        {
+          "value": "40",
+          "type": "Number",
+          "label": "Stop distance",
+          "name": "StopDistance",
+          "description": "How far ahead obstacles stop the object (with the action \"Stop for obstacles ahead\").",
+          "group": "Obstacles",
+          "unit": "Pixel"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "PointIndex",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "ReachedPointIndex",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "Direction",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "WantedSpeed",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "CurrentSpeed",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "MoveAngle",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "WaitLeft",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "RemainingDistance",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "BrakingDistance",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "",
+          "type": "Boolean",
+          "label": "",
+          "name": "HasStarted",
+          "hidden": true
+        },
+        {
+          "value": "",
+          "type": "Boolean",
+          "label": "",
+          "name": "HasPickedStart",
+          "hidden": true
+        },
+        {
+          "value": "",
+          "type": "Boolean",
+          "label": "",
+          "name": "IsFollowing",
+          "hidden": true
+        },
+        {
+          "value": "",
+          "type": "Boolean",
+          "label": "",
+          "name": "IsBlocked",
+          "hidden": true
+        },
+        {
+          "value": "",
+          "type": "Boolean",
+          "label": "",
+          "name": "IsBlockedThisFrame",
+          "hidden": true
+        },
+        {
+          "value": "",
+          "type": "Boolean",
+          "label": "",
+          "name": "WasPointReached",
+          "hidden": true
+        },
+        {
+          "value": "",
+          "type": "Boolean",
+          "label": "",
+          "name": "WasFinished",
+          "hidden": true
+        }
+      ],
+      "sharedPropertyDescriptors": []
+    }
+  ],
+  "eventsBasedObjects": []
+}
