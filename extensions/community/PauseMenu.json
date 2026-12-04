@@ -9,11 +9,11 @@
   "name": "PauseMenu",
   "previewIconUrl": "https://resources.gdevelop-app.com/assets/Icons/play-pause.svg",
   "shortDescription": "A pause dialog that stops the game, opened with Escape, P or Start: resume, restart, main menu and more buttons.",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": [
     "A pause dialog: while it is open, the game is paused (the time scale of the scene is 0: objects, timers, physics and animations stop).",
     "",
-    "- It opens and closes with **Escape**, **P** or the **Start** button of a gamepad (and closes with B). The action \"Open or close\" is for a pause button of the HUD.",
+    "- It opens and closes with **Escape**, **P** or the **Start** button of a gamepad (and closes with B), except while another dialog has the focus (a settings dialog opened from it, an upgrade picker…). The action \"Open or close\" is for a pause button of the HUD.",
     "- **Resume** closes it, **Restart** restarts the scene, **Main menu** goes to the scene set in \"Main menu scene\". More buttons (like \"Settings\") are told to the events with the condition \"Button is clicked\". An empty label hides a button.",
     "- Mouse, touch, keyboard and gamepad. Default controls: up and down arrows or W, S, Tab (D-pad or left stick) to move the selection, Enter or Space (A) to press a button, Escape or P (Start or B) to resume the game. To use other keys or buttons, uncheck \"Default controls\" and use the action \"Simulate a dialog input\". The condition \"Selection moved\" and the expression \"Focused button\" tell which button the player chose (like to play a sound).",
     "",
@@ -41,7 +41,7 @@
     },
     {
       "extensionName": "PanelSpriteButton",
-      "extensionVersion": "2.2.1"
+      "extensionVersion": "2.3.0"
     }
   ],
   "dependencies": [],
@@ -101,7 +101,15 @@
           "width": 440,
           "variables": [],
           "effects": [],
-          "behaviors": []
+          "behaviors": [
+            {
+              "name": "InterfaceElement",
+              "type": "InterfaceElement::InterfaceElement",
+              "blocksPointer": true,
+              "isModal": true,
+              "focusParentCustomObject": true
+            }
+          ]
         },
         {
           "assetStoreId": "",
@@ -197,7 +205,15 @@
           "updateIfNotVisible": false,
           "variables": [],
           "effects": [],
-          "behaviors": [],
+          "behaviors": [
+            {
+              "name": "InterfaceElement",
+              "type": "InterfaceElement::InterfaceElement",
+              "blocksPointer": true,
+              "isModal": false,
+              "focusParentCustomObject": false
+            }
+          ],
           "animations": []
         }
       ],
@@ -382,14 +398,14 @@
           "type": "Boolean",
           "label": "Open and close with Escape, P or Start",
           "name": "ShouldOpenWithKeys",
-          "description": "Escape, P or the Start button of a gamepad open the dialog, and close it (as well as the B button). Otherwise, use the actions \"Open\" and \"Close\". Only with \"Default controls\" (the simulated input \"Back\" always closes it)."
+          "description": "Escape, P or the Start button of a gamepad open the dialog (unless another dialog has the focus), and close it (as well as the B button). Otherwise, use the actions \"Open\" and \"Close\". Only with \"Default controls\" (the simulated input \"Back\" always closes it)."
         },
         {
           "value": "true",
           "type": "Boolean",
           "label": "Default controls",
           "name": "ShouldUseDefaultControls",
-          "description": "Keyboard and first gamepad: up and down arrows or W, S, Tab (D-pad or left stick) to move the selection, Enter or Space (A) to press a button, Escape or P (Start or B) to resume the game. Escape, P or Start also open the dialog (with \"Open and close with Escape, P or Start\"). Uncheck it to use only the action \"Simulate a dialog input\" (to choose other keys or buttons).",
+          "description": "Keyboard and first gamepad: up and down arrows or W, S, Tab (D-pad or left stick) to move the selection, Enter or Space (A) to press a button, Escape or P (Start or B) to resume the game. Escape, P or Start also open the dialog (with \"Open and close with Escape, P or Start\"), unless another dialog has the focus. Uncheck it to use only the action \"Simulate a dialog input\" (to choose other keys or buttons). Only the menu having the focus reacts to the keys, the gamepad and the clicks: a modal dialog shown above it (with the \"Interface element\" behavior) takes it.",
           "group": "Controls"
         },
         {
@@ -1476,6 +1492,16 @@
                       "parameters": [
                         "Object"
                       ]
+                    },
+                    {
+                      "type": {
+                        "value": "ActivateBehavior"
+                      },
+                      "parameters": [
+                        "Panel",
+                        "InterfaceElement",
+                        "no"
+                      ]
                     }
                   ]
                 }
@@ -2100,6 +2126,44 @@
                   ]
                 },
                 {
+                  "type": "BuiltinCommonInstructions::Comment",
+                  "color": {
+                    "b": 109,
+                    "g": 230,
+                    "r": 255,
+                    "textB": 0,
+                    "textG": 0,
+                    "textR": 0
+                  },
+                  "comment": "Only the object having the keyboard and gamepad focus reacts: a dialog shown above it (with the \"Interface element\" behavior) takes it."
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "inverted": true,
+                        "value": "HasInputFocus"
+                      },
+                      "parameters": [
+                        "Object"
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetStringVariable"
+                      },
+                      "parameters": [
+                        "Inputs",
+                        "=",
+                        "\"\""
+                      ]
+                    }
+                  ]
+                },
+                {
                   "type": "BuiltinCommonInstructions::Standard",
                   "conditions": [
                     {
@@ -2136,7 +2200,7 @@
                     "textG": 0,
                     "textR": 0
                   },
-                  "comment": "Closed: Escape, P or Start open it."
+                  "comment": "Closed: Escape, P or Start open it, unless another dialog has the focus (Escape closes this one)."
                 },
                 {
                   "type": "BuiltinCommonInstructions::Standard",
@@ -2179,6 +2243,14 @@
                         "ShouldUseDefaultControls",
                         "True",
                         ""
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "HasInputFocus"
+                      },
+                      "parameters": [
+                        "Object"
                       ]
                     },
                     {
@@ -2291,6 +2363,14 @@
                             "Button",
                             ""
                           ]
+                        },
+                        {
+                          "type": {
+                            "value": "HasInputFocus"
+                          },
+                          "parameters": [
+                            "Object"
+                          ]
                         }
                       ],
                       "actions": [
@@ -2326,6 +2406,14 @@
                           "parameters": [
                             "Button",
                             ""
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "HasInputFocus"
+                          },
+                          "parameters": [
+                            "Object"
                           ]
                         }
                       ],
@@ -2959,6 +3047,14 @@
                         "Button",
                         ""
                       ]
+                    },
+                    {
+                      "type": {
+                        "value": "HasInputFocus"
+                      },
+                      "parameters": [
+                        "Object"
+                      ]
                     }
                   ],
                   "actions": [
@@ -3158,6 +3254,14 @@
                     },
                     {
                       "type": {
+                        "value": "HasInputFocus"
+                      },
+                      "parameters": [
+                        "Object"
+                      ]
+                    },
+                    {
+                      "type": {
                         "value": "BooleanVariable"
                       },
                       "parameters": [
@@ -3248,6 +3352,14 @@
                         "True",
                         ""
                       ]
+                    },
+                    {
+                      "type": {
+                        "value": "HasInputFocus"
+                      },
+                      "parameters": [
+                        "Object"
+                      ]
                     }
                   ],
                   "actions": [
@@ -3327,7 +3439,7 @@
                     "textG": 0,
                     "textR": 0
                   },
-                  "comment": "The selector is shown when the keyboard or a gamepad is used (the buttons show by themselves when they are hovered)."
+                  "comment": "The selector is shown when the keyboard or a gamepad is used (the buttons show by themselves when they are hovered), and not while another dialog shown above has the focus."
                 },
                 {
                   "type": "BuiltinCommonInstructions::Standard",
@@ -3362,6 +3474,14 @@
                         "IsFocusVisible",
                         "True",
                         ""
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "HasInputFocus"
+                      },
+                      "parameters": [
+                        "Object"
                       ]
                     }
                   ],
@@ -3485,6 +3605,16 @@
                     "InputDelay",
                     "=",
                     "2"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "ActivateBehavior"
+                  },
+                  "parameters": [
+                    "Panel",
+                    "InterfaceElement",
+                    "yes"
                   ]
                 }
               ]
@@ -3692,6 +3822,16 @@
                     "InputDelay",
                     "=",
                     "2"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "ActivateBehavior"
+                  },
+                  "parameters": [
+                    "Panel",
+                    "InterfaceElement",
+                    "no"
                   ]
                 }
               ]
