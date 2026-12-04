@@ -1014,11 +1014,567 @@
         }
       ],
       "objectGroups": []
+    },
+    {
+      "description": "Check if the events are running for the editor.",
+      "fullName": "Editor is running",
+      "functionType": "Condition",
+      "name": "IsInGameEdition",
+      "private": true,
+      "sentence": "Events are running for the editor",
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const game = runtimeScene.getGame();\r",
+            "eventsFunctionContext.returnValue = game.isInGameEdition && game.isInGameEdition();"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ],
+      "parameters": [],
+      "objectGroups": []
+    },
+    {
+      "description": "Define helper classes JavaScript code.",
+      "fullName": "Define helper classes",
+      "functionType": "Action",
+      "name": "DefineHelperClasses",
+      "private": true,
+      "sentence": "Define helper classes JavaScript code",
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "//@ts-ignore",
+            "if (gdjs.__rectangleMovementExtension) {",
+            "  //@ts-ignore",
+            "  return;",
+            "}",
+            "",
+            "class RectangleMovementEditor {",
+            "  /** @type ThreeSquare */",
+            "  trajectory;",
+            "  /** @type ThreeArrowHead */",
+            "  startArrow;",
+            "  /** @type ThreeArrowHead */",
+            "  endArrow;",
+            "  /** @type gdjs.RuntimeBehavior */",
+            "  behavior;",
+            "  /** @type ThreeButton2D */",
+            "  button;",
+            "",
+            "  /**",
+            "   * @param behavior gdjs.RuntimeBehavior",
+            "   */",
+            "  constructor(behavior) {",
+            "    this.behavior = behavior;",
+            "    const editor = this.behavior.owner.getInstanceContainer().getGame().getInGameEditor();",
+            "    this.trajectory = new ThreeSquare(",
+            "      null,",
+            "      1,",
+            "      0x777777,",
+            "      1",
+            "    );",
+            "    this.startArrow = new ThreeArrowHead(",
+            "      0x777777,",
+            "      1",
+            "    );",
+            "    this.endArrow = new ThreeArrowHead(",
+            "      0x777777,",
+            "      1",
+            "    );",
+            "    this.startArrow.scale.set(16, 16, 1);",
+            "    this.endArrow.scale.set(16, 16, 1);",
+            "    for (const child of this.trajectory.children) {",
+            "      child.layers.set(1);",
+            "    }",
+            "    for (const child of this.startArrow.children) {",
+            "      child.layers.set(1);",
+            "    }",
+            "    for (const child of this.endArrow.children) {",
+            "      child.layers.set(1);",
+            "    }",
+            "",
+            "    this.button = new ThreeButton2D(editor, new ThreeSquare(",
+            "      0xffffff,",
+            "      1,",
+            "      0x6868e8,",
+            "      1",
+            "    ));",
+            "    this.button.shape.scale.set(12, 12, 1);",
+            "",
+            "    //@ts-ignore",
+            "    if (gdjs.registerInGameEditorPostStepCallback) {",
+            "      //@ts-ignore",
+            "      gdjs.registerInGameEditorPostStepCallback((editor) =>",
+            "        this.update(editor)",
+            "      );",
+            "    }",
+            "  }",
+            "",
+            "  /**",
+            "   * @param editor gdjs.InGameEditor",
+            "   */",
+            "  update(editor) {",
+            "    const object = this.behavior.owner;",
+            "",
+            "    const currentScene = editor.getCurrentScene();",
+            "    if (!currentScene) return;",
+            "",
+            "    const topVisibleLayer = editor.getTopVisibleLayer();",
+            "    if (!topVisibleLayer) return;",
+            "",
+            "    const threeGroup = topVisibleLayer.getRenderer().getThreeGroup();",
+            "    if (!threeGroup) return;",
+            "",
+            "    if (this.trajectory.parent !== threeGroup) {",
+            "      this.trajectory.removeFromParent();",
+            "      this.startArrow.removeFromParent();",
+            "      this.endArrow.removeFromParent();",
+            "      threeGroup.add(this.trajectory);",
+            "      threeGroup.add(this.startArrow);",
+            "      threeGroup.add(this.endArrow);",
+            "    }",
+            "    this.setTrajectory(",
+            "      //@ts-ignore",
+            "      this.behavior._getWidth(),",
+            "      //@ts-ignore",
+            "      this.behavior._getHeight(),",
+            "      //@ts-ignore",
+            "      this.behavior._getInitialPosition(),",
+            "      //@ts-ignore",
+            "      this.behavior._getClockwise()",
+            "    );",
+            "",
+            "    /** @type {Array<gdjs.RuntimeObject>} */",
+            "    const selectedObjects = editor.getSelectedObjects();",
+            "    if (selectedObjects[0] === object) {",
+            "      if (this.button.parent !== threeGroup) {",
+            "        this.button.removeFromParent();",
+            "        threeGroup.add(this.button);",
+            "        console.log(this.button);",
+            "      }",
+            "      this.button.update();",
+            "    }",
+            "    else {",
+            "      this.button.removeFromParent();",
+            "    }",
+            "",
+            "    const inputManager = editor.getRuntimeGame().getInputManager();",
+            "",
+            "    // if () {",
+            "    //   editor.captureInputsForCustomEditor();",
+            "    // }",
+            "  }",
+            "",
+            "  dispose() {",
+            "    this.trajectory.removeFromParent();",
+            "    this.startArrow.removeFromParent();",
+            "    this.endArrow.removeFromParent();",
+            "    this.button.removeFromParent();",
+            "    this.trajectory.dispose();",
+            "    this.startArrow.dispose();",
+            "    this.endArrow.dispose();",
+            "    this.button.dispose();",
+            "  }",
+            "",
+            "  /**",
+            "   * @param width {float}",
+            "   * @param height {float}",
+            "   * @param initialPosition {'Top-left corner' | 'Top-right corner' | 'Bottom-left corner' | 'Bottom-left corner'}",
+            "   * @param clockwise {boolean}",
+            "   */",
+            "  setTrajectory(width, height, initialPosition, clockwise) {",
+            "    const object = this.behavior.owner;",
+            "",
+            "    const startsOnTop = !initialPosition || initialPosition.charAt(0) === 'T';",
+            "    const startsOnLeft = !initialPosition || initialPosition.charAt(initialPosition.length - \"left corner\".length) === 'l';",
+            "",
+            "    this.button.position.x = object.getX() + (startsOnLeft ? width : -width);",
+            "    this.button.position.y = object.getY() + (startsOnTop ? height : -height);",
+            "",
+            "    this.trajectory.position.x = object.getX() + (startsOnLeft ? width / 2 : -width / 2);",
+            "    this.trajectory.position.y = object.getY() + (startsOnTop ? height / 2 : -height / 2);",
+            "    this.trajectory.scale.x = width;",
+            "    this.trajectory.scale.y = height;",
+            "",
+            "    const minX = this.trajectory.position.x - width / 2;",
+            "    const minY = this.trajectory.position.y - height / 2;",
+            "    const maxX = this.trajectory.position.x + width / 2;",
+            "    const maxY = this.trajectory.position.y + height / 2;",
+            "",
+            "    const areArrowsOnX = width > height;",
+            "",
+            "    // They are not actually start and end arrows.",
+            "    // It's easier if we don't try to order them.",
+            "    this.startArrow.position.x = areArrowsOnX === clockwise ? maxX : minX;",
+            "    this.startArrow.position.y = areArrowsOnX === clockwise ? minY : minY;",
+            "    this.endArrow.position.x = areArrowsOnX === clockwise ? minX : maxX;",
+            "    this.endArrow.position.y = areArrowsOnX === clockwise ? maxY : maxY;",
+            "",
+            "    this.startArrow.rotation.z = gdjs.toRad(areArrowsOnX ? clockwise ? 0 : 180 : 270);",
+            "    this.endArrow.rotation.z = this.startArrow.rotation.z + Math.PI;",
+            "  }",
+            "}",
+            "",
+            "class ThreeButton2D extends THREE.Object3D {",
+            "  /** @type {gdjs.InGameEditor} */",
+            "  editor;",
+            "  /** @type {ThreeSquare} */",
+            "  shape;",
+            "",
+            "  /**",
+            "   * @param editor {gdjs.InGameEditor}",
+            "   * @param shape {ThreeSquare}",
+            "   */",
+            "  constructor(editor, shape) {",
+            "    super();",
+            "    this.editor = editor;",
+            "    this.shape = shape;",
+            "    this.add(shape);",
+            "  }",
+            "",
+            "  update() {",
+            "    const currentScene = this.editor.getCurrentScene();",
+            "    if (!currentScene) {",
+            "      return;",
+            "    }",
+            "    const topVisibleLayer = this.editor.getTopVisibleLayer();",
+            "    if (!topVisibleLayer) {",
+            "      return;",
+            "    }",
+            "    const runtimeLayerRender = topVisibleLayer.getRenderer();",
+            "    const threeCamera = runtimeLayerRender.getThreeCamera();",
+            "",
+            "    /** @type {float} */",
+            "    let cameraFactor;",
+            "    const cameraForward = new THREE.Vector3(0, 0, -1);",
+            "    const cameraToObject = new THREE.Vector3();",
+            "    if (threeCamera instanceof THREE.PerspectiveCamera) {",
+            "      cameraForward.applyQuaternion(threeCamera.quaternion);",
+            "      cameraFactor =",
+            "        (196 * Math.tan((threeCamera.fov * Math.PI) / 360)) /",
+            "        (threeCamera.zoom * this.editor.getRuntimeGame().getGameResolutionHeight());",
+            "    } else {",
+            "      cameraFactor =",
+            "        (threeCamera.top - threeCamera.bottom) / threeCamera.zoom;",
+            "    }",
+            "    let scale = cameraFactor;",
+            "    if (threeCamera instanceof THREE.PerspectiveCamera) {",
+            "      this.getWorldPosition(cameraToObject).sub(threeCamera.position);",
+            "      scale = cameraFactor * cameraToObject.dot(cameraForward);",
+            "    }",
+            "    this.scale.set(scale, scale, 1);",
+            "",
+            "    this.rotation.order = threeCamera.rotation.order;",
+            "    this.rotation.x = -threeCamera.rotation.x;",
+            "    this.rotation.y = threeCamera.rotation.y;",
+            "    this.rotation.z = -threeCamera.rotation.z;",
+            "  }",
+            "",
+            "  dispose() {",
+            "    this.shape.dispose();",
+            "  }",
+            "}",
+            "",
+            "class ThreeSquare extends THREE.Object3D {",
+            "  /** @type THREE.LineSegments<THREE.BufferGeometry, THREE.LineBasicMaterial> | null */",
+            "  contourLine = null;",
+            "  /** @type THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial, THREE.Object3DEventMap> | null */",
+            "  fillMesh = null;",
+            "",
+            "  /**",
+            "   * @param fillColor THREE.ColorRepresentation | null",
+            "   * @param fillOpacity: number",
+            "   * @param strokeColor THREE.ColorRepresentation | null",
+            "   * @param strokeOpacity: number",
+            "   */",
+            "  constructor(",
+            "    fillColor,",
+            "    fillOpacity,",
+            "    strokeColor,",
+            "    strokeOpacity",
+            "  ) {",
+            "    super();",
+            "",
+            "    if (fillColor) {",
+            "      this.fillMesh = this.getOrCreateFillMesh(fillColor, fillOpacity);",
+            "    }",
+            "    if (strokeColor) {",
+            "      this.contourLine = this.getOrCreateCountourLine(",
+            "        strokeColor,",
+            "        strokeOpacity",
+            "      );",
+            "    }",
+            "  }",
+            "",
+            "  dispose() {",
+            "    if (this.contourLine) {",
+            "      this.contourLine.material.dispose();",
+            "    }",
+            "    if (this.fillMesh) {",
+            "      this.fillMesh.material.dispose();",
+            "    }",
+            "  }",
+            "",
+            "  /**",
+            "   * @private",
+            "   * @param fillColor THREE.ColorRepresentation | undefined",
+            "   * @param fillOpacity float | undefined",
+            "   * @return THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial, THREE.Object3DEventMap>",
+            "   */",
+            "  getOrCreateFillMesh(",
+            "    fillColor = null,",
+            "    fillOpacity = 0",
+            "  ) {",
+            "    if (this.fillMesh) {",
+            "      return this.fillMesh;",
+            "    }",
+            "    const fillMesh = new THREE.Mesh(",
+            "      new THREE.PlaneGeometry(),",
+            "      new THREE.MeshBasicMaterial({",
+            "        color: fillColor || new THREE.Color(1, 1, 1),",
+            "        opacity: fillOpacity,",
+            "        toneMapped: false,",
+            "        depthTest: false,",
+            "        transparent: true,",
+            "      })",
+            "    );",
+            "    fillMesh.renderOrder = Number.MAX_SAFE_INTEGER;",
+            "    this.add(fillMesh);",
+            "    return fillMesh;",
+            "  }",
+            "",
+            "  /**",
+            "   * @private",
+            "   * @param strokeColor THREE.ColorRepresentation | undefined",
+            "   * @param strokeOpacity float | undefined",
+            "   * @return THREE.LineSegments<THREE.BufferGeometry, THREE.LineBasicMaterial>",
+            "   */",
+            "  getOrCreateCountourLine(",
+            "    strokeColor = null,",
+            "    strokeOpacity = 0",
+            "  ) {",
+            "    if (this.contourLine) {",
+            "      return this.contourLine;",
+            "    }",
+            "    const indices = new Uint16Array([0, 1, 1, 2, 2, 3, 3, 0]);",
+            "    const positions = new Float32Array([",
+            "      -0.5,",
+            "      -0.5,",
+            "      0, //",
+            "      0.5,",
+            "      -0.5,",
+            "      0, //",
+            "      0.5,",
+            "      0.5,",
+            "      0, //",
+            "      -0.5,",
+            "      0.5,",
+            "      0, //",
+            "    ]);",
+            "",
+            "    const geometry = new THREE.BufferGeometry();",
+            "    geometry.setIndex(new THREE.BufferAttribute(indices, 1));",
+            "    geometry.setAttribute(",
+            "      'position',",
+            "      new THREE.BufferAttribute(positions, 3)",
+            "    );",
+            "",
+            "    /** @type THREE.LineSegments<THREE.BufferGeometry, THREE.LineBasicMaterial> */",
+            "    const contourLine = new THREE.LineSegments(",
+            "      geometry,",
+            "      new THREE.LineBasicMaterial({",
+            "        color: strokeColor || new THREE.Color(1, 1, 1),",
+            "        opacity: strokeOpacity,",
+            "        toneMapped: false,",
+            "        depthTest: false,",
+            "        transparent: true,",
+            "      })",
+            "    );",
+            "",
+            "    contourLine.renderOrder = Number.MAX_SAFE_INTEGER;",
+            "    this.add(contourLine);",
+            "    return contourLine;",
+            "  }",
+            "",
+            "  /**",
+            "   * @param strokeColor THREE.ColorRepresentation | null",
+            "   */",
+            "  setStrokeColor(strokeColor) {",
+            "    if (!strokeColor) {",
+            "      if (this.contourLine) {",
+            "        this.contourLine.material.dispose();",
+            "        this.contourLine.removeFromParent();",
+            "        this.contourLine = null;",
+            "      }",
+            "      return;",
+            "    }",
+            "    const contourLine = this.getOrCreateCountourLine();",
+            "    contourLine.material.color = new THREE.Color(strokeColor);",
+            "    contourLine.material.needsUpdate = true;",
+            "  }",
+            "",
+            "  /**",
+            "   * @param strokeOpacity float",
+            "   */",
+            "  setStrokeOpacity(strokeOpacity) {",
+            "    const contourLine = this.getOrCreateCountourLine();",
+            "    contourLine.material.opacity = strokeOpacity;",
+            "    contourLine.material.needsUpdate = true;",
+            "  }",
+            "",
+            "  /**",
+            "   * @param fillColor THREE.ColorRepresentation | null",
+            "   */",
+            "  setFillColor(fillColor) {",
+            "    if (!fillColor) {",
+            "      if (this.fillMesh) {",
+            "        this.fillMesh.material.dispose();",
+            "        this.fillMesh.removeFromParent();",
+            "        this.fillMesh = null;",
+            "      }",
+            "      return;",
+            "    }",
+            "    const fillMesh = this.getOrCreateFillMesh();",
+            "    fillMesh.material.color = new THREE.Color(fillColor);",
+            "    fillMesh.material.needsUpdate = true;",
+            "  }",
+            "",
+            "  /**",
+            "   * @param fillOpacity float",
+            "   */",
+            "  setFillOpacity(fillOpacity) {",
+            "    const fillMesh = this.getOrCreateFillMesh();",
+            "    fillMesh.material.opacity = fillOpacity;",
+            "    fillMesh.material.needsUpdate = true;",
+            "  }",
+            "}",
+            "",
+            "class ThreeArrowHead extends THREE.Object3D {",
+            "  /** @type THREE.LineSegments<THREE.BufferGeometry, THREE.LineBasicMaterial> | null */",
+            "  contourLine = null;",
+            "",
+            "  /**",
+            "   * @param strokeColor THREE.ColorRepresentation | null",
+            "   * @param strokeOpacity: number",
+            "   */",
+            "  constructor(",
+            "    strokeColor,",
+            "    strokeOpacity",
+            "  ) {",
+            "    super();",
+            "",
+            "    if (strokeColor) {",
+            "      this.contourLine = this.getOrCreateCountourLine(",
+            "        strokeColor,",
+            "        strokeOpacity",
+            "      );",
+            "    }",
+            "  }",
+            "",
+            "  dispose() {",
+            "    if (this.contourLine) {",
+            "      this.contourLine.material.dispose();",
+            "    }",
+            "  }",
+            "",
+            "  /**",
+            "   * @private",
+            "   * @param strokeColor THREE.ColorRepresentation | undefined",
+            "   * @param strokeOpacity float | undefined",
+            "   * @return THREE.LineSegments<THREE.BufferGeometry, THREE.LineBasicMaterial>",
+            "   */",
+            "  getOrCreateCountourLine(",
+            "    strokeColor = null,",
+            "    strokeOpacity = 0",
+            "  ) {",
+            "    if (this.contourLine) {",
+            "      return this.contourLine;",
+            "    }",
+            "    const indices = new Uint16Array([0, 1, 1, 2, 2, 3, 3, 0]);",
+            "    const positions = new Float32Array([",
+            "      -1,",
+            "      -0.5,",
+            "      0, //",
+            "      0,",
+            "      0,",
+            "      0, //",
+            "      -1,",
+            "      0.5,",
+            "      0,",
+            "    ]);",
+            "",
+            "    const geometry = new THREE.BufferGeometry();",
+            "    geometry.setIndex(new THREE.BufferAttribute(indices, 1));",
+            "    geometry.setAttribute(",
+            "      'position',",
+            "      new THREE.BufferAttribute(positions, 3)",
+            "    );",
+            "",
+            "    /** @type THREE.LineSegments<THREE.BufferGeometry, THREE.LineBasicMaterial> */",
+            "    const contourLine = new THREE.LineSegments(",
+            "      geometry,",
+            "      new THREE.LineBasicMaterial({",
+            "        color: strokeColor || new THREE.Color(1, 1, 1),",
+            "        opacity: strokeOpacity,",
+            "        toneMapped: false,",
+            "        depthTest: false,",
+            "        transparent: true,",
+            "      })",
+            "    );",
+            "",
+            "    contourLine.renderOrder = Number.MAX_SAFE_INTEGER;",
+            "    this.add(contourLine);",
+            "    return contourLine;",
+            "  }",
+            "",
+            "  /**",
+            "   * @param strokeColor THREE.ColorRepresentation | null",
+            "   */",
+            "  setStrokeColor(strokeColor) {",
+            "    if (!strokeColor) {",
+            "      if (this.contourLine) {",
+            "        this.contourLine.material.dispose();",
+            "        this.contourLine.removeFromParent();",
+            "        this.contourLine = null;",
+            "      }",
+            "      return;",
+            "    }",
+            "    const contourLine = this.getOrCreateCountourLine();",
+            "    contourLine.material.color = new THREE.Color(strokeColor);",
+            "    contourLine.material.needsUpdate = true;",
+            "  }",
+            "}",
+            "",
+            "//@ts-ignore",
+            "gdjs.__rectangleMovementExtension = {",
+            "  RectangleMovementEditor",
+            "};",
+            "",
+            ""
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": true
+        }
+      ],
+      "parameters": [],
+      "objectGroups": []
     }
   ],
   "eventsFunctionsFolderStructure": {
     "folderName": "__ROOT",
     "children": [
+      {
+        "functionName": "DefineHelperClasses"
+      },
+      {
+        "functionName": "IsInGameEdition"
+      },
       {
         "functionName": "DistanceToClosestEdge"
       },
@@ -1053,146 +1609,206 @@
           "events": [
             {
               "type": "BuiltinCommonInstructions::Standard",
-              "conditions": [],
-              "actions": [
+              "conditions": [
                 {
                   "type": {
-                    "value": "SetNumberVariable"
+                    "inverted": true,
+                    "value": "RectangleMovement::IsInGameEdition"
                   },
                   "parameters": [
-                    "OldX",
-                    "=",
-                    "Object.X()"
+                    "",
+                    ""
+                  ]
+                }
+              ],
+              "actions": [],
+              "events": [
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "OldX",
+                        "=",
+                        "Object.X()"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "OldY",
+                        "=",
+                        "Object.Y()"
+                      ]
+                    }
                   ]
                 },
                 {
-                  "type": {
-                    "value": "SetNumberVariable"
+                  "type": "BuiltinCommonInstructions::Comment",
+                  "color": {
+                    "b": 109,
+                    "g": 230,
+                    "r": 255,
+                    "textB": 0,
+                    "textG": 0,
+                    "textR": 0
                   },
-                  "parameters": [
-                    "OldY",
-                    "=",
-                    "Object.Y()"
-                  ]
-                }
-              ]
-            },
-            {
-              "type": "BuiltinCommonInstructions::Comment",
-              "color": {
-                "b": 109,
-                "g": 230,
-                "r": 255,
-                "textB": 0,
-                "textG": 0,
-                "textR": 0
-              },
-              "comment": "Set the initial state according to the configuration."
-            },
-            {
-              "type": "BuiltinCommonInstructions::Standard",
-              "conditions": [
+                  "comment": "Set the initial state according to the configuration."
+                },
                 {
-                  "type": {
-                    "value": "StringVariable"
-                  },
-                  "parameters": [
-                    "InitialPosition",
-                    "=",
-                    "\"Top-right corner\""
-                  ]
-                }
-              ],
-              "actions": [
-                {
-                  "type": {
-                    "value": "SetNumberVariable"
-                  },
-                  "parameters": [
-                    "Progress",
-                    "=",
-                    "Object.Behavior::TopRightDuration() / Object.Behavior::LoopDuration()"
-                  ]
-                }
-              ]
-            },
-            {
-              "type": "BuiltinCommonInstructions::Standard",
-              "conditions": [
-                {
-                  "type": {
-                    "value": "StringVariable"
-                  },
-                  "parameters": [
-                    "InitialPosition",
-                    "=",
-                    "\"Bottom-right corner\""
-                  ]
-                }
-              ],
-              "actions": [
-                {
-                  "type": {
-                    "value": "SetNumberVariable"
-                  },
-                  "parameters": [
-                    "Progress",
-                    "=",
-                    "Object.Behavior::BottomRightDuration() / Object.Behavior::LoopDuration()"
-                  ]
-                }
-              ]
-            },
-            {
-              "type": "BuiltinCommonInstructions::Standard",
-              "conditions": [
-                {
-                  "type": {
-                    "value": "StringVariable"
-                  },
-                  "parameters": [
-                    "InitialPosition",
-                    "=",
-                    "\"Bottom-left corner\""
-                  ]
-                }
-              ],
-              "actions": [
-                {
-                  "type": {
-                    "value": "SetNumberVariable"
-                  },
-                  "parameters": [
-                    "Progress",
-                    "=",
-                    "Object.Behavior::BottomLeftDuration() / Object.Behavior::LoopDuration()"
-                  ]
-                }
-              ]
-            },
-            {
-              "type": "BuiltinCommonInstructions::Standard",
-              "conditions": [],
-              "actions": [
-                {
-                  "type": {
-                    "value": "SetNumberVariable"
-                  },
-                  "parameters": [
-                    "Left",
-                    "=",
-                    "Object.X() - Object.Behavior::DeltaX()"
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "StringVariable"
+                      },
+                      "parameters": [
+                        "InitialPosition",
+                        "=",
+                        "\"Top-right corner\""
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "Progress",
+                        "=",
+                        "Object.Behavior::TopRightDuration() / Object.Behavior::LoopDuration()"
+                      ]
+                    }
                   ]
                 },
                 {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "StringVariable"
+                      },
+                      "parameters": [
+                        "InitialPosition",
+                        "=",
+                        "\"Bottom-right corner\""
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "Progress",
+                        "=",
+                        "Object.Behavior::BottomRightDuration() / Object.Behavior::LoopDuration()"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "StringVariable"
+                      },
+                      "parameters": [
+                        "InitialPosition",
+                        "=",
+                        "\"Bottom-left corner\""
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "Progress",
+                        "=",
+                        "Object.Behavior::BottomLeftDuration() / Object.Behavior::LoopDuration()"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "Left",
+                        "=",
+                        "Object.X() - Object.Behavior::DeltaX()"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "Top",
+                        "=",
+                        "Object.Y() - Object.Behavior::DeltaY()"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
                   "type": {
-                    "value": "SetNumberVariable"
+                    "value": "RectangleMovement::IsInGameEdition"
                   },
                   "parameters": [
-                    "Top",
-                    "=",
-                    "Object.Y() - Object.Behavior::DeltaY()"
+                    "",
+                    ""
                   ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "RectangleMovement::DefineHelperClasses"
+                  },
+                  "parameters": [
+                    "",
+                    ""
+                  ]
+                }
+              ],
+              "events": [
+                {
+                  "type": "BuiltinCommonInstructions::JsCode",
+                  "inlineCode": [
+                    "const object = objects[0];",
+                    "const behavior = object.getBehavior(eventsFunctionContext.getBehaviorName(\"Behavior\"));",
+                    "",
+                    "//@ts-ignore",
+                    "const { RectangleMovementEditor } = gdjs.__rectangleMovementExtension;",
+                    "//@ts-ignore",
+                    "behavior.__rectangleMovementEditor = new RectangleMovementEditor(behavior);"
+                  ],
+                  "parameterObjects": "Object",
+                  "useStrict": true,
+                  "eventsSheetExpanded": false
                 }
               ]
             }
@@ -1219,107 +1835,151 @@
           "sentence": "",
           "events": [
             {
-              "type": "BuiltinCommonInstructions::Comment",
-              "color": {
-                "b": 109,
-                "g": 230,
-                "r": 255,
-                "textB": 0,
-                "textG": 0,
-                "textR": 0
-              },
-              "comment": "Update the rectangle when the object is moved outside of the behavior."
-            },
-            {
               "type": "BuiltinCommonInstructions::Standard",
-              "conditions": [],
-              "actions": [
+              "conditions": [
                 {
                   "type": {
-                    "value": "SetNumberVariable"
+                    "inverted": true,
+                    "value": "RectangleMovement::IsInGameEdition"
                   },
                   "parameters": [
-                    "Left",
-                    "+",
-                    "Object.X() - OldX"
+                    "",
+                    ""
+                  ]
+                }
+              ],
+              "actions": [],
+              "events": [
+                {
+                  "type": "BuiltinCommonInstructions::Comment",
+                  "color": {
+                    "b": 109,
+                    "g": 230,
+                    "r": 255,
+                    "textB": 0,
+                    "textG": 0,
+                    "textR": 0
+                  },
+                  "comment": "Update the rectangle when the object is moved outside of the behavior."
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "Left",
+                        "+",
+                        "Object.X() - OldX"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "Top",
+                        "+",
+                        "Object.Y() - OldY"
+                      ]
+                    }
                   ]
                 },
                 {
-                  "type": {
-                    "value": "SetNumberVariable"
+                  "type": "BuiltinCommonInstructions::Comment",
+                  "color": {
+                    "b": 109,
+                    "g": 230,
+                    "r": 255,
+                    "textB": 0,
+                    "textG": 0,
+                    "textR": 0
                   },
-                  "parameters": [
-                    "Top",
-                    "+",
-                    "Object.Y() - OldY"
+                  "comment": "Move the object on the rectangular path."
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetXY"
+                      },
+                      "parameters": [
+                        "Object",
+                        "=",
+                        "Left + Object.Behavior::DeltaX()",
+                        "=",
+                        "Top + Object.Behavior::DeltaY()"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Comment",
+                  "color": {
+                    "b": 109,
+                    "g": 230,
+                    "r": 255,
+                    "textB": 0,
+                    "textG": 0,
+                    "textR": 0
+                  },
+                  "comment": "Save the position to detect when the object is moved outside of the behavior."
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "OldX",
+                        "=",
+                        "Object.X()"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "OldY",
+                        "=",
+                        "Object.Y()"
+                      ]
+                    }
                   ]
                 }
               ]
             },
             {
-              "type": "BuiltinCommonInstructions::Comment",
-              "color": {
-                "b": 109,
-                "g": 230,
-                "r": 255,
-                "textB": 0,
-                "textG": 0,
-                "textR": 0
-              },
-              "comment": "Move the object on the rectangular path."
-            },
-            {
               "type": "BuiltinCommonInstructions::Standard",
-              "conditions": [],
-              "actions": [
+              "conditions": [
                 {
                   "type": {
-                    "value": "SetXY"
+                    "value": "RectangleMovement::IsInGameEdition"
                   },
                   "parameters": [
-                    "Object",
-                    "=",
-                    "Left + Object.Behavior::DeltaX()",
-                    "=",
-                    "Top + Object.Behavior::DeltaY()"
+                    "",
+                    ""
                   ]
                 }
-              ]
-            },
-            {
-              "type": "BuiltinCommonInstructions::Comment",
-              "color": {
-                "b": 109,
-                "g": 230,
-                "r": 255,
-                "textB": 0,
-                "textG": 0,
-                "textR": 0
-              },
-              "comment": "Save the position to detect when the object is moved outside of the behavior."
-            },
-            {
-              "type": "BuiltinCommonInstructions::Standard",
-              "conditions": [],
+              ],
               "actions": [
                 {
                   "type": {
-                    "value": "SetNumberVariable"
+                    "value": "DebuggerTools::ConsoleLog"
                   },
                   "parameters": [
-                    "OldX",
-                    "=",
-                    "Object.X()"
-                  ]
-                },
-                {
-                  "type": {
-                    "value": "SetNumberVariable"
-                  },
-                  "parameters": [
-                    "OldY",
-                    "=",
-                    "Object.Y()"
+                    "\"Rectangle movement step\"",
+                    "\"info\"",
+                    ""
                   ]
                 }
               ]
@@ -1347,68 +2007,86 @@
           "sentence": "",
           "events": [
             {
-              "type": "BuiltinCommonInstructions::Comment",
-              "color": {
-                "b": 109,
-                "g": 230,
-                "r": 255,
-                "textB": 0,
-                "textG": 0,
-                "textR": 0
-              },
-              "comment": "Step on the path."
-            },
-            {
-              "type": "BuiltinCommonInstructions::Standard",
-              "conditions": [
-                {
-                  "type": {
-                    "value": "BooleanVariable"
-                  },
-                  "parameters": [
-                    "Clockwise",
-                    "True",
-                    ""
-                  ]
-                }
-              ],
-              "actions": [
-                {
-                  "type": {
-                    "value": "SetNumberVariable"
-                  },
-                  "parameters": [
-                    "Progress",
-                    "=",
-                    "mod(Progress + TimeDelta() / Object.Behavior::LoopDuration(), 1)"
-                  ]
-                }
-              ]
-            },
-            {
               "type": "BuiltinCommonInstructions::Standard",
               "conditions": [
                 {
                   "type": {
                     "inverted": true,
-                    "value": "BooleanVariable"
+                    "value": "RectangleMovement::IsInGameEdition"
                   },
                   "parameters": [
-                    "Clockwise",
-                    "True",
+                    "",
                     ""
                   ]
                 }
               ],
-              "actions": [
+              "actions": [],
+              "events": [
                 {
-                  "type": {
-                    "value": "SetNumberVariable"
+                  "type": "BuiltinCommonInstructions::Comment",
+                  "color": {
+                    "b": 109,
+                    "g": 230,
+                    "r": 255,
+                    "textB": 0,
+                    "textG": 0,
+                    "textR": 0
                   },
-                  "parameters": [
-                    "Progress",
-                    "=",
-                    "mod(Progress - TimeDelta() / Object.Behavior::LoopDuration(), 1)"
+                  "comment": "Step on the path."
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "BooleanVariable"
+                      },
+                      "parameters": [
+                        "Clockwise",
+                        "True",
+                        ""
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "Progress",
+                        "=",
+                        "mod(Progress + TimeDelta() / Object.Behavior::LoopDuration(), 1)"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "inverted": true,
+                        "value": "BooleanVariable"
+                      },
+                      "parameters": [
+                        "Clockwise",
+                        "True",
+                        ""
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "Progress",
+                        "=",
+                        "mod(Progress - TimeDelta() / Object.Behavior::LoopDuration(), 1)"
+                      ]
+                    }
                   ]
                 }
               ]
@@ -3752,19 +4430,142 @@
             }
           ],
           "objectGroups": []
+        },
+        {
+          "fullName": "",
+          "functionType": "Action",
+          "name": "onDestroy",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "RectangleMovement::IsInGameEdition"
+                  },
+                  "parameters": [
+                    "",
+                    ""
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "DebuggerTools::ConsoleLog"
+                  },
+                  "parameters": [
+                    "\"Rectangle movement onDestroy\"",
+                    "\"info\"",
+                    ""
+                  ]
+                }
+              ],
+              "events": [
+                {
+                  "type": "BuiltinCommonInstructions::JsCode",
+                  "inlineCode": [
+                    "const object = objects[0];",
+                    "const behavior = object.getBehavior(eventsFunctionContext.getBehaviorName(\"Behavior\"));",
+                    "//@ts-ignore",
+                    "behavior.__rectangleMovementEditor.dispose();"
+                  ],
+                  "parameterObjects": "Object",
+                  "useStrict": true,
+                  "eventsSheetExpanded": false
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "supplementaryInformation": "RectangleMovement::RectangleMovement",
+              "type": "behavior"
+            }
+          ],
+          "objectGroups": []
+        },
+        {
+          "fullName": "",
+          "functionType": "Action",
+          "name": "UpdateEditorHelper",
+          "private": true,
+          "sentence": "Update _PARAM0_ editor helper with size _PARAM2_ ; _PARAM3_ and position _PARAM4_",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const object = objects[0];",
+                "const behavior = object.getBehavior(eventsFunctionContext.getBehaviorName(\"Behavior\"));",
+                "",
+                "const width = eventsFunctionContext.getArgument(\"NewWidth\");",
+                "const height = eventsFunctionContext.getArgument(\"NewHeight\");",
+                "const initialPosition = eventsFunctionContext.getArgument(\"NewInitialPosition\");",
+                "",
+                "//@ts-ignore",
+                "behavior.__rectangleMovementEditor.setTrajectory(width, height, initialPosition);"
+              ],
+              "parameterObjects": "Object",
+              "useStrict": true,
+              "eventsSheetExpanded": true
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "supplementaryInformation": "RectangleMovement::RectangleMovement",
+              "type": "behavior"
+            },
+            {
+              "description": "Width",
+              "name": "NewWidth",
+              "type": "expression"
+            },
+            {
+              "description": "Height",
+              "name": "NewHeight",
+              "type": "expression"
+            },
+            {
+              "description": "Initial position",
+              "name": "NewInitialPosition",
+              "type": "string"
+            }
+          ],
+          "objectGroups": []
         }
       ],
       "eventsFunctionsFolderStructure": {
         "folderName": "__ROOT",
         "children": [
           {
-            "functionName": "onCreated"
-          },
-          {
             "functionName": "doStepPreEvents"
           },
           {
             "functionName": "doStepPostEvents"
+          },
+          {
+            "functionName": "onCreated"
+          },
+          {
+            "functionName": "UpdateEditorHelper"
+          },
+          {
+            "functionName": "onDestroy"
           },
           {
             "functionName": "TeleportToCorner"
