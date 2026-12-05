@@ -9,7 +9,7 @@
   "name": "Objectives",
   "previewIconUrl": "https://resources.gdevelop-app.com/assets/Icons/Line Hero Pack/Master/SVG/UI Essentials/UI Essentials_dart_mission_goal_success.svg",
   "shortDescription": "Objective lists for the HUD, a mission banner with a progress bar, and a dialog of missions with rewards to claim.",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": [
     "Show the goals of the player:",
     "- **Objective tracker**: a list of objectives for the HUD, like \"Collect 10 coins 3/10\". Each one is checked when done, then hidden.",
@@ -45,7 +45,7 @@
     },
     {
       "extensionName": "PanelSpriteButton",
-      "extensionVersion": "2.2.1"
+      "extensionVersion": "2.3.0"
     },
     {
       "extensionName": "PanelSpriteContinuousBar",
@@ -8143,7 +8143,15 @@
           "width": 820,
           "variables": [],
           "effects": [],
-          "behaviors": []
+          "behaviors": [
+            {
+              "name": "InterfaceElement",
+              "type": "InterfaceElement::InterfaceElement",
+              "blocksPointer": true,
+              "isModal": true,
+              "focusParentCustomObject": true
+            }
+          ]
         },
         {
           "assetStoreId": "",
@@ -8513,7 +8521,7 @@
           "type": "Boolean",
           "label": "Default controls",
           "name": "ShouldUseDefaultControls",
-          "description": "Keyboard and first gamepad: arrows or W, A, S, D (D-pad or left stick) to choose a mission, Enter or Space (A) to claim its reward, Escape (B) to close (with \"Close with Escape\"). Uncheck it to use only the action \"Simulate a dialog input\" (to choose other keys or buttons).",
+          "description": "Keyboard and first gamepad: arrows or W, A, S, D (D-pad or left stick) to choose a mission, Enter or Space (A) to claim its reward, Escape (B) to close (with \"Close with Escape\"). Uncheck it to use only the action \"Simulate a dialog input\" (to choose other keys or buttons). Only the menu having the focus reacts to the keys, the gamepad and the clicks: a modal dialog shown above it (with the \"Interface element\" behavior) takes it.",
           "group": "Controls"
         },
         {
@@ -10190,6 +10198,44 @@
                       ]
                     }
                   ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Comment",
+                  "color": {
+                    "b": 109,
+                    "g": 230,
+                    "r": 255,
+                    "textB": 0,
+                    "textG": 0,
+                    "textR": 0
+                  },
+                  "comment": "Only the object having the keyboard and gamepad focus reacts: a dialog shown above it (with the \"Interface element\" behavior) takes it."
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "inverted": true,
+                        "value": "HasInputFocus"
+                      },
+                      "parameters": [
+                        "Object"
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetStringVariable"
+                      },
+                      "parameters": [
+                        "Inputs",
+                        "=",
+                        "\"\""
+                      ]
+                    }
+                  ]
                 }
               ]
             },
@@ -10272,7 +10318,7 @@
                         "textG": 0,
                         "textR": 0
                       },
-                      "comment": "Clicks and touches on the claim buttons."
+                      "comment": "Clicks and touches on the claim buttons (while no dialog above has the focus)."
                     },
                     {
                       "type": "BuiltinCommonInstructions::ForEach",
@@ -10296,6 +10342,14 @@
                           "parameters": [
                             "Item",
                             ""
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "HasInputFocus"
+                          },
+                          "parameters": [
+                            "Object"
                           ]
                         }
                       ],
@@ -10342,6 +10396,14 @@
                           "parameters": [
                             "CloseButton",
                             ""
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "HasInputFocus"
+                          },
+                          "parameters": [
+                            "Object"
                           ]
                         }
                       ],
@@ -10869,13 +10931,22 @@
                         },
                         {
                           "type": {
+                            "value": "HasInputFocus"
+                          },
+                          "parameters": [
+                            "Object"
+                          ]
+                        },
+                        {
+                          "type": {
                             "value": "IsCursorOnObject"
                           },
                           "parameters": [
                             "Panel",
                             "",
                             "",
-                            ""
+                            "",
+                            "yes"
                           ]
                         }
                       ],
@@ -10952,6 +11023,44 @@
                             "CursorY(\"\", 0)",
                             "<=",
                             "ViewTop + ViewHeight"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "HasInputFocus"
+                          },
+                          "parameters": [
+                            "Object"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "BuiltinCommonInstructions::Or"
+                          },
+                          "parameters": [],
+                          "subInstructions": [
+                            {
+                              "type": {
+                                "value": "SceneInstancesCount"
+                              },
+                              "parameters": [
+                                "",
+                                "Panel",
+                                "=",
+                                "0"
+                              ]
+                            },
+                            {
+                              "type": {
+                                "inverted": true,
+                                "value": "IsCoveredAt"
+                              },
+                              "parameters": [
+                                "Panel",
+                                "CursorX(\"\", 0)",
+                                "CursorY(\"\", 0)"
+                              ]
+                            }
                           ]
                         }
                       ],
@@ -12144,6 +12253,14 @@
                     },
                     {
                       "type": {
+                        "value": "HasInputFocus"
+                      },
+                      "parameters": [
+                        "Object"
+                      ]
+                    },
+                    {
+                      "type": {
                         "value": "BooleanVariable"
                       },
                       "parameters": [
@@ -12233,6 +12350,14 @@
                         "IsOpen",
                         "True",
                         ""
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "HasInputFocus"
+                      },
+                      "parameters": [
+                        "Object"
                       ]
                     }
                   ],

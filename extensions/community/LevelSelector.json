@@ -9,7 +9,7 @@
   "name": "LevelSelector",
   "previewIconUrl": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDAwIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxyZWN0IHg9IjMiIHk9IjQiIHdpZHRoPSI3IiBoZWlnaHQ9IjciIHJ4PSIxIi8+PHJlY3QgeD0iMTIuNSIgeT0iNCIgd2lkdGg9IjciIGhlaWdodD0iNyIgcng9IjEiLz48cmVjdCB4PSIyMiIgeT0iNCIgd2lkdGg9IjciIGhlaWdodD0iNyIgcng9IjEiLz48cmVjdCB4PSIzIiB5PSIxNSIgd2lkdGg9IjciIGhlaWdodD0iNyIgcng9IjEiLz48cmVjdCB4PSIxMi41IiB5PSIxNSIgd2lkdGg9IjciIGhlaWdodD0iNyIgcng9IjEiLz48cmVjdCB4PSIyMiIgeT0iMTUiIHdpZHRoPSI3IiBoZWlnaHQ9IjciIHJ4PSIxIi8+PHBhdGggZD0iTTkgMjdsMi0yIDIgMk0xNSAyN2wyLTIgMiAyTTIxIDI3bDItMiAyIDIiLz48L2c+PC9zdmc+",
   "shortDescription": "Numbered levels on pages, with locked levels and stars, to let the player choose a level.",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": [
     "A level selector shows numbered levels on one or more pages. The levels after the unlocked ones are locked, and the unlocked levels can show the stars won (from 0 to 3).",
     "",
@@ -51,7 +51,7 @@
   "requiredExtensions": [
     {
       "extensionName": "PanelSpriteButton",
-      "extensionVersion": "2.2.1"
+      "extensionVersion": "2.3.0"
     },
     {
       "extensionName": "Gamepads",
@@ -97,6 +97,13 @@
               "rightEdgeAnchor": 2,
               "topEdgeAnchor": 1,
               "useLegacyBottomAndRightAnchors": false
+            },
+            {
+              "name": "InterfaceElement",
+              "type": "InterfaceElement::InterfaceElement",
+              "blocksPointer": true,
+              "isModal": false,
+              "focusParentCustomObject": false
             }
           ]
         },
@@ -1416,7 +1423,7 @@
           "type": "Boolean",
           "label": "Default controls",
           "name": "ShouldUseDefaultControls",
-          "description": "Keyboard and first gamepad: arrows or W, A, S, D (D-pad or left stick) to choose a level, Enter or Space (A) to start it. Uncheck it to use only the action \"Simulate a selector input\" (to choose other keys or buttons).",
+          "description": "Keyboard and first gamepad: arrows or W, A, S, D (D-pad or left stick) to choose a level, Enter or Space (A) to start it. Uncheck it to use only the action \"Simulate a selector input\" (to choose other keys or buttons). Only the menu having the focus reacts to the keys, the gamepad and the clicks: a modal dialog shown above it (with the \"Interface element\" behavior) takes it.",
           "group": "Controls"
         },
         {
@@ -2918,6 +2925,44 @@
                 "textG": 0,
                 "textR": 0
               },
+              "comment": "Only the object having the keyboard and gamepad focus reacts: a dialog shown above it (with the \"Interface element\" behavior) takes it."
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "inverted": true,
+                    "value": "HasInputFocus"
+                  },
+                  "parameters": [
+                    "Object"
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetStringVariable"
+                  },
+                  "parameters": [
+                    "Inputs",
+                    "=",
+                    "\"\""
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Comment",
+              "color": {
+                "b": 109,
+                "g": 230,
+                "r": 255,
+                "textB": 0,
+                "textG": 0,
+                "textR": 0
+              },
               "comment": "Lay out the levels at the first frame (once the selector has its size) and when it is resized."
             },
             {
@@ -3047,59 +3092,35 @@
                   "colorG": 176,
                   "colorR": 74,
                   "creationTime": 0,
-                  "name": "Mouse and touch",
+                  "name": "Mouse and touch (while no dialog above has the focus)",
                   "source": "",
                   "type": "BuiltinCommonInstructions::Group",
                   "events": [
                     {
-                      "type": "BuiltinCommonInstructions::ForEach",
-                      "object": "LevelButton",
+                      "type": "BuiltinCommonInstructions::Standard",
                       "conditions": [
                         {
                           "type": {
-                            "value": "PanelSpriteButton::PanelSpriteButton::IsClicked"
+                            "value": "HasInputFocus"
                           },
                           "parameters": [
-                            "LevelButton",
-                            ""
+                            "Object"
                           ]
                         }
                       ],
-                      "actions": [
-                        {
-                          "type": {
-                            "value": "SetNumberVariable"
-                          },
-                          "parameters": [
-                            "FocusedLevel",
-                            "=",
-                            "LevelButton.Level"
-                          ]
-                        },
-                        {
-                          "type": {
-                            "value": "SetBooleanVariable"
-                          },
-                          "parameters": [
-                            "IsFocusVisible",
-                            "False",
-                            ""
-                          ]
-                        }
-                      ],
+                      "actions": [],
                       "events": [
                         {
-                          "type": "BuiltinCommonInstructions::Standard",
+                          "type": "BuiltinCommonInstructions::ForEach",
+                          "object": "LevelButton",
                           "conditions": [
                             {
                               "type": {
-                                "value": "NumberObjectVariable"
+                                "value": "PanelSpriteButton::PanelSpriteButton::IsClicked"
                               },
                               "parameters": [
                                 "LevelButton",
-                                "IsLocked",
-                                "=",
-                                "0"
+                                ""
                               ]
                             }
                           ],
@@ -3109,9 +3130,77 @@
                                 "value": "SetNumberVariable"
                               },
                               "parameters": [
-                                "ChosenLevelThisFrame",
+                                "FocusedLevel",
                                 "=",
                                 "LevelButton.Level"
+                              ]
+                            },
+                            {
+                              "type": {
+                                "value": "SetBooleanVariable"
+                              },
+                              "parameters": [
+                                "IsFocusVisible",
+                                "False",
+                                ""
+                              ]
+                            }
+                          ],
+                          "events": [
+                            {
+                              "type": "BuiltinCommonInstructions::Standard",
+                              "conditions": [
+                                {
+                                  "type": {
+                                    "value": "NumberObjectVariable"
+                                  },
+                                  "parameters": [
+                                    "LevelButton",
+                                    "IsLocked",
+                                    "=",
+                                    "0"
+                                  ]
+                                }
+                              ],
+                              "actions": [
+                                {
+                                  "type": {
+                                    "value": "SetNumberVariable"
+                                  },
+                                  "parameters": [
+                                    "ChosenLevelThisFrame",
+                                    "=",
+                                    "LevelButton.Level"
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "BuiltinCommonInstructions::Standard",
+                              "conditions": [
+                                {
+                                  "type": {
+                                    "value": "NumberObjectVariable"
+                                  },
+                                  "parameters": [
+                                    "LevelButton",
+                                    "IsLocked",
+                                    "=",
+                                    "1"
+                                  ]
+                                }
+                              ],
+                              "actions": [
+                                {
+                                  "type": {
+                                    "value": "SetNumberVariable"
+                                  },
+                                  "parameters": [
+                                    "LockedLevelClickedThisFrame",
+                                    "=",
+                                    "LevelButton.Level"
+                                  ]
+                                }
                               ]
                             }
                           ]
@@ -3121,79 +3210,51 @@
                           "conditions": [
                             {
                               "type": {
-                                "value": "NumberObjectVariable"
+                                "value": "PanelSpriteButton::PanelSpriteButton::IsClicked"
                               },
                               "parameters": [
-                                "LevelButton",
-                                "IsLocked",
-                                "=",
-                                "1"
+                                "PreviousPage",
+                                ""
                               ]
                             }
                           ],
                           "actions": [
                             {
                               "type": {
-                                "value": "SetNumberVariable"
+                                "value": "LevelSelector::LevelSelector::GoToPage"
                               },
                               "parameters": [
-                                "LockedLevelClickedThisFrame",
-                                "=",
-                                "LevelButton.Level"
+                                "Object",
+                                "CurrentPage",
+                                ""
                               ]
                             }
                           ]
-                        }
-                      ]
-                    },
-                    {
-                      "type": "BuiltinCommonInstructions::Standard",
-                      "conditions": [
+                        },
                         {
-                          "type": {
-                            "value": "PanelSpriteButton::PanelSpriteButton::IsClicked"
-                          },
-                          "parameters": [
-                            "PreviousPage",
-                            ""
-                          ]
-                        }
-                      ],
-                      "actions": [
-                        {
-                          "type": {
-                            "value": "LevelSelector::LevelSelector::GoToPage"
-                          },
-                          "parameters": [
-                            "Object",
-                            "CurrentPage",
-                            ""
-                          ]
-                        }
-                      ]
-                    },
-                    {
-                      "type": "BuiltinCommonInstructions::Standard",
-                      "conditions": [
-                        {
-                          "type": {
-                            "value": "PanelSpriteButton::PanelSpriteButton::IsClicked"
-                          },
-                          "parameters": [
-                            "NextPage",
-                            ""
-                          ]
-                        }
-                      ],
-                      "actions": [
-                        {
-                          "type": {
-                            "value": "LevelSelector::LevelSelector::GoToPage"
-                          },
-                          "parameters": [
-                            "Object",
-                            "CurrentPage + 2",
-                            ""
+                          "type": "BuiltinCommonInstructions::Standard",
+                          "conditions": [
+                            {
+                              "type": {
+                                "value": "PanelSpriteButton::PanelSpriteButton::IsClicked"
+                              },
+                              "parameters": [
+                                "NextPage",
+                                ""
+                              ]
+                            }
+                          ],
+                          "actions": [
+                            {
+                              "type": {
+                                "value": "LevelSelector::LevelSelector::GoToPage"
+                              },
+                              "parameters": [
+                                "Object",
+                                "CurrentPage + 2",
+                                ""
+                              ]
+                            }
                           ]
                         }
                       ]
@@ -4059,6 +4120,14 @@
                 },
                 {
                   "type": {
+                    "value": "HasInputFocus"
+                  },
+                  "parameters": [
+                    "Object"
+                  ]
+                },
+                {
+                  "type": {
                     "value": "BooleanVariable"
                   },
                   "parameters": [
@@ -4143,6 +4212,14 @@
                 {
                   "type": {
                     "value": "Visible"
+                  },
+                  "parameters": [
+                    "Object"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "HasInputFocus"
                   },
                   "parameters": [
                     "Object"
@@ -5762,6 +5839,14 @@
                     "IsFocusVisible",
                     "True",
                     ""
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "HasInputFocus"
+                  },
+                  "parameters": [
+                    "Object"
                   ]
                 },
                 {
