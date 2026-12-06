@@ -1,0 +1,4258 @@
+{
+  "author": "",
+  "category": "User interface",
+  "extensionNamespace": "",
+  "fullName": "Interact prompt",
+  "gdevelopVersion": ">=5.6.267",
+  "helpPath": "",
+  "iconUrl": "https://resources.gdevelop-app.com/assets/Icons/hand-pointing-up.svg",
+  "name": "InteractPrompt",
+  "previewIconUrl": "https://resources.gdevelop-app.com/assets/Icons/hand-pointing-up.svg",
+  "shortDescription": "Contextual \"Press [E] / Tap to Interact\" prompt for 2D & 3D games with hold-to-interact, gamepad, and touch support.",
+  "version": "1.0.0",
+  "description": [
+    "A ready-to-use contextual interaction prompt (\"Press [E] to Open Door / Pick Up / Talk / Enter Car\") that works in both **2D and 3D** games.",
+    "",
+    "- **HUD mode** (`ShowPrompt`): appears cleanly at bottom-center (ideal for 3D FPS, GTA, and horror games).",
+    "- **World-anchored 2D & 3D modes** (via the pre-attached **World anchor** behavior: `ShowAtPosition`, `ShowAt3DPosition`): floats above doors, chests, NPCs, or vehicles using the real 2D or 3D camera, with a subtle bob and downward pointer arrow (auto-hides when behind the 3D camera).",
+    "- **Unified input**: works with keyboard (`KeyName`), gamepad (`GamepadButton`, auto-updating the key badge), and direct click/tap on mobile.",
+    "- **Hold-to-interact** (`SetHoldDuration`): turns the bottom track into a smooth hold progress bar (for looting, unlocking, reviving, or defusing).",
+    "- **Locked / disabled state** (`SetDisabled`): shows why an object cannot be used yet (e.g. `\"Locked — Needs Red Key\"`)."
+  ],
+  "origin": {
+    "identifier": "InteractPrompt",
+    "name": "gdevelop-extension-store"
+  },
+  "tags": [
+    "interact prompt",
+    "interaction",
+    "prompt",
+    "door",
+    "pickup",
+    "key",
+    "hold",
+    "3d",
+    "2d",
+    "hud",
+    "ui"
+  ],
+  "authorIds": [
+    "R0F5QGNCzgOY5w2cxGeKJOq2UaD2"
+  ],
+  "requiredExtensions": [
+    {
+      "extensionName": "Gamepads",
+      "extensionVersion": "0.9.3"
+    }
+  ],
+  "dependencies": [],
+  "globalVariables": [],
+  "sceneVariables": [],
+  "eventsFunctions": [
+    {
+      "description": "Check if the events are running for the editor.",
+      "fullName": "Editor is running",
+      "functionType": "Condition",
+      "name": "IsInGameEdition",
+      "private": true,
+      "sentence": "Events are running for the editor",
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const game = runtimeScene.getGame();",
+            "eventsFunctionContext.returnValue = game.isInGameEdition && game.isInGameEdition();"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ],
+      "parameters": [],
+      "objectGroups": []
+    }
+  ],
+  "eventsBasedBehaviors": [
+    {
+      "description": "Anchor an InteractPrompt above any 2D or 3D world position using the real camera of that layer (hides automatically behind the 3D camera).",
+      "fullName": "World anchor (2D & 3D)",
+      "name": "WorldAnchor",
+      "objectType": "InteractPrompt::InteractPrompt",
+      "helpPath": "",
+      "eventsFunctions": [
+        {
+          "fullName": "",
+          "functionType": "Action",
+          "name": "doStepPostEvents",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "inverted": true,
+                    "value": "InteractPrompt::IsInGameEdition"
+                  },
+                  "parameters": [
+                    "",
+                    ""
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "BooleanVariable"
+                  },
+                  "parameters": [
+                    "HasTarget",
+                    "True",
+                    ""
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "InteractPrompt::InteractPrompt::IsVisible"
+                  },
+                  "parameters": [
+                    "Object",
+                    ""
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "BobTime",
+                    "+",
+                    "TimeDelta()"
+                  ]
+                }
+              ],
+              "events": [
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "BooleanVariable"
+                      },
+                      "parameters": [
+                        "Is3D",
+                        "False",
+                        ""
+                      ]
+                    }
+                  ],
+                  "actions": [],
+                  "events": [
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "ScreenX",
+                            "=",
+                            "((TargetX - CameraX(TargetLayer)) * cos(ToRad(CameraAngle(TargetLayer))) + (TargetY - CameraY(TargetLayer)) * sin(ToRad(CameraAngle(TargetLayer)))) * CameraZoom(TargetLayer) + SceneWindowWidth() / 2"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "ScreenY",
+                            "=",
+                            "(-(TargetX - CameraX(TargetLayer)) * sin(ToRad(CameraAngle(TargetLayer))) + (TargetY - CameraY(TargetLayer)) * cos(ToRad(CameraAngle(TargetLayer)))) * CameraZoom(TargetLayer) + SceneWindowHeight() / 2"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "SetBooleanVariable"
+                          },
+                          "parameters": [
+                            "IsBehind",
+                            "False",
+                            ""
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "BooleanVariable"
+                      },
+                      "parameters": [
+                        "Is3D",
+                        "True",
+                        ""
+                      ]
+                    }
+                  ],
+                  "actions": [],
+                  "events": [
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "CameraRight",
+                            "=",
+                            "(TargetX - CameraX(TargetLayer)) * Scene3D::CameraRightX(TargetLayer) + (TargetY - CameraY(TargetLayer)) * Scene3D::CameraRightY(TargetLayer) + (TargetZ - Scene3D::CameraZ(TargetLayer)) * Scene3D::CameraRightZ(TargetLayer)"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "CameraUp",
+                            "=",
+                            "(TargetX - CameraX(TargetLayer)) * Scene3D::CameraUpX(TargetLayer) + (TargetY - CameraY(TargetLayer)) * Scene3D::CameraUpY(TargetLayer) + (TargetZ - Scene3D::CameraZ(TargetLayer)) * Scene3D::CameraUpZ(TargetLayer)"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "CameraDepth",
+                            "=",
+                            "(TargetX - CameraX(TargetLayer)) * Scene3D::CameraForwardX(TargetLayer) + (TargetY - CameraY(TargetLayer)) * Scene3D::CameraForwardY(TargetLayer) + (TargetZ - Scene3D::CameraZ(TargetLayer)) * Scene3D::CameraForwardZ(TargetLayer)"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [
+                        {
+                          "type": {
+                            "value": "BuiltinCommonInstructions::CompareNumbers"
+                          },
+                          "parameters": [
+                            "CameraDepth",
+                            ">",
+                            "1"
+                          ]
+                        }
+                      ],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "SetBooleanVariable"
+                          },
+                          "parameters": [
+                            "IsBehind",
+                            "False",
+                            ""
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "ScreenX",
+                            "=",
+                            "SceneWindowWidth() / 2 + CameraRight / CameraDepth * (SceneWindowHeight() / 2) / tan(ToRad(Scene3D::CameraFov(TargetLayer)) / 2)"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "ScreenY",
+                            "=",
+                            "SceneWindowHeight() / 2 - CameraUp / CameraDepth * (SceneWindowHeight() / 2) / tan(ToRad(Scene3D::CameraFov(TargetLayer)) / 2)"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [
+                        {
+                          "type": {
+                            "value": "BuiltinCommonInstructions::CompareNumbers"
+                          },
+                          "parameters": [
+                            "CameraDepth",
+                            "<=",
+                            "1"
+                          ]
+                        }
+                      ],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "SetBooleanVariable"
+                          },
+                          "parameters": [
+                            "IsBehind",
+                            "True",
+                            ""
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "BooleanVariable"
+                      },
+                      "parameters": [
+                        "IsBehind",
+                        "True",
+                        ""
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "InteractPrompt::InteractPrompt::SetBehindCamera"
+                      },
+                      "parameters": [
+                        "Object",
+                        "yes",
+                        ""
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "BooleanVariable"
+                      },
+                      "parameters": [
+                        "IsBehind",
+                        "False",
+                        ""
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "InteractPrompt::InteractPrompt::SetBehindCamera"
+                      },
+                      "parameters": [
+                        "Object",
+                        "no",
+                        ""
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "MettreXY"
+                      },
+                      "parameters": [
+                        "Object",
+                        "=",
+                        "((clamp(ScreenX, Object.CurrentPromptWidth() / 2 + EdgeMargin, SceneWindowWidth() - Object.CurrentPromptWidth() / 2 - EdgeMargin)) - SceneWindowWidth() / 2) / CameraZoom(Object.Layer()) * cos(ToRad(CameraAngle(Object.Layer()))) - ((clamp(ScreenY - OffsetAboveTarget - BobHeight * sin(BobTime * 4.5), Object.BasePromptHeight() + EdgeMargin, SceneWindowHeight() - EdgeMargin)) - SceneWindowHeight() / 2) / CameraZoom(Object.Layer()) * sin(ToRad(CameraAngle(Object.Layer()))) + CameraX(Object.Layer()) - Object.MinPromptWidth() / 2",
+                        "=",
+                        "((clamp(ScreenX, Object.CurrentPromptWidth() / 2 + EdgeMargin, SceneWindowWidth() - Object.CurrentPromptWidth() / 2 - EdgeMargin)) - SceneWindowWidth() / 2) / CameraZoom(Object.Layer()) * sin(ToRad(CameraAngle(Object.Layer()))) + ((clamp(ScreenY - OffsetAboveTarget - BobHeight * sin(BobTime * 4.5), Object.BasePromptHeight() + EdgeMargin, SceneWindowHeight() - EdgeMargin)) - SceneWindowHeight() / 2) / CameraZoom(Object.Layer()) * cos(ToRad(CameraAngle(Object.Layer()))) + CameraY(Object.Layer()) - Object.BasePromptHeight()"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "inverted": true,
+                    "value": "InteractPrompt::InteractPrompt::IsVisible"
+                  },
+                  "parameters": [
+                    "Object",
+                    ""
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetBooleanVariable"
+                  },
+                  "parameters": [
+                    "HasTarget",
+                    "False",
+                    ""
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "InteractPrompt::InteractPrompt",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "supplementaryInformation": "InteractPrompt::WorldAnchor",
+              "type": "behavior"
+            }
+          ],
+          "objectGroups": []
+        },
+        {
+          "fullName": "Show above 2D position",
+          "functionType": "Action",
+          "name": "ShowAtPosition",
+          "sentence": "Show _PARAM0_ at 2D _PARAM2_;_PARAM3_ (layer _PARAM4_) with label _PARAM5_",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "TargetX",
+                    "=",
+                    "X"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "TargetY",
+                    "=",
+                    "Y"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "TargetZ",
+                    "=",
+                    "0"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetStringVariable"
+                  },
+                  "parameters": [
+                    "TargetLayer",
+                    "=",
+                    "Layer"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetBooleanVariable"
+                  },
+                  "parameters": [
+                    "Is3D",
+                    "False",
+                    ""
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetBooleanVariable"
+                  },
+                  "parameters": [
+                    "HasTarget",
+                    "True",
+                    ""
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "InteractPrompt::InteractPrompt::SetAnchoredLabel"
+                  },
+                  "parameters": [
+                    "Object",
+                    "Label",
+                    ""
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "InteractPrompt::InteractPrompt",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "supplementaryInformation": "InteractPrompt::WorldAnchor",
+              "type": "behavior"
+            },
+            {
+              "description": "World X",
+              "name": "X",
+              "type": "expression"
+            },
+            {
+              "description": "World Y",
+              "name": "Y",
+              "type": "expression"
+            },
+            {
+              "description": "Target layer",
+              "name": "Layer",
+              "type": "layer"
+            },
+            {
+              "description": "Action label",
+              "name": "Label",
+              "type": "string"
+            }
+          ],
+          "objectGroups": [],
+          "description": "Float the interaction prompt above a 2D world position (call every frame while nearby).",
+          "group": "World anchor"
+        },
+        {
+          "fullName": "Show above 3D position",
+          "functionType": "Action",
+          "name": "ShowAt3DPosition",
+          "sentence": "Show _PARAM0_ at 3D _PARAM2_;_PARAM3_;_PARAM4_ (layer _PARAM5_) with label _PARAM6_",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "TargetX",
+                    "=",
+                    "X"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "TargetY",
+                    "=",
+                    "Y"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "TargetZ",
+                    "=",
+                    "Z"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetStringVariable"
+                  },
+                  "parameters": [
+                    "TargetLayer",
+                    "=",
+                    "Layer"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetBooleanVariable"
+                  },
+                  "parameters": [
+                    "Is3D",
+                    "True",
+                    ""
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetBooleanVariable"
+                  },
+                  "parameters": [
+                    "HasTarget",
+                    "True",
+                    ""
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "InteractPrompt::InteractPrompt::SetAnchoredLabel"
+                  },
+                  "parameters": [
+                    "Object",
+                    "Label",
+                    ""
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "InteractPrompt::InteractPrompt",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "supplementaryInformation": "InteractPrompt::WorldAnchor",
+              "type": "behavior"
+            },
+            {
+              "description": "World X",
+              "name": "X",
+              "type": "expression"
+            },
+            {
+              "description": "World Y",
+              "name": "Y",
+              "type": "expression"
+            },
+            {
+              "description": "World Z",
+              "name": "Z",
+              "type": "expression"
+            },
+            {
+              "description": "Target 3D layer",
+              "name": "Layer",
+              "type": "layer"
+            },
+            {
+              "description": "Action label",
+              "name": "Label",
+              "type": "string"
+            }
+          ],
+          "objectGroups": [],
+          "description": "Float the interaction prompt above a 3D world position (auto-hides when behind camera; call every frame).",
+          "group": "World anchor"
+        },
+        {
+          "fullName": "Clear world anchor",
+          "functionType": "Action",
+          "name": "ClearAnchor",
+          "sentence": "Clear world anchor of _PARAM0_",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetBooleanVariable"
+                  },
+                  "parameters": [
+                    "HasTarget",
+                    "False",
+                    ""
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "InteractPrompt::InteractPrompt::HidePrompt"
+                  },
+                  "parameters": [
+                    "Object",
+                    ""
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "InteractPrompt::InteractPrompt",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "supplementaryInformation": "InteractPrompt::WorldAnchor",
+              "type": "behavior"
+            }
+          ],
+          "objectGroups": [],
+          "description": "Stop anchoring the prompt and hide it.",
+          "group": "World anchor"
+        }
+      ],
+      "propertyDescriptors": [
+        {
+          "value": "48",
+          "type": "Number",
+          "label": "Offset above target",
+          "name": "OffsetAboveTarget",
+          "description": "Vertical offset above the target in world-anchored 2D/3D mode.",
+          "unit": "Pixel"
+        },
+        {
+          "value": "4",
+          "type": "Number",
+          "label": "Floating bob height",
+          "name": "BobHeight",
+          "description": "Subtle vertical bob amplitude (0 to disable).",
+          "unit": "Pixel"
+        },
+        {
+          "value": "16",
+          "type": "Number",
+          "label": "Screen edge margin",
+          "name": "EdgeMargin",
+          "description": "Keep the floating prompt inside the viewport by this margin.",
+          "unit": "Pixel"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "TargetX",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "TargetY",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "TargetZ",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "ScreenX",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "ScreenY",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "CameraRight",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "CameraUp",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "CameraDepth",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "BobTime",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "",
+          "type": "Boolean",
+          "label": "",
+          "name": "HasTarget",
+          "hidden": true
+        },
+        {
+          "value": "",
+          "type": "Boolean",
+          "label": "",
+          "name": "Is3D",
+          "hidden": true
+        },
+        {
+          "value": "",
+          "type": "Boolean",
+          "label": "",
+          "name": "IsBehind",
+          "hidden": true
+        },
+        {
+          "value": "",
+          "type": "String",
+          "label": "",
+          "name": "TargetLayer",
+          "hidden": true
+        }
+      ],
+      "sharedPropertyDescriptors": [],
+      "searchPhrases": [
+        "float interact prompt above a 2D or 3D object"
+      ]
+    }
+  ],
+  "eventsBasedObjects": [
+    {
+      "areaMaxX": 260,
+      "areaMaxY": 62,
+      "areaMaxZ": 64,
+      "areaMinX": 0,
+      "areaMinY": 0,
+      "areaMinZ": 0,
+      "assetStoreTag": "interact prompts",
+      "defaultName": "InteractPrompt",
+      "description": "Contextual \"Press [E] / Tap to Interact\" badge for 2D and 3D games, with keyboard, gamepad, touch, and hold-to-interact support.",
+      "fullName": "Interact prompt",
+      "isInnerAreaFollowingParentSize": false,
+      "isUsingLegacyInstancesRenderer": false,
+      "name": "InteractPrompt",
+      "objects": [
+        {
+          "assetStoreId": "",
+          "bottomMargin": 0,
+          "height": 62,
+          "leftMargin": 0,
+          "name": "Panel",
+          "rightMargin": 0,
+          "texture": "",
+          "tiled": false,
+          "type": "PanelSpriteObject::PanelSprite",
+          "width": 260,
+          "variables": [],
+          "effects": [],
+          "behaviors": []
+        },
+        {
+          "assetStoreId": "",
+          "bottomMargin": 0,
+          "height": 36,
+          "leftMargin": 0,
+          "name": "KeyCap",
+          "rightMargin": 0,
+          "texture": "",
+          "tiled": false,
+          "type": "PanelSpriteObject::PanelSprite",
+          "width": 36,
+          "variables": [],
+          "effects": [],
+          "behaviors": []
+        },
+        {
+          "assetStoreId": "",
+          "bold": false,
+          "italic": false,
+          "name": "KeyText",
+          "smoothed": true,
+          "type": "TextObject::Text",
+          "underlined": false,
+          "variables": [],
+          "effects": [],
+          "behaviors": [],
+          "string": "E",
+          "font": "",
+          "textAlignment": "center",
+          "characterSize": 18,
+          "color": {
+            "r": 0,
+            "g": 0,
+            "b": 0
+          },
+          "content": {
+            "bold": false,
+            "isOutlineEnabled": false,
+            "isShadowEnabled": false,
+            "italic": false,
+            "outlineColor": "255;255;255",
+            "outlineThickness": 2,
+            "shadowAngle": 90,
+            "shadowBlurRadius": 2,
+            "shadowColor": "0;0;0",
+            "shadowDistance": 4,
+            "shadowOpacity": 127,
+            "smoothed": true,
+            "underlined": false,
+            "text": "E",
+            "font": "",
+            "textAlignment": "center",
+            "verticalTextAlignment": "center",
+            "characterSize": 18,
+            "lineHeight": 0,
+            "color": "255;255;255"
+          }
+        },
+        {
+          "assetStoreId": "",
+          "bold": false,
+          "italic": false,
+          "name": "PromptLabel",
+          "smoothed": true,
+          "type": "TextObject::Text",
+          "underlined": false,
+          "variables": [],
+          "effects": [],
+          "behaviors": [],
+          "string": "Open Door",
+          "font": "",
+          "textAlignment": "left",
+          "characterSize": 18,
+          "color": {
+            "r": 0,
+            "g": 0,
+            "b": 0
+          },
+          "content": {
+            "bold": false,
+            "isOutlineEnabled": false,
+            "isShadowEnabled": false,
+            "italic": false,
+            "outlineColor": "255;255;255",
+            "outlineThickness": 2,
+            "shadowAngle": 90,
+            "shadowBlurRadius": 2,
+            "shadowColor": "0;0;0",
+            "shadowDistance": 4,
+            "shadowOpacity": 127,
+            "smoothed": true,
+            "underlined": false,
+            "text": "Open Door",
+            "font": "",
+            "textAlignment": "left",
+            "verticalTextAlignment": "center",
+            "characterSize": 18,
+            "lineHeight": 0,
+            "color": "255;255;255"
+          }
+        },
+        {
+          "assetStoreId": "",
+          "bottomMargin": 0,
+          "height": 6,
+          "leftMargin": 0,
+          "name": "HoldTrack",
+          "rightMargin": 0,
+          "texture": "",
+          "tiled": false,
+          "type": "PanelSpriteObject::PanelSprite",
+          "width": 232,
+          "variables": [],
+          "effects": [],
+          "behaviors": []
+        },
+        {
+          "assetStoreId": "",
+          "bottomMargin": 0,
+          "height": 6,
+          "leftMargin": 0,
+          "name": "HoldFill",
+          "rightMargin": 0,
+          "texture": "",
+          "tiled": false,
+          "type": "PanelSpriteObject::PanelSprite",
+          "width": 232,
+          "variables": [],
+          "effects": [],
+          "behaviors": []
+        },
+        {
+          "adaptCollisionMaskAutomatically": true,
+          "assetStoreId": "",
+          "name": "PointerArrow",
+          "type": "Sprite",
+          "updateIfNotVisible": false,
+          "variables": [],
+          "effects": [],
+          "behaviors": [],
+          "animations": []
+        }
+      ],
+      "objectsFolderStructure": {
+        "folderName": "__ROOT",
+        "children": [
+          {
+            "objectName": "Panel"
+          },
+          {
+            "objectName": "KeyCap"
+          },
+          {
+            "objectName": "KeyText"
+          },
+          {
+            "objectName": "PromptLabel"
+          },
+          {
+            "objectName": "HoldTrack"
+          },
+          {
+            "objectName": "HoldFill"
+          },
+          {
+            "objectName": "PointerArrow"
+          }
+        ]
+      },
+      "objectsGroups": [],
+      "layers": [
+        {
+          "ambientLightColorB": 200,
+          "ambientLightColorG": 200,
+          "ambientLightColorR": 200,
+          "camera2DPlaneMaxDrawingDistance": 5000,
+          "camera3DFarPlaneDistance": 10000,
+          "camera3DFieldOfView": 45,
+          "camera3DNearPlaneDistance": 3,
+          "cameraType": "",
+          "followBaseLayerCamera": false,
+          "isLightingLayer": false,
+          "isLocked": false,
+          "name": "",
+          "renderingType": "",
+          "visibility": true,
+          "cameras": [
+            {
+              "defaultSize": true,
+              "defaultViewport": true,
+              "height": 0,
+              "viewportBottom": 1,
+              "viewportLeft": 0,
+              "viewportRight": 1,
+              "viewportTop": 0,
+              "width": 0
+            }
+          ],
+          "effects": []
+        }
+      ],
+      "instances": [
+        {
+          "angle": 0,
+          "customSize": true,
+          "height": 62,
+          "layer": "",
+          "name": "Panel",
+          "persistentUuid": "ad549e1d-4448-43ee-9509-9a3e641dc87e",
+          "width": 260,
+          "x": 0,
+          "y": 0,
+          "zOrder": 0,
+          "numberProperties": [],
+          "stringProperties": [],
+          "initialVariables": []
+        },
+        {
+          "angle": 0,
+          "customSize": true,
+          "height": 36,
+          "layer": "",
+          "name": "KeyCap",
+          "persistentUuid": "adb67dbf-b12a-4480-b032-14092136931d",
+          "width": 36,
+          "x": 12,
+          "y": 10,
+          "zOrder": 1,
+          "numberProperties": [],
+          "stringProperties": [],
+          "initialVariables": []
+        },
+        {
+          "angle": 0,
+          "customSize": true,
+          "height": 36,
+          "layer": "",
+          "name": "KeyText",
+          "persistentUuid": "324e1229-d7dd-4a6b-8189-949b964ea1b6",
+          "width": 36,
+          "x": 12,
+          "y": 10,
+          "zOrder": 2,
+          "numberProperties": [],
+          "stringProperties": [],
+          "initialVariables": []
+        },
+        {
+          "angle": 0,
+          "customSize": true,
+          "height": 26,
+          "layer": "",
+          "name": "PromptLabel",
+          "persistentUuid": "326b9172-76a8-40aa-9a3f-3601ce72bd72",
+          "width": 184,
+          "x": 58,
+          "y": 16,
+          "zOrder": 2,
+          "numberProperties": [],
+          "stringProperties": [],
+          "initialVariables": []
+        },
+        {
+          "angle": 0,
+          "customSize": true,
+          "height": 6,
+          "layer": "",
+          "name": "HoldTrack",
+          "persistentUuid": "7fcfd073-9c91-4e06-b8c6-b69a15117d38",
+          "width": 232,
+          "x": 14,
+          "y": 50,
+          "zOrder": 1,
+          "numberProperties": [],
+          "stringProperties": [],
+          "initialVariables": []
+        },
+        {
+          "angle": 0,
+          "customSize": true,
+          "height": 6,
+          "layer": "",
+          "name": "HoldFill",
+          "persistentUuid": "ac90b9f1-d2b7-4ae5-887c-5c0814e48960",
+          "width": 232,
+          "x": 14,
+          "y": 50,
+          "zOrder": 2,
+          "numberProperties": [],
+          "stringProperties": [],
+          "initialVariables": []
+        },
+        {
+          "angle": 0,
+          "customSize": true,
+          "height": 10,
+          "layer": "",
+          "name": "PointerArrow",
+          "persistentUuid": "8fddf093-1603-4022-b9cc-83092bcdecf9",
+          "width": 16,
+          "x": 122.0,
+          "y": 61,
+          "zOrder": 1,
+          "numberProperties": [],
+          "stringProperties": [],
+          "initialVariables": []
+        }
+      ],
+      "propertyDescriptors": [
+        {
+          "value": "Open Door",
+          "type": "String",
+          "label": "Prompt label",
+          "name": "PromptText",
+          "description": "Action label displayed next to the key badge.",
+          "group": "Prompt"
+        },
+        {
+          "value": "e",
+          "type": "String",
+          "label": "Keyboard key",
+          "name": "KeyName",
+          "description": "GDevelop key name that triggers the prompt (e.g. \"e\", \"f\", \"Space\").",
+          "group": "Input"
+        },
+        {
+          "value": "E",
+          "type": "String",
+          "label": "Key badge label",
+          "name": "KeyLabel",
+          "description": "Short text shown inside the key cap (e.g. \"E\", \"F\", \"SPC\").",
+          "group": "Input"
+        },
+        {
+          "value": "A",
+          "type": "String",
+          "label": "Gamepad button",
+          "name": "GamepadButton",
+          "description": "Gamepad button that triggers the prompt (e.g. \"A\", \"X\", \"Y\").",
+          "group": "Input"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "Hold duration (s)",
+          "name": "HoldDuration",
+          "description": "0 for instant press; > 0 (e.g. 0.8) for hold-to-interact progress bar.",
+          "group": "Input",
+          "unit": "Second"
+        },
+        {
+          "value": "true",
+          "type": "Boolean",
+          "label": "Clickable / tappable",
+          "name": "TouchClickable",
+          "description": "Allow clicking or tapping the prompt directly on mouse/touch devices.",
+          "group": "Input"
+        },
+        {
+          "value": "",
+          "type": "Boolean",
+          "label": "Visible when created",
+          "name": "ShowOnCreation",
+          "description": "Show the prompt immediately when the scene starts.",
+          "group": "Behavior"
+        },
+        {
+          "value": "true",
+          "type": "Boolean",
+          "label": "Show pointer arrow in world mode",
+          "name": "ShowPointer",
+          "description": "Show a small downward caret beneath the pill when anchored to a 2D or 3D world position.",
+          "group": "World anchor"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "MinW",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "BaseH",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "KeyCapX",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "KeyCapW",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "LabelX",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "PadRight",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "TrackX",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "TrackY",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "TrackH",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "TrackRightMargin",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "ArrowW",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "ArrowH",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "HoldTimer",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "HoldProg",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "CurW",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "ShiftX",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "",
+          "type": "String",
+          "label": "",
+          "name": "DisabledReason",
+          "hidden": true
+        },
+        {
+          "value": "",
+          "type": "String",
+          "label": "",
+          "name": "ActiveKeyText",
+          "hidden": true
+        },
+        {
+          "value": "",
+          "type": "String",
+          "label": "",
+          "name": "NormalLabelColor",
+          "hidden": true
+        },
+        {
+          "value": "",
+          "type": "String",
+          "label": "",
+          "name": "DisabledLabelColor",
+          "hidden": true
+        },
+        {
+          "value": "",
+          "type": "Boolean",
+          "label": "",
+          "name": "IsVisible",
+          "hidden": true
+        },
+        {
+          "value": "",
+          "type": "Boolean",
+          "label": "",
+          "name": "IsDisabled",
+          "hidden": true
+        },
+        {
+          "value": "",
+          "type": "Boolean",
+          "label": "",
+          "name": "IsHolding",
+          "hidden": true
+        },
+        {
+          "value": "",
+          "type": "Boolean",
+          "label": "",
+          "name": "WasTriggered",
+          "hidden": true
+        },
+        {
+          "value": "",
+          "type": "Boolean",
+          "label": "",
+          "name": "HoldLatched",
+          "hidden": true
+        },
+        {
+          "value": "",
+          "type": "Boolean",
+          "label": "",
+          "name": "TouchHeld",
+          "hidden": true
+        },
+        {
+          "value": "",
+          "type": "Boolean",
+          "label": "",
+          "name": "UsingGamepad",
+          "hidden": true
+        },
+        {
+          "value": "",
+          "type": "Boolean",
+          "label": "",
+          "name": "IsWorldAnchored",
+          "hidden": true
+        },
+        {
+          "value": "",
+          "type": "Boolean",
+          "label": "",
+          "name": "IsBehindCamera",
+          "hidden": true
+        },
+        {
+          "value": "",
+          "type": "Boolean",
+          "label": "",
+          "name": "WasPressedInside",
+          "hidden": true
+        }
+      ],
+      "eventsFunctions": [
+        {
+          "fullName": "",
+          "functionType": "Action",
+          "name": "onCreated",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "MinW",
+                    "=",
+                    "Panel.Width()"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "CurW",
+                    "=",
+                    "Panel.Width()"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "BaseH",
+                    "=",
+                    "Panel.Height()"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "KeyCapX",
+                    "=",
+                    "KeyCap.X()"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "KeyCapW",
+                    "=",
+                    "KeyCap.Width()"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "LabelX",
+                    "=",
+                    "PromptLabel.X()"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "PadRight",
+                    "=",
+                    "max(16, Panel.Width() - (PromptLabel.X() + PromptLabel.Width()))"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "TrackX",
+                    "=",
+                    "HoldTrack.X()"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "TrackY",
+                    "=",
+                    "HoldTrack.Y()"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "TrackH",
+                    "=",
+                    "HoldTrack.Height()"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "TrackRightMargin",
+                    "=",
+                    "max(12, Panel.Width() - (HoldTrack.X() + HoldTrack.Width()))"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "ArrowW",
+                    "=",
+                    "PointerArrow.Width()"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "ArrowH",
+                    "=",
+                    "PointerArrow.Height()"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetStringVariable"
+                  },
+                  "parameters": [
+                    "NormalLabelColor",
+                    "=",
+                    "\"255;255;255\""
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetStringVariable"
+                  },
+                  "parameters": [
+                    "DisabledLabelColor",
+                    "=",
+                    "\"255;118;118\""
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "inverted": true,
+                    "value": "InteractPrompt::IsInGameEdition"
+                  },
+                  "parameters": [
+                    "",
+                    ""
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "InteractPrompt::InteractPrompt::SyncVisuals"
+                  },
+                  "parameters": [
+                    "Object",
+                    ""
+                  ]
+                }
+              ],
+              "events": [
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "BooleanVariable"
+                      },
+                      "parameters": [
+                        "ShowOnCreation",
+                        "True",
+                        ""
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetBooleanVariable"
+                      },
+                      "parameters": [
+                        "IsVisible",
+                        "True",
+                        ""
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "Show"
+                      },
+                      "parameters": [
+                        "Object"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "BooleanVariable"
+                      },
+                      "parameters": [
+                        "ShowOnCreation",
+                        "False",
+                        ""
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetBooleanVariable"
+                      },
+                      "parameters": [
+                        "IsVisible",
+                        "False",
+                        ""
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "Hide"
+                      },
+                      "parameters": [
+                        "Object"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "InteractPrompt::InteractPrompt",
+              "type": "object"
+            }
+          ],
+          "objectGroups": []
+        },
+        {
+          "fullName": "",
+          "functionType": "Action",
+          "name": "doStepPreEvents",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Comment",
+              "color": {
+                "b": 109,
+                "g": 230,
+                "r": 255,
+                "textB": 0,
+                "textG": 0,
+                "textR": 0
+              },
+              "comment": "Reset one-frame trigger flag."
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetBooleanVariable"
+                  },
+                  "parameters": [
+                    "WasTriggered",
+                    "False",
+                    ""
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "inverted": true,
+                    "value": "InteractPrompt::IsInGameEdition"
+                  },
+                  "parameters": [
+                    "",
+                    ""
+                  ]
+                }
+              ],
+              "actions": [],
+              "events": [
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "BuiltinCommonInstructions::Or"
+                      },
+                      "parameters": [],
+                      "subInstructions": [
+                        {
+                          "type": {
+                            "value": "Gamepads::IsButtonPressed"
+                          },
+                          "parameters": [
+                            "",
+                            "1",
+                            "GamepadButton",
+                            ""
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "Gamepads::IsButtonJustPressed"
+                          },
+                          "parameters": [
+                            "",
+                            "1",
+                            "GamepadButton",
+                            ""
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetBooleanVariable"
+                      },
+                      "parameters": [
+                        "UsingGamepad",
+                        "True",
+                        ""
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "BuiltinCommonInstructions::Or"
+                      },
+                      "parameters": [],
+                      "subInstructions": [
+                        {
+                          "type": {
+                            "value": "KeyFromTextPressed"
+                          },
+                          "parameters": [
+                            "",
+                            "KeyName"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "KeyFromTextJustPressed"
+                          },
+                          "parameters": [
+                            "",
+                            "KeyName"
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetBooleanVariable"
+                      },
+                      "parameters": [
+                        "UsingGamepad",
+                        "False",
+                        ""
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "BuiltinCommonInstructions::Or"
+                      },
+                      "parameters": [],
+                      "subInstructions": [
+                        {
+                          "type": {
+                            "value": "BooleanVariable"
+                          },
+                          "parameters": [
+                            "IsVisible",
+                            "False",
+                            ""
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "BooleanVariable"
+                          },
+                          "parameters": [
+                            "IsDisabled",
+                            "True",
+                            ""
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetBooleanVariable"
+                      },
+                      "parameters": [
+                        "IsHolding",
+                        "False",
+                        ""
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "SetBooleanVariable"
+                      },
+                      "parameters": [
+                        "TouchHeld",
+                        "False",
+                        ""
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "SetBooleanVariable"
+                      },
+                      "parameters": [
+                        "WasPressedInside",
+                        "False",
+                        ""
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "HoldTimer",
+                        "=",
+                        "0"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "HoldProg",
+                        "=",
+                        "0"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "BooleanVariable"
+                      },
+                      "parameters": [
+                        "IsVisible",
+                        "True",
+                        ""
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "BooleanVariable"
+                      },
+                      "parameters": [
+                        "IsDisabled",
+                        "False",
+                        ""
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "BooleanVariable"
+                      },
+                      "parameters": [
+                        "IsBehindCamera",
+                        "False",
+                        ""
+                      ]
+                    }
+                  ],
+                  "actions": [],
+                  "events": [
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [
+                        {
+                          "type": {
+                            "value": "BuiltinCommonInstructions::CompareNumbers"
+                          },
+                          "parameters": [
+                            "HoldDuration",
+                            "<=",
+                            "0"
+                          ]
+                        }
+                      ],
+                      "actions": [],
+                      "events": [
+                        {
+                          "type": "BuiltinCommonInstructions::Standard",
+                          "conditions": [
+                            {
+                              "type": {
+                                "value": "BuiltinCommonInstructions::Or"
+                              },
+                              "parameters": [],
+                              "subInstructions": [
+                                {
+                                  "type": {
+                                    "value": "KeyFromTextJustPressed"
+                                  },
+                                  "parameters": [
+                                    "",
+                                    "KeyName"
+                                  ]
+                                },
+                                {
+                                  "type": {
+                                    "value": "Gamepads::IsButtonJustPressed"
+                                  },
+                                  "parameters": [
+                                    "",
+                                    "1",
+                                    "GamepadButton",
+                                    ""
+                                  ]
+                                }
+                              ]
+                            }
+                          ],
+                          "actions": [
+                            {
+                              "type": {
+                                "value": "SetBooleanVariable"
+                              },
+                              "parameters": [
+                                "WasTriggered",
+                                "True",
+                                ""
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "BuiltinCommonInstructions::Standard",
+                          "conditions": [
+                            {
+                              "type": {
+                                "value": "BooleanVariable"
+                              },
+                              "parameters": [
+                                "TouchClickable",
+                                "True",
+                                ""
+                              ]
+                            }
+                          ],
+                          "actions": [],
+                          "events": [
+                            {
+                              "type": "BuiltinCommonInstructions::Standard",
+                              "conditions": [
+                                {
+                                  "type": {
+                                    "value": "SourisBouton"
+                                  },
+                                  "parameters": [
+                                    "",
+                                    "Left"
+                                  ]
+                                },
+                                {
+                                  "type": {
+                                    "value": "IsCursorOnObject"
+                                  },
+                                  "parameters": [
+                                    "Panel",
+                                    "",
+                                    "",
+                                    "",
+                                    "yes"
+                                  ]
+                                }
+                              ],
+                              "actions": [
+                                {
+                                  "type": {
+                                    "value": "SetBooleanVariable"
+                                  },
+                                  "parameters": [
+                                    "WasPressedInside",
+                                    "True",
+                                    ""
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "BuiltinCommonInstructions::Standard",
+                              "conditions": [
+                                {
+                                  "type": {
+                                    "value": "MouseButtonReleased"
+                                  },
+                                  "parameters": [
+                                    "",
+                                    "Left"
+                                  ]
+                                },
+                                {
+                                  "type": {
+                                    "value": "BooleanVariable"
+                                  },
+                                  "parameters": [
+                                    "WasPressedInside",
+                                    "True",
+                                    ""
+                                  ]
+                                },
+                                {
+                                  "type": {
+                                    "value": "IsCursorOnObject"
+                                  },
+                                  "parameters": [
+                                    "Panel",
+                                    "",
+                                    "",
+                                    "",
+                                    "yes"
+                                  ]
+                                }
+                              ],
+                              "actions": [
+                                {
+                                  "type": {
+                                    "value": "SetBooleanVariable"
+                                  },
+                                  "parameters": [
+                                    "WasTriggered",
+                                    "True",
+                                    ""
+                                  ]
+                                },
+                                {
+                                  "type": {
+                                    "value": "SetBooleanVariable"
+                                  },
+                                  "parameters": [
+                                    "WasPressedInside",
+                                    "False",
+                                    ""
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "BuiltinCommonInstructions::Standard",
+                              "conditions": [
+                                {
+                                  "type": {
+                                    "value": "MouseButtonReleased"
+                                  },
+                                  "parameters": [
+                                    "",
+                                    "Left"
+                                  ]
+                                }
+                              ],
+                              "actions": [
+                                {
+                                  "type": {
+                                    "value": "SetBooleanVariable"
+                                  },
+                                  "parameters": [
+                                    "WasPressedInside",
+                                    "False",
+                                    ""
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [
+                        {
+                          "type": {
+                            "value": "BuiltinCommonInstructions::CompareNumbers"
+                          },
+                          "parameters": [
+                            "HoldDuration",
+                            ">",
+                            "0"
+                          ]
+                        }
+                      ],
+                      "actions": [],
+                      "events": [
+                        {
+                          "type": "BuiltinCommonInstructions::Standard",
+                          "conditions": [
+                            {
+                              "type": {
+                                "value": "BooleanVariable"
+                              },
+                              "parameters": [
+                                "TouchClickable",
+                                "True",
+                                ""
+                              ]
+                            },
+                            {
+                              "type": {
+                                "value": "SourisBouton"
+                              },
+                              "parameters": [
+                                "",
+                                "Left"
+                              ]
+                            },
+                            {
+                              "type": {
+                                "value": "IsCursorOnObject"
+                              },
+                              "parameters": [
+                                "Panel",
+                                "",
+                                "",
+                                "",
+                                "yes"
+                              ]
+                            }
+                          ],
+                          "actions": [
+                            {
+                              "type": {
+                                "value": "SetBooleanVariable"
+                              },
+                              "parameters": [
+                                "TouchHeld",
+                                "True",
+                                ""
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "BuiltinCommonInstructions::Standard",
+                          "conditions": [
+                            {
+                              "type": {
+                                "inverted": true,
+                                "value": "SourisBouton"
+                              },
+                              "parameters": [
+                                "",
+                                "Left"
+                              ]
+                            }
+                          ],
+                          "actions": [
+                            {
+                              "type": {
+                                "value": "SetBooleanVariable"
+                              },
+                              "parameters": [
+                                "TouchHeld",
+                                "False",
+                                ""
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "BuiltinCommonInstructions::Standard",
+                          "conditions": [
+                            {
+                              "type": {
+                                "value": "BooleanVariable"
+                              },
+                              "parameters": [
+                                "TouchHeld",
+                                "True",
+                                ""
+                              ]
+                            },
+                            {
+                              "type": {
+                                "inverted": true,
+                                "value": "IsCursorOnObject"
+                              },
+                              "parameters": [
+                                "Panel",
+                                "",
+                                "",
+                                "",
+                                "yes"
+                              ]
+                            }
+                          ],
+                          "actions": [
+                            {
+                              "type": {
+                                "value": "SetBooleanVariable"
+                              },
+                              "parameters": [
+                                "TouchHeld",
+                                "False",
+                                ""
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "BuiltinCommonInstructions::Standard",
+                          "conditions": [
+                            {
+                              "type": {
+                                "value": "BuiltinCommonInstructions::Or"
+                              },
+                              "parameters": [],
+                              "subInstructions": [
+                                {
+                                  "type": {
+                                    "value": "KeyFromTextPressed"
+                                  },
+                                  "parameters": [
+                                    "",
+                                    "KeyName"
+                                  ]
+                                },
+                                {
+                                  "type": {
+                                    "value": "Gamepads::IsButtonPressed"
+                                  },
+                                  "parameters": [
+                                    "",
+                                    "1",
+                                    "GamepadButton",
+                                    ""
+                                  ]
+                                },
+                                {
+                                  "type": {
+                                    "value": "BooleanVariable"
+                                  },
+                                  "parameters": [
+                                    "TouchHeld",
+                                    "True",
+                                    ""
+                                  ]
+                                }
+                              ]
+                            }
+                          ],
+                          "actions": [],
+                          "events": [
+                            {
+                              "type": "BuiltinCommonInstructions::Standard",
+                              "conditions": [
+                                {
+                                  "type": {
+                                    "value": "BooleanVariable"
+                                  },
+                                  "parameters": [
+                                    "HoldLatched",
+                                    "False",
+                                    ""
+                                  ]
+                                }
+                              ],
+                              "actions": [
+                                {
+                                  "type": {
+                                    "value": "SetBooleanVariable"
+                                  },
+                                  "parameters": [
+                                    "IsHolding",
+                                    "True",
+                                    ""
+                                  ]
+                                },
+                                {
+                                  "type": {
+                                    "value": "SetNumberVariable"
+                                  },
+                                  "parameters": [
+                                    "HoldTimer",
+                                    "+",
+                                    "TimeDelta()"
+                                  ]
+                                },
+                                {
+                                  "type": {
+                                    "value": "SetNumberVariable"
+                                  },
+                                  "parameters": [
+                                    "HoldProg",
+                                    "=",
+                                    "clamp(HoldTimer / HoldDuration, 0, 1)"
+                                  ]
+                                }
+                              ],
+                              "events": [
+                                {
+                                  "type": "BuiltinCommonInstructions::Standard",
+                                  "conditions": [
+                                    {
+                                      "type": {
+                                        "value": "BuiltinCommonInstructions::CompareNumbers"
+                                      },
+                                      "parameters": [
+                                        "HoldTimer",
+                                        ">=",
+                                        "HoldDuration"
+                                      ]
+                                    }
+                                  ],
+                                  "actions": [
+                                    {
+                                      "type": {
+                                        "value": "SetBooleanVariable"
+                                      },
+                                      "parameters": [
+                                        "WasTriggered",
+                                        "True",
+                                        ""
+                                      ]
+                                    },
+                                    {
+                                      "type": {
+                                        "value": "SetBooleanVariable"
+                                      },
+                                      "parameters": [
+                                        "HoldLatched",
+                                        "True",
+                                        ""
+                                      ]
+                                    },
+                                    {
+                                      "type": {
+                                        "value": "SetBooleanVariable"
+                                      },
+                                      "parameters": [
+                                        "IsHolding",
+                                        "False",
+                                        ""
+                                      ]
+                                    },
+                                    {
+                                      "type": {
+                                        "value": "SetNumberVariable"
+                                      },
+                                      "parameters": [
+                                        "HoldTimer",
+                                        "=",
+                                        "0"
+                                      ]
+                                    },
+                                    {
+                                      "type": {
+                                        "value": "SetNumberVariable"
+                                      },
+                                      "parameters": [
+                                        "HoldProg",
+                                        "=",
+                                        "0"
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "BuiltinCommonInstructions::Standard",
+                          "conditions": [
+                            {
+                              "type": {
+                                "inverted": true,
+                                "value": "KeyFromTextPressed"
+                              },
+                              "parameters": [
+                                "",
+                                "KeyName"
+                              ]
+                            },
+                            {
+                              "type": {
+                                "inverted": true,
+                                "value": "Gamepads::IsButtonPressed"
+                              },
+                              "parameters": [
+                                "",
+                                "1",
+                                "GamepadButton",
+                                ""
+                              ]
+                            },
+                            {
+                              "type": {
+                                "value": "BooleanVariable"
+                              },
+                              "parameters": [
+                                "TouchHeld",
+                                "False",
+                                ""
+                              ]
+                            }
+                          ],
+                          "actions": [
+                            {
+                              "type": {
+                                "value": "SetBooleanVariable"
+                              },
+                              "parameters": [
+                                "IsHolding",
+                                "False",
+                                ""
+                              ]
+                            },
+                            {
+                              "type": {
+                                "value": "SetBooleanVariable"
+                              },
+                              "parameters": [
+                                "HoldLatched",
+                                "False",
+                                ""
+                              ]
+                            },
+                            {
+                              "type": {
+                                "value": "SetNumberVariable"
+                              },
+                              "parameters": [
+                                "HoldTimer",
+                                "=",
+                                "max(0, HoldTimer - TimeDelta() * 3)"
+                              ]
+                            },
+                            {
+                              "type": {
+                                "value": "SetNumberVariable"
+                              },
+                              "parameters": [
+                                "HoldProg",
+                                "=",
+                                "clamp(HoldTimer / max(0.001, HoldDuration), 0, 1)"
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "InteractPrompt::InteractPrompt",
+              "type": "object"
+            }
+          ],
+          "objectGroups": []
+        },
+        {
+          "fullName": "",
+          "functionType": "Action",
+          "name": "doStepPostEvents",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "inverted": true,
+                    "value": "InteractPrompt::IsInGameEdition"
+                  },
+                  "parameters": [
+                    "",
+                    ""
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "BooleanVariable"
+                  },
+                  "parameters": [
+                    "IsVisible",
+                    "True",
+                    ""
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "InteractPrompt::InteractPrompt::SyncVisuals"
+                  },
+                  "parameters": [
+                    "Object",
+                    ""
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "InteractPrompt::InteractPrompt",
+              "type": "object"
+            }
+          ],
+          "objectGroups": []
+        },
+        {
+          "fullName": "",
+          "functionType": "Action",
+          "name": "SyncVisuals",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Comment",
+              "color": {
+                "b": 109,
+                "g": 230,
+                "r": 255,
+                "textB": 0,
+                "textG": 0,
+                "textR": 0
+              },
+              "comment": "Display either normal PromptText or DisabledReason, and switch key badge for gamepad if last used."
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "BooleanVariable"
+                  },
+                  "parameters": [
+                    "UsingGamepad",
+                    "True",
+                    ""
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetStringVariable"
+                  },
+                  "parameters": [
+                    "ActiveKeyText",
+                    "=",
+                    "GamepadButton"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "BooleanVariable"
+                  },
+                  "parameters": [
+                    "UsingGamepad",
+                    "False",
+                    ""
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetStringVariable"
+                  },
+                  "parameters": [
+                    "ActiveKeyText",
+                    "=",
+                    "KeyLabel"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "TextContainerCapability::TextContainerBehavior::SetValue"
+                  },
+                  "parameters": [
+                    "KeyText",
+                    "Text",
+                    "=",
+                    "ActiveKeyText"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "BooleanVariable"
+                  },
+                  "parameters": [
+                    "IsDisabled",
+                    "True",
+                    ""
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "BuiltinCommonInstructions::CompareStrings"
+                  },
+                  "parameters": [
+                    "DisabledReason",
+                    "!=",
+                    "\"\""
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "TextContainerCapability::TextContainerBehavior::SetValue"
+                  },
+                  "parameters": [
+                    "PromptLabel",
+                    "Text",
+                    "=",
+                    "DisabledReason"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "BuiltinCommonInstructions::Or"
+                  },
+                  "parameters": [],
+                  "subInstructions": [
+                    {
+                      "type": {
+                        "value": "BooleanVariable"
+                      },
+                      "parameters": [
+                        "IsDisabled",
+                        "False",
+                        ""
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "BuiltinCommonInstructions::CompareStrings"
+                      },
+                      "parameters": [
+                        "DisabledReason",
+                        "=",
+                        "\"\""
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "TextContainerCapability::TextContainerBehavior::SetValue"
+                  },
+                  "parameters": [
+                    "PromptLabel",
+                    "Text",
+                    "=",
+                    "PromptText"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "BooleanVariable"
+                  },
+                  "parameters": [
+                    "IsDisabled",
+                    "True",
+                    ""
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "TextObject::ChangeColor"
+                  },
+                  "parameters": [
+                    "PromptLabel",
+                    "DisabledLabelColor"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "OpacityCapability::OpacityBehavior::SetValue"
+                  },
+                  "parameters": [
+                    "KeyCap",
+                    "Opacity",
+                    "=",
+                    "120"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "OpacityCapability::OpacityBehavior::SetValue"
+                  },
+                  "parameters": [
+                    "KeyText",
+                    "Opacity",
+                    "=",
+                    "120"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "BooleanVariable"
+                  },
+                  "parameters": [
+                    "IsDisabled",
+                    "False",
+                    ""
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "TextObject::ChangeColor"
+                  },
+                  "parameters": [
+                    "PromptLabel",
+                    "NormalLabelColor"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "OpacityCapability::OpacityBehavior::SetValue"
+                  },
+                  "parameters": [
+                    "KeyCap",
+                    "Opacity",
+                    "=",
+                    "255"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "OpacityCapability::OpacityBehavior::SetValue"
+                  },
+                  "parameters": [
+                    "KeyText",
+                    "Opacity",
+                    "=",
+                    "255"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Comment",
+              "color": {
+                "b": 109,
+                "g": 230,
+                "r": 255,
+                "textB": 0,
+                "textG": 0,
+                "textR": 0
+              },
+              "comment": "Resize Panel cleanly around key badge + label, centered on MinW/2."
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "CurW",
+                    "=",
+                    "max(MinW, LabelX + PromptLabel.Width() + PadRight)"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "ShiftX",
+                    "=",
+                    "round((MinW - CurW) / 2)"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "ResizableCapability::ResizableBehavior::SetWidth"
+                  },
+                  "parameters": [
+                    "Panel",
+                    "Resizable",
+                    "=",
+                    "CurW"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetX"
+                  },
+                  "parameters": [
+                    "Panel",
+                    "=",
+                    "ShiftX"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetX"
+                  },
+                  "parameters": [
+                    "KeyCap",
+                    "=",
+                    "ShiftX + KeyCapX"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetX"
+                  },
+                  "parameters": [
+                    "KeyText",
+                    "=",
+                    "ShiftX + KeyCapX"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetX"
+                  },
+                  "parameters": [
+                    "PromptLabel",
+                    "=",
+                    "ShiftX + LabelX"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "ResizableCapability::ResizableBehavior::SetWidth"
+                  },
+                  "parameters": [
+                    "HoldTrack",
+                    "Resizable",
+                    "=",
+                    "max(16, CurW - TrackX - TrackRightMargin)"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetX"
+                  },
+                  "parameters": [
+                    "HoldTrack",
+                    "=",
+                    "ShiftX + TrackX"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetX"
+                  },
+                  "parameters": [
+                    "HoldFill",
+                    "=",
+                    "ShiftX + TrackX"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetX"
+                  },
+                  "parameters": [
+                    "PointerArrow",
+                    "=",
+                    "round(MinW / 2 - ArrowW / 2)"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Comment",
+              "color": {
+                "b": 109,
+                "g": 230,
+                "r": 255,
+                "textB": 0,
+                "textG": 0,
+                "textR": 0
+              },
+              "comment": "Hold progress bar: visible when HoldDuration > 0 or HoldProg > 0."
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "BuiltinCommonInstructions::Or"
+                  },
+                  "parameters": [],
+                  "subInstructions": [
+                    {
+                      "type": {
+                        "value": "BuiltinCommonInstructions::CompareNumbers"
+                      },
+                      "parameters": [
+                        "HoldDuration",
+                        ">",
+                        "0"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "BuiltinCommonInstructions::CompareNumbers"
+                      },
+                      "parameters": [
+                        "HoldProg",
+                        ">",
+                        "0.005"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "Show"
+                  },
+                  "parameters": [
+                    "HoldTrack"
+                  ]
+                }
+              ],
+              "events": [
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "BuiltinCommonInstructions::CompareNumbers"
+                      },
+                      "parameters": [
+                        "HoldProg",
+                        "<=",
+                        "0.005"
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "Hide"
+                      },
+                      "parameters": [
+                        "HoldFill"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "BuiltinCommonInstructions::CompareNumbers"
+                      },
+                      "parameters": [
+                        "HoldProg",
+                        ">",
+                        "0.005"
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "Show"
+                      },
+                      "parameters": [
+                        "HoldFill"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "ResizableCapability::ResizableBehavior::SetWidth"
+                      },
+                      "parameters": [
+                        "HoldFill",
+                        "Resizable",
+                        "=",
+                        "max(4, round(HoldTrack.Width() * clamp(HoldProg, 0, 1)))"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "BuiltinCommonInstructions::CompareNumbers"
+                  },
+                  "parameters": [
+                    "HoldDuration",
+                    "<=",
+                    "0"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "BuiltinCommonInstructions::CompareNumbers"
+                  },
+                  "parameters": [
+                    "HoldProg",
+                    "<=",
+                    "0.005"
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "Hide"
+                  },
+                  "parameters": [
+                    "HoldTrack"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "Hide"
+                  },
+                  "parameters": [
+                    "HoldFill"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Comment",
+              "color": {
+                "b": 109,
+                "g": 230,
+                "r": 255,
+                "textB": 0,
+                "textG": 0,
+                "textR": 0
+              },
+              "comment": "Pointer arrow shown in world-anchored 2D/3D mode only."
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "BooleanVariable"
+                  },
+                  "parameters": [
+                    "IsWorldAnchored",
+                    "True",
+                    ""
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "BooleanVariable"
+                  },
+                  "parameters": [
+                    "ShowPointer",
+                    "True",
+                    ""
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "Show"
+                  },
+                  "parameters": [
+                    "PointerArrow"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "BuiltinCommonInstructions::Or"
+                  },
+                  "parameters": [],
+                  "subInstructions": [
+                    {
+                      "type": {
+                        "value": "BooleanVariable"
+                      },
+                      "parameters": [
+                        "IsWorldAnchored",
+                        "False",
+                        ""
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "BooleanVariable"
+                      },
+                      "parameters": [
+                        "ShowPointer",
+                        "False",
+                        ""
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "Hide"
+                  },
+                  "parameters": [
+                    "PointerArrow"
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "InteractPrompt::InteractPrompt",
+              "type": "object"
+            }
+          ],
+          "objectGroups": [],
+          "private": true
+        },
+        {
+          "fullName": "Show HUD prompt",
+          "functionType": "Action",
+          "name": "ShowPrompt",
+          "sentence": "Show _PARAM0_ with label _PARAM1_",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetStringVariable"
+                  },
+                  "parameters": [
+                    "PromptText",
+                    "=",
+                    "Label"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetBooleanVariable"
+                  },
+                  "parameters": [
+                    "IsWorldAnchored",
+                    "False",
+                    ""
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetBooleanVariable"
+                  },
+                  "parameters": [
+                    "IsBehindCamera",
+                    "False",
+                    ""
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetBooleanVariable"
+                  },
+                  "parameters": [
+                    "IsVisible",
+                    "True",
+                    ""
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "Show"
+                  },
+                  "parameters": [
+                    "Object"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "InteractPrompt::InteractPrompt::SyncVisuals"
+                  },
+                  "parameters": [
+                    "Object",
+                    ""
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "InteractPrompt::InteractPrompt",
+              "type": "object"
+            },
+            {
+              "description": "Action label (e.g. \"Open Door\")",
+              "name": "Label",
+              "type": "string"
+            }
+          ],
+          "objectGroups": [],
+          "description": "Show the interaction prompt at its HUD position (great for 3D FPS / GTA / horror).",
+          "group": "Prompt"
+        },
+        {
+          "fullName": "Hide prompt",
+          "functionType": "Action",
+          "name": "HidePrompt",
+          "sentence": "Hide _PARAM0_",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetBooleanVariable"
+                  },
+                  "parameters": [
+                    "IsVisible",
+                    "False",
+                    ""
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetBooleanVariable"
+                  },
+                  "parameters": [
+                    "IsWorldAnchored",
+                    "False",
+                    ""
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetBooleanVariable"
+                  },
+                  "parameters": [
+                    "IsHolding",
+                    "False",
+                    ""
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetBooleanVariable"
+                  },
+                  "parameters": [
+                    "HoldLatched",
+                    "False",
+                    ""
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "HoldTimer",
+                    "=",
+                    "0"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "HoldProg",
+                    "=",
+                    "0"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "Hide"
+                  },
+                  "parameters": [
+                    "Object"
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "InteractPrompt::InteractPrompt",
+              "type": "object"
+            }
+          ],
+          "objectGroups": [],
+          "description": "Hide the interaction prompt and reset hold progress.",
+          "group": "Prompt"
+        },
+        {
+          "fullName": "Set key binding",
+          "functionType": "Action",
+          "name": "SetKey",
+          "sentence": "Set key of _PARAM0_ to _PARAM1_ (label: _PARAM2_)",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetStringVariable"
+                  },
+                  "parameters": [
+                    "KeyName",
+                    "=",
+                    "Key"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetStringVariable"
+                  },
+                  "parameters": [
+                    "KeyLabel",
+                    "=",
+                    "Display"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "InteractPrompt::InteractPrompt::SyncVisuals"
+                  },
+                  "parameters": [
+                    "Object",
+                    ""
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "InteractPrompt::InteractPrompt",
+              "type": "object"
+            },
+            {
+              "description": "Key name (e.g. \"e\", \"f\", \"Space\")",
+              "name": "Key",
+              "type": "string"
+            },
+            {
+              "description": "Badge label (e.g. \"E\")",
+              "name": "Display",
+              "type": "string"
+            }
+          ],
+          "objectGroups": [],
+          "description": "Change the keyboard key name (e.g. \"f\") and badge label (e.g. \"F\").",
+          "group": "Input"
+        },
+        {
+          "fullName": "Set hold duration",
+          "functionType": "Action",
+          "name": "SetHoldDuration",
+          "sentence": "Set hold duration of _PARAM0_ to _PARAM1_ s",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "HoldDuration",
+                    "=",
+                    "max(0, Duration)"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "InteractPrompt::InteractPrompt::SyncVisuals"
+                  },
+                  "parameters": [
+                    "Object",
+                    ""
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "InteractPrompt::InteractPrompt",
+              "type": "object"
+            },
+            {
+              "description": "Seconds (0 for instant)",
+              "name": "Duration",
+              "type": "expression"
+            }
+          ],
+          "objectGroups": [],
+          "description": "Set hold duration in seconds (0 = instant press; > 0 = hold-to-interact progress bar).",
+          "group": "Input"
+        },
+        {
+          "fullName": "Set disabled / locked state",
+          "functionType": "Action",
+          "name": "SetDisabled",
+          "sentence": "Set _PARAM0_ disabled to _PARAM1_ (reason: _PARAM2_)",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "GetArgumentAsBoolean"
+                  },
+                  "parameters": [
+                    "\"Disabled\""
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetBooleanVariable"
+                  },
+                  "parameters": [
+                    "IsDisabled",
+                    "True",
+                    ""
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetStringVariable"
+                  },
+                  "parameters": [
+                    "DisabledReason",
+                    "=",
+                    "Reason"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "inverted": true,
+                    "value": "GetArgumentAsBoolean"
+                  },
+                  "parameters": [
+                    "\"Disabled\""
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetBooleanVariable"
+                  },
+                  "parameters": [
+                    "IsDisabled",
+                    "False",
+                    ""
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetStringVariable"
+                  },
+                  "parameters": [
+                    "DisabledReason",
+                    "=",
+                    "\"\""
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "InteractPrompt::InteractPrompt::SyncVisuals"
+                  },
+                  "parameters": [
+                    "Object",
+                    ""
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "InteractPrompt::InteractPrompt",
+              "type": "object"
+            },
+            {
+              "description": "Disabled / locked",
+              "name": "Disabled",
+              "type": "yesorno"
+            },
+            {
+              "description": "Optional locked message",
+              "name": "Reason",
+              "type": "string"
+            }
+          ],
+          "objectGroups": [],
+          "description": "Disable the prompt with an optional locked message (e.g. \"Locked — Needs Red Key\").",
+          "group": "Prompt"
+        },
+        {
+          "fullName": "",
+          "functionType": "Action",
+          "name": "SetAnchoredLabel",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetStringVariable"
+                  },
+                  "parameters": [
+                    "PromptText",
+                    "=",
+                    "Label"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetBooleanVariable"
+                  },
+                  "parameters": [
+                    "IsWorldAnchored",
+                    "True",
+                    ""
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetBooleanVariable"
+                  },
+                  "parameters": [
+                    "IsVisible",
+                    "True",
+                    ""
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "InteractPrompt::InteractPrompt::SyncVisuals"
+                  },
+                  "parameters": [
+                    "Object",
+                    ""
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "InteractPrompt::InteractPrompt",
+              "type": "object"
+            },
+            {
+              "description": "Label",
+              "name": "Label",
+              "type": "string"
+            }
+          ],
+          "objectGroups": [],
+          "private": true
+        },
+        {
+          "fullName": "",
+          "functionType": "Action",
+          "name": "SetBehindCamera",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "GetArgumentAsBoolean"
+                  },
+                  "parameters": [
+                    "\"Behind\""
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetBooleanVariable"
+                  },
+                  "parameters": [
+                    "IsBehindCamera",
+                    "True",
+                    ""
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "Hide"
+                  },
+                  "parameters": [
+                    "Object"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "inverted": true,
+                    "value": "GetArgumentAsBoolean"
+                  },
+                  "parameters": [
+                    "\"Behind\""
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetBooleanVariable"
+                  },
+                  "parameters": [
+                    "IsBehindCamera",
+                    "False",
+                    ""
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "Show"
+                  },
+                  "parameters": [
+                    "Object"
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "InteractPrompt::InteractPrompt",
+              "type": "object"
+            },
+            {
+              "description": "Behind",
+              "name": "Behind",
+              "type": "yesorno"
+            }
+          ],
+          "objectGroups": [],
+          "private": true
+        },
+        {
+          "fullName": "",
+          "functionType": "Expression",
+          "name": "MinPromptWidth",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetReturnNumber"
+                  },
+                  "parameters": [
+                    "MinW"
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "InteractPrompt::InteractPrompt",
+              "type": "object"
+            }
+          ],
+          "objectGroups": [],
+          "private": true,
+          "expressionType": {
+            "type": "number"
+          }
+        },
+        {
+          "fullName": "",
+          "functionType": "Expression",
+          "name": "CurrentPromptWidth",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetReturnNumber"
+                  },
+                  "parameters": [
+                    "CurW"
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "InteractPrompt::InteractPrompt",
+              "type": "object"
+            }
+          ],
+          "objectGroups": [],
+          "private": true,
+          "expressionType": {
+            "type": "number"
+          }
+        },
+        {
+          "fullName": "",
+          "functionType": "Expression",
+          "name": "BasePromptHeight",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetReturnNumber"
+                  },
+                  "parameters": [
+                    "BaseH"
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "InteractPrompt::InteractPrompt",
+              "type": "object"
+            }
+          ],
+          "objectGroups": [],
+          "private": true,
+          "expressionType": {
+            "type": "number"
+          }
+        },
+        {
+          "fullName": "Interaction was triggered",
+          "functionType": "Condition",
+          "name": "WasTriggered",
+          "sentence": "_PARAM0_ was triggered",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "BooleanVariable"
+                  },
+                  "parameters": [
+                    "WasTriggered",
+                    "True",
+                    ""
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetReturnBoolean"
+                  },
+                  "parameters": [
+                    "True"
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "InteractPrompt::InteractPrompt",
+              "type": "object"
+            }
+          ],
+          "objectGroups": [],
+          "description": "True on the frame the player pressed (or finished holding) the prompt via keyboard, gamepad, or touch.",
+          "group": "Input"
+        },
+        {
+          "fullName": "Prompt is visible",
+          "functionType": "Condition",
+          "name": "IsVisible",
+          "sentence": "_PARAM0_ is visible",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "BooleanVariable"
+                  },
+                  "parameters": [
+                    "IsVisible",
+                    "True",
+                    ""
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetReturnBoolean"
+                  },
+                  "parameters": [
+                    "True"
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "InteractPrompt::InteractPrompt",
+              "type": "object"
+            }
+          ],
+          "objectGroups": [],
+          "description": "True while the interaction prompt is visible.",
+          "group": "Prompt"
+        },
+        {
+          "fullName": "Player is holding prompt",
+          "functionType": "Condition",
+          "name": "IsHolding",
+          "sentence": "Player is holding _PARAM0_",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "BooleanVariable"
+                  },
+                  "parameters": [
+                    "IsHolding",
+                    "True",
+                    ""
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetReturnBoolean"
+                  },
+                  "parameters": [
+                    "True"
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "InteractPrompt::InteractPrompt",
+              "type": "object"
+            }
+          ],
+          "objectGroups": [],
+          "description": "True while the player is holding the key, gamepad button, or touch during a hold-to-interact.",
+          "group": "Input"
+        },
+        {
+          "fullName": "Prompt is disabled / locked",
+          "functionType": "Condition",
+          "name": "IsDisabled",
+          "sentence": "_PARAM0_ is disabled",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "BooleanVariable"
+                  },
+                  "parameters": [
+                    "IsDisabled",
+                    "True",
+                    ""
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetReturnBoolean"
+                  },
+                  "parameters": [
+                    "True"
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "InteractPrompt::InteractPrompt",
+              "type": "object"
+            }
+          ],
+          "objectGroups": [],
+          "description": "True when the prompt is in disabled/locked state.",
+          "group": "Prompt"
+        },
+        {
+          "fullName": "Hold progress (0-1)",
+          "functionType": "Expression",
+          "name": "HoldProgress",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetReturnNumber"
+                  },
+                  "parameters": [
+                    "HoldProg"
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "InteractPrompt::InteractPrompt",
+              "type": "object"
+            }
+          ],
+          "objectGroups": [],
+          "description": "Current hold-to-interact progress from 0 to 1.",
+          "group": "Input",
+          "expressionType": {
+            "type": "number"
+          }
+        },
+        {
+          "fullName": "Prompt label",
+          "functionType": "StringExpression",
+          "name": "PromptText",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetReturnString"
+                  },
+                  "parameters": [
+                    "PromptText"
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "InteractPrompt::InteractPrompt",
+              "type": "object"
+            }
+          ],
+          "objectGroups": [],
+          "description": "The current action label.",
+          "group": "Prompt",
+          "expressionType": {
+            "type": "string"
+          }
+        }
+      ],
+      "searchPhrases": [
+        "interact prompt press E to open door or pick up",
+        "floating interaction button above an object in 2D or 3D",
+        "hold to interact progress prompt for keyboard gamepad and touch"
+      ]
+    }
+  ]
+}
