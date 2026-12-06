@@ -1,0 +1,4610 @@
+{
+  "author": "",
+  "category": "Visual effect",
+  "extensionNamespace": "",
+  "fullName": "Hit feedback",
+  "gdevelopVersion": ">=5.6.287",
+  "helpPath": "",
+  "iconUrl": "https://asset-resources.gdevelop.io/public-resources/Icons/Line Hero Pack/Master/SVG/Weather/560cadc8989bf52397d2308845d0b9b1f637ae6c77c6b14c40fd73932115af8a_Weather_lightning_bolt_weather_storm_energy_electricity.svg",
+  "previewIconUrl": "https://asset-resources.gdevelop.io/public-resources/Icons/Line Hero Pack/Master/SVG/Weather/560cadc8989bf52397d2308845d0b9b1f637ae6c77c6b14c40fd73932115af8a_Weather_lightning_bolt_weather_storm_energy_electricity.svg",
+  "name": "HitFeedback",
+  "version": "1.0.0",
+  "shortDescription": "Make characters and enemies react to hits with one action: a quick flash, a squash and stretch, a knockback, a hit-stop and a camera shake.",
+  "description": [
+    "Make a hit feel strong, like in action games, with one action. Add the **\"Hit feedback\"** behavior to a sprite (or the **\"Hit feedback 3D\"** behavior to a 3D model or a 3D box), then use the action **\"React to a hit\"** once when the object is hit, with the position the hit comes from (the bullet, the attacker, the explosion). The object:",
+    "- flashes twice in 0.15 second (a color tint for sprites; 3D models blink),",
+    "- is squashed along the hit and springs back to its scale,",
+    "- is pushed away from the hit by a few pixels (it is moved directly, so its movement behavior keeps working),",
+    "- holds the impact pose for 0.05 second (a hit-stop; the animation of a sprite pauses),",
+    "- and the camera of its layer shakes for 0.2 second, then comes back exactly where it was.",
+    "",
+    "Each part can be tuned or turned off (0) in the properties of the behavior. The strength of the action (from 0 to 1) makes a hit lighter. A hit during a reaction starts it again: the scale never drifts.",
+    "",
+    "Use the condition **\"Is reacting\"** to make the object invulnerable during the reaction (about 0.35 second), or to play a \"hurt\" animation. To push the object with its own movement instead (a platformer character jumping back, a physics impulse), set the knockback distance to 0 and use the expressions **\"Knockback direction on X/Y\"** (from -1 to 1) multiplied by a speed.",
+    "",
+    "The camera shake moves the camera of the layer of the object only: the interface on another layer stays still. A camera following a character in the events keeps working: the shake is removed before the events and added after them."
+  ],
+  "origin": {
+    "identifier": "HitFeedback",
+    "name": "gdevelop-extension-store"
+  },
+  "tags": [
+    "hit",
+    "damage",
+    "flash",
+    "knockback",
+    "squash",
+    "stretch",
+    "hit-stop",
+    "camera shake",
+    "juice",
+    "feedback",
+    "3d"
+  ],
+  "authorIds": [
+    "R0F5QGNCzgOY5w2cxGeKJOq2UaD2"
+  ],
+  "dependencies": [],
+  "globalVariables": [],
+  "sceneVariables": [],
+  "eventsFunctions": [
+    {
+      "fullName": "Punch curve",
+      "functionType": "Expression",
+      "name": "PunchCurve",
+      "sentence": "",
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::Standard",
+          "conditions": [],
+          "actions": [
+            {
+              "type": {
+                "value": "SetReturnNumber"
+              },
+              "parameters": [
+                "pow(1 - clamp(Progress, 0, 1), 2) * cos(2.5 * 3.14159265358979 * clamp(Progress, 0, 1))"
+              ]
+            }
+          ]
+        }
+      ],
+      "parameters": [
+        {
+          "description": "Progress (from 0 to 1)",
+          "name": "Progress",
+          "type": "expression"
+        }
+      ],
+      "objectGroups": [],
+      "description": "A spring: 1 at the impact, -0.36 (the overshoot) at 40% of the progress, exactly 0 at the end.",
+      "private": true,
+      "expressionType": {
+        "type": "expression"
+      }
+    },
+    {
+      "fullName": "Ease-out curve",
+      "functionType": "Expression",
+      "name": "EaseOutCurve",
+      "sentence": "",
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::Standard",
+          "conditions": [],
+          "actions": [
+            {
+              "type": {
+                "value": "SetReturnNumber"
+              },
+              "parameters": [
+                "1 - pow(1 - clamp(Progress, 0, 1), 3)"
+              ]
+            }
+          ]
+        }
+      ],
+      "parameters": [
+        {
+          "description": "Progress (from 0 to 1)",
+          "name": "Progress",
+          "type": "expression"
+        }
+      ],
+      "objectGroups": [],
+      "description": "Fast at the start, slow at the end: exactly 1 at the end.",
+      "private": true,
+      "expressionType": {
+        "type": "expression"
+      }
+    }
+  ],
+  "eventsBasedBehaviors": [
+    {
+      "description": "Make a sprite react to hits with one action, \"React to a hit\": it flashes, is squashed and springs back, is pushed away, holds the impact for a moment and the camera of its layer shakes.",
+      "fullName": "Hit feedback",
+      "name": "HitFeedback",
+      "objectType": "Sprite",
+      "helpPath": "",
+      "eventsFunctions": [
+        {
+          "fullName": "",
+          "functionType": "Action",
+          "name": "doStepPreEvents",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "BooleanVariable"
+                  },
+                  "parameters": [
+                    "IsShakeApplied",
+                    "True",
+                    ""
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetCameraX"
+                  },
+                  "parameters": [
+                    "",
+                    "-",
+                    "ShakeOffsetX",
+                    "Object.Layer()",
+                    "0"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetCameraY"
+                  },
+                  "parameters": [
+                    "",
+                    "-",
+                    "ShakeOffsetY",
+                    "Object.Layer()",
+                    "0"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetBooleanVariable"
+                  },
+                  "parameters": [
+                    "IsShakeApplied",
+                    "False",
+                    ""
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Comment",
+              "color": {
+                "b": 109,
+                "g": 230,
+                "r": 255,
+                "textB": 0,
+                "textG": 0,
+                "textR": 0
+              },
+              "comment": "The knockback: the object is moved by the change of its offset, so that it is still moved by its movement behavior."
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "BooleanVariable"
+                  },
+                  "parameters": [
+                    "IsActive",
+                    "True",
+                    ""
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "NumberVariable"
+                  },
+                  "parameters": [
+                    "KnockbackTotal",
+                    ">",
+                    "0"
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "KnockbackTarget",
+                    "=",
+                    "KnockbackTotal * HitFeedback::EaseOutCurve(max(0, Elapsed - HitStopTime) / max(0.001, KnockbackDuration))"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "MettreX"
+                  },
+                  "parameters": [
+                    "Object",
+                    "+",
+                    "(KnockbackTarget - KnockbackDone) * DirectionX"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "MettreY"
+                  },
+                  "parameters": [
+                    "Object",
+                    "+",
+                    "(KnockbackTarget - KnockbackDone) * DirectionY"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "KnockbackDone",
+                    "=",
+                    "KnockbackTarget"
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "Sprite",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "supplementaryInformation": "HitFeedback::HitFeedback",
+              "type": "behavior"
+            }
+          ],
+          "objectGroups": []
+        },
+        {
+          "fullName": "",
+          "functionType": "Action",
+          "name": "doStepPostEvents",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "BooleanVariable"
+                  },
+                  "parameters": [
+                    "IsActive",
+                    "True",
+                    ""
+                  ]
+                }
+              ],
+              "actions": [],
+              "events": [
+                {
+                  "type": "BuiltinCommonInstructions::Comment",
+                  "color": {
+                    "b": 109,
+                    "g": 230,
+                    "r": 255,
+                    "textB": 0,
+                    "textG": 0,
+                    "textR": 0
+                  },
+                  "comment": "The hit-stop: the impact pose holds for a moment (the animation of a sprite pauses, the layer can freeze)."
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "NumberVariable"
+                      },
+                      "parameters": [
+                        "Elapsed",
+                        ">=",
+                        "HitStopTime"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "BooleanVariable"
+                      },
+                      "parameters": [
+                        "IsLayerFrozen",
+                        "True",
+                        ""
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "ChangeLayerTimeScale"
+                      },
+                      "parameters": [
+                        "",
+                        "Object.Layer()",
+                        "SavedLayerTimeScale"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "SetBooleanVariable"
+                      },
+                      "parameters": [
+                        "IsLayerFrozen",
+                        "False",
+                        ""
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "NumberVariable"
+                      },
+                      "parameters": [
+                        "Elapsed",
+                        ">=",
+                        "HitStopTime"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "BooleanVariable"
+                      },
+                      "parameters": [
+                        "IsAnimationFrozen",
+                        "True",
+                        ""
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "AnimatableCapability::AnimatableBehavior::SetSpeedScale"
+                      },
+                      "parameters": [
+                        "Object",
+                        "Animation",
+                        "=",
+                        "SavedAnimationSpeed"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "SetBooleanVariable"
+                      },
+                      "parameters": [
+                        "IsAnimationFrozen",
+                        "False",
+                        ""
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "PunchTime",
+                        "=",
+                        "max(0, Elapsed - HitStopTime)"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "SetBooleanVariable"
+                      },
+                      "parameters": [
+                        "ShouldFlash",
+                        "False",
+                        ""
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Comment",
+                  "color": {
+                    "b": 109,
+                    "g": 230,
+                    "r": 255,
+                    "textB": 0,
+                    "textG": 0,
+                    "textR": 0
+                  },
+                  "comment": "The flash: it blinks quickly at the impact."
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "NumberVariable"
+                      },
+                      "parameters": [
+                        "Elapsed",
+                        "<",
+                        "FlashDuration"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "BuiltinCommonInstructions::CompareNumbers"
+                      },
+                      "parameters": [
+                        "mod(Elapsed, FlashDuration / max(1, FlashBlinks))",
+                        "<",
+                        "FlashDuration / max(1, FlashBlinks) / 2"
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetBooleanVariable"
+                      },
+                      "parameters": [
+                        "ShouldFlash",
+                        "True",
+                        ""
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "BooleanVariable"
+                      },
+                      "parameters": [
+                        "ShouldFlash",
+                        "True",
+                        ""
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "BooleanVariable"
+                      },
+                      "parameters": [
+                        "IsFlashOn",
+                        "False",
+                        ""
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "ChangeColor"
+                      },
+                      "parameters": [
+                        "Object",
+                        "FlashColor"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "SetBooleanVariable"
+                      },
+                      "parameters": [
+                        "IsFlashOn",
+                        "True",
+                        ""
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "BooleanVariable"
+                      },
+                      "parameters": [
+                        "ShouldFlash",
+                        "False",
+                        ""
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "BooleanVariable"
+                      },
+                      "parameters": [
+                        "IsFlashOn",
+                        "True",
+                        ""
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "ChangeColor"
+                      },
+                      "parameters": [
+                        "Object",
+                        "\"255;255;255\""
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "SetBooleanVariable"
+                      },
+                      "parameters": [
+                        "IsFlashOn",
+                        "False",
+                        ""
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Comment",
+                  "color": {
+                    "b": 109,
+                    "g": 230,
+                    "r": 255,
+                    "textB": 0,
+                    "textG": 0,
+                    "textR": 0
+                  },
+                  "comment": "The squash and stretch: squashed along the hit at the impact, stretched back, then exactly the original scale."
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "NumberVariable"
+                      },
+                      "parameters": [
+                        "SquashStrength",
+                        ">",
+                        "0"
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "Punch",
+                        "=",
+                        "HitFeedback::PunchCurve(PunchTime / max(0.001, SquashDuration))"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "ScalableCapability::ScalableBehavior::SetX"
+                      },
+                      "parameters": [
+                        "Object",
+                        "Scale",
+                        "=",
+                        "BaseScaleX * (1 + SquashStrength * Punch * (0.6 - 1.6 * WeightX))"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "ScalableCapability::ScalableBehavior::SetY"
+                      },
+                      "parameters": [
+                        "Object",
+                        "Scale",
+                        "=",
+                        "BaseScaleY * (1 + SquashStrength * Punch * (0.6 - 1.6 * WeightY))"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Comment",
+                  "color": {
+                    "b": 109,
+                    "g": 230,
+                    "r": 255,
+                    "textB": 0,
+                    "textG": 0,
+                    "textR": 0
+                  },
+                  "comment": "The camera shake: kicked at the impact, then it decays (it is removed before the next events)."
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "NumberVariable"
+                      },
+                      "parameters": [
+                        "ShakeStrength",
+                        ">",
+                        "0"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "NumberVariable"
+                      },
+                      "parameters": [
+                        "Elapsed",
+                        "<",
+                        "ShakeDuration"
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "ShakeDecay",
+                        "=",
+                        "ShakeStrength * pow(1 - Elapsed / ShakeDuration, 2)"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "ShakeOffsetX",
+                        "=",
+                        "ShakeDecay * (cos(ToRad(ShakeAngle)) * cos(Elapsed * 94.25) - sin(ToRad(ShakeAngle)) * 0.5 * sin(Elapsed * 144.51))"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "ShakeOffsetY",
+                        "=",
+                        "ShakeDecay * (sin(ToRad(ShakeAngle)) * cos(Elapsed * 94.25) + cos(ToRad(ShakeAngle)) * 0.5 * sin(Elapsed * 144.51))"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "SetCameraX"
+                      },
+                      "parameters": [
+                        "",
+                        "+",
+                        "ShakeOffsetX",
+                        "Object.Layer()",
+                        "0"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "SetCameraY"
+                      },
+                      "parameters": [
+                        "",
+                        "+",
+                        "ShakeOffsetY",
+                        "Object.Layer()",
+                        "0"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "SetBooleanVariable"
+                      },
+                      "parameters": [
+                        "IsShakeApplied",
+                        "True",
+                        ""
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "NumberVariable"
+                      },
+                      "parameters": [
+                        "Elapsed",
+                        ">=",
+                        "ReactionDuration"
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "HitFeedback::HitFeedback::Finish"
+                      },
+                      "parameters": [
+                        "Object",
+                        "Behavior",
+                        ""
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "BooleanVariable"
+                      },
+                      "parameters": [
+                        "IsActive",
+                        "True",
+                        ""
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "Elapsed",
+                        "+",
+                        "TimeDelta()"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "Sprite",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "supplementaryInformation": "HitFeedback::HitFeedback",
+              "type": "behavior"
+            }
+          ],
+          "objectGroups": []
+        },
+        {
+          "fullName": "",
+          "functionType": "Action",
+          "name": "onDeActivate",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "HitFeedback::HitFeedback::Finish"
+                  },
+                  "parameters": [
+                    "Object",
+                    "Behavior",
+                    ""
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "Sprite",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "supplementaryInformation": "HitFeedback::HitFeedback",
+              "type": "behavior"
+            }
+          ],
+          "objectGroups": []
+        },
+        {
+          "fullName": "",
+          "functionType": "Action",
+          "name": "onDestroy",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "HitFeedback::HitFeedback::Finish"
+                  },
+                  "parameters": [
+                    "Object",
+                    "Behavior",
+                    ""
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "Sprite",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "supplementaryInformation": "HitFeedback::HitFeedback",
+              "type": "behavior"
+            }
+          ],
+          "objectGroups": []
+        },
+        {
+          "fullName": "Stop the reaction",
+          "functionType": "Action",
+          "name": "Finish",
+          "sentence": "Stop the reaction of _PARAM0_",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "BooleanVariable"
+                  },
+                  "parameters": [
+                    "IsShakeApplied",
+                    "True",
+                    ""
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetCameraX"
+                  },
+                  "parameters": [
+                    "",
+                    "-",
+                    "ShakeOffsetX",
+                    "Object.Layer()",
+                    "0"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetCameraY"
+                  },
+                  "parameters": [
+                    "",
+                    "-",
+                    "ShakeOffsetY",
+                    "Object.Layer()",
+                    "0"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetBooleanVariable"
+                  },
+                  "parameters": [
+                    "IsShakeApplied",
+                    "False",
+                    ""
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "BooleanVariable"
+                  },
+                  "parameters": [
+                    "IsLayerFrozen",
+                    "True",
+                    ""
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "ChangeLayerTimeScale"
+                  },
+                  "parameters": [
+                    "",
+                    "Object.Layer()",
+                    "SavedLayerTimeScale"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetBooleanVariable"
+                  },
+                  "parameters": [
+                    "IsLayerFrozen",
+                    "False",
+                    ""
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "BooleanVariable"
+                  },
+                  "parameters": [
+                    "IsAnimationFrozen",
+                    "True",
+                    ""
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "AnimatableCapability::AnimatableBehavior::SetSpeedScale"
+                  },
+                  "parameters": [
+                    "Object",
+                    "Animation",
+                    "=",
+                    "SavedAnimationSpeed"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetBooleanVariable"
+                  },
+                  "parameters": [
+                    "IsAnimationFrozen",
+                    "False",
+                    ""
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "BooleanVariable"
+                  },
+                  "parameters": [
+                    "IsFlashOn",
+                    "True",
+                    ""
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "ChangeColor"
+                  },
+                  "parameters": [
+                    "Object",
+                    "\"255;255;255\""
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetBooleanVariable"
+                  },
+                  "parameters": [
+                    "IsFlashOn",
+                    "False",
+                    ""
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "BooleanVariable"
+                  },
+                  "parameters": [
+                    "IsActive",
+                    "True",
+                    ""
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "ScalableCapability::ScalableBehavior::SetX"
+                  },
+                  "parameters": [
+                    "Object",
+                    "Scale",
+                    "=",
+                    "BaseScaleX"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "ScalableCapability::ScalableBehavior::SetY"
+                  },
+                  "parameters": [
+                    "Object",
+                    "Scale",
+                    "=",
+                    "BaseScaleY"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetBooleanVariable"
+                  },
+                  "parameters": [
+                    "IsActive",
+                    "False",
+                    ""
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "Sprite",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "supplementaryInformation": "HitFeedback::HitFeedback",
+              "type": "behavior"
+            }
+          ],
+          "objectGroups": [],
+          "description": "Stop the reaction at once.",
+          "private": true
+        },
+        {
+          "fullName": "React to a hit",
+          "functionType": "Action",
+          "name": "ReactToHit",
+          "sentence": "_PARAM0_ reacts to a hit from _PARAM2_; _PARAM3_ (strength _PARAM4_)",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "HitStrength",
+                    "=",
+                    "clamp(Strength, 0, 1)"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "DirectionX",
+                    "=",
+                    "Object.CenterX() - HitX"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "DirectionY",
+                    "=",
+                    "Object.CenterY() - HitY"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "DirectionLength",
+                    "=",
+                    "sqrt(DirectionX * DirectionX + DirectionY * DirectionY)"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Comment",
+              "color": {
+                "b": 109,
+                "g": 230,
+                "r": 255,
+                "textB": 0,
+                "textG": 0,
+                "textR": 0
+              },
+              "comment": "The direction away from the hit (none when the hit is at the center of the object). The squash is along it: in the axes of the object, the weight of each axis is how much the hit is along it."
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "NumberVariable"
+                  },
+                  "parameters": [
+                    "DirectionLength",
+                    ">",
+                    "0"
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "DirectionX",
+                    "/",
+                    "DirectionLength"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "DirectionY",
+                    "/",
+                    "DirectionLength"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "WeightX",
+                    "=",
+                    "pow(cos(ToRad(ToDeg(atan2(DirectionY, DirectionX)) - Object.Angle())), 2)"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "WeightY",
+                    "=",
+                    "1 - WeightX"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "NumberVariable"
+                  },
+                  "parameters": [
+                    "DirectionLength",
+                    "<=",
+                    "0"
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "DirectionX",
+                    "=",
+                    "0"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "DirectionY",
+                    "=",
+                    "0"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "WeightX",
+                    "=",
+                    "0"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "WeightY",
+                    "=",
+                    "1"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Comment",
+              "color": {
+                "b": 109,
+                "g": 230,
+                "r": 255,
+                "textB": 0,
+                "textG": 0,
+                "textR": 0
+              },
+              "comment": "The original scale is kept while the object reacts: a hit during a reaction starts again from it, nothing accumulates."
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "BooleanVariable"
+                  },
+                  "parameters": [
+                    "IsActive",
+                    "False",
+                    ""
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "BaseScaleX",
+                    "=",
+                    "Object.Scale::X()"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "BaseScaleY",
+                    "=",
+                    "Object.Scale::Y()"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "Elapsed",
+                    "=",
+                    "0"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "KnockbackDone",
+                    "=",
+                    "0"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "KnockbackTotal",
+                    "=",
+                    "KnockbackDistance * HitStrength"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "SquashStrength",
+                    "=",
+                    "SquashAmount * HitStrength"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "ShakeStrength",
+                    "=",
+                    "ShakeAmplitude * HitStrength"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "HitStopTime",
+                    "=",
+                    "HitStopDuration * HitStrength"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "ShakeAngle",
+                    "=",
+                    "RandomFloatInRange(0, 360)"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetBooleanVariable"
+                  },
+                  "parameters": [
+                    "IsActive",
+                    "True",
+                    ""
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "NumberVariable"
+                  },
+                  "parameters": [
+                    "DirectionLength",
+                    "<=",
+                    "0"
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "KnockbackTotal",
+                    "=",
+                    "0"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Comment",
+              "color": {
+                "b": 109,
+                "g": 230,
+                "r": 255,
+                "textB": 0,
+                "textG": 0,
+                "textR": 0
+              },
+              "comment": "The camera is kicked away from the knockback, so that the object looks pushed harder."
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "NumberVariable"
+                  },
+                  "parameters": [
+                    "DirectionLength",
+                    ">",
+                    "0"
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "ShakeAngle",
+                    "=",
+                    "ToDeg(atan2(DirectionY, DirectionX)) + 180"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Comment",
+              "color": {
+                "b": 109,
+                "g": 230,
+                "r": 255,
+                "textB": 0,
+                "textG": 0,
+                "textR": 0
+              },
+              "comment": "The reaction lasts until its longest part ends (the squash and the knockback start after the hit-stop)."
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "ReactionDuration",
+                    "=",
+                    "HitStopTime"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "NumberVariable"
+                  },
+                  "parameters": [
+                    "SquashStrength",
+                    ">",
+                    "0"
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "ReactionDuration",
+                    "=",
+                    "max(ReactionDuration, HitStopTime + SquashDuration)"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "NumberVariable"
+                  },
+                  "parameters": [
+                    "KnockbackTotal",
+                    ">",
+                    "0"
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "ReactionDuration",
+                    "=",
+                    "max(ReactionDuration, HitStopTime + KnockbackDuration)"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "NumberVariable"
+                  },
+                  "parameters": [
+                    "ShakeStrength",
+                    ">",
+                    "0"
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "ReactionDuration",
+                    "=",
+                    "max(ReactionDuration, ShakeDuration)"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "NumberVariable"
+                  },
+                  "parameters": [
+                    "FlashDuration",
+                    ">",
+                    "0"
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "ReactionDuration",
+                    "=",
+                    "max(ReactionDuration, FlashDuration)"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "NumberVariable"
+                  },
+                  "parameters": [
+                    "HitStopTime",
+                    ">",
+                    "0"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "BooleanVariable"
+                  },
+                  "parameters": [
+                    "ShouldFreezeLayer",
+                    "True",
+                    ""
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "BooleanVariable"
+                  },
+                  "parameters": [
+                    "IsLayerFrozen",
+                    "False",
+                    ""
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "SavedLayerTimeScale",
+                    "=",
+                    "LayerTimeScale(Object.Layer())"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "ChangeLayerTimeScale"
+                  },
+                  "parameters": [
+                    "",
+                    "Object.Layer()",
+                    "0"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetBooleanVariable"
+                  },
+                  "parameters": [
+                    "IsLayerFrozen",
+                    "True",
+                    ""
+                  ]
+                }
+              ],
+              "events": [
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "NumberVariable"
+                      },
+                      "parameters": [
+                        "SavedLayerTimeScale",
+                        "<=",
+                        "0"
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "SavedLayerTimeScale",
+                        "=",
+                        "1"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "NumberVariable"
+                  },
+                  "parameters": [
+                    "HitStopTime",
+                    ">",
+                    "0"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "BooleanVariable"
+                  },
+                  "parameters": [
+                    "IsAnimationFrozen",
+                    "False",
+                    ""
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "SavedAnimationSpeed",
+                    "=",
+                    "Object.Animation::SpeedScale()"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "AnimatableCapability::AnimatableBehavior::SetSpeedScale"
+                  },
+                  "parameters": [
+                    "Object",
+                    "Animation",
+                    "=",
+                    "0"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetBooleanVariable"
+                  },
+                  "parameters": [
+                    "IsAnimationFrozen",
+                    "True",
+                    ""
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "Sprite",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "supplementaryInformation": "HitFeedback::HitFeedback",
+              "type": "behavior"
+            },
+            {
+              "description": "X position of the hit",
+              "name": "HitX",
+              "type": "expression"
+            },
+            {
+              "description": "Y position of the hit",
+              "name": "HitY",
+              "type": "expression"
+            },
+            {
+              "description": "Strength (from 0 to 1, 1 by default)",
+              "name": "Strength",
+              "type": "expression",
+              "optional": true,
+              "defaultValue": "1",
+              "longDescription": "Scales the squash, the knockback, the camera shake and the hit-stop: 0.5 for a light hit."
+            }
+          ],
+          "objectGroups": [],
+          "description": "Make the sprite react to a hit coming from a position (where the bullet, the attacker or the explosion is): it flashes, is squashed and springs back, is pushed away, holds the impact for a moment and the camera shakes. Use it once when the hit happens. The condition \"Is reacting\" can make the object invulnerable during the reaction.",
+          "group": "Hit feedback"
+        },
+        {
+          "fullName": "Is reacting",
+          "functionType": "Condition",
+          "name": "IsReacting",
+          "sentence": "_PARAM0_ is reacting to a hit",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "BooleanVariable"
+                  },
+                  "parameters": [
+                    "IsActive",
+                    "True",
+                    ""
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetReturnBoolean"
+                  },
+                  "parameters": [
+                    "True"
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "Sprite",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "supplementaryInformation": "HitFeedback::HitFeedback",
+              "type": "behavior"
+            }
+          ],
+          "objectGroups": [],
+          "description": "Check if the object is reacting to a hit (about 0.35 second with the default properties). Use it to make the object invulnerable for this time, or to play a \"hurt\" animation.",
+          "group": "Hit feedback"
+        },
+        {
+          "fullName": "Knockback direction on X",
+          "functionType": "Expression",
+          "name": "KnockbackX",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetReturnNumber"
+                  },
+                  "parameters": [
+                    "DirectionX"
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "Sprite",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "supplementaryInformation": "HitFeedback::HitFeedback",
+              "type": "behavior"
+            }
+          ],
+          "objectGroups": [],
+          "description": "The direction away from the last hit, on the X axis (from -1 to 1): multiply it by a speed to push the object with its own movement (0 when the hit was at its center).",
+          "group": "Hit feedback",
+          "expressionType": {
+            "type": "number"
+          }
+        },
+        {
+          "fullName": "Knockback direction on Y",
+          "functionType": "Expression",
+          "name": "KnockbackY",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetReturnNumber"
+                  },
+                  "parameters": [
+                    "DirectionY"
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "Sprite",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "supplementaryInformation": "HitFeedback::HitFeedback",
+              "type": "behavior"
+            }
+          ],
+          "objectGroups": [],
+          "description": "The direction away from the last hit, on the Y axis (from -1 to 1): multiply it by a speed to push the object with its own movement (0 when the hit was at its center).",
+          "group": "Hit feedback",
+          "expressionType": {
+            "type": "number"
+          }
+        }
+      ],
+      "propertyDescriptors": [
+        {
+          "value": "255;80;80",
+          "type": "Color",
+          "label": "Flash color",
+          "name": "FlashColor",
+          "description": "The tint of the sprite during the flash.",
+          "group": "Flash"
+        },
+        {
+          "value": "0.15",
+          "type": "Number",
+          "label": "Flash duration",
+          "name": "FlashDuration",
+          "description": "How long the sprite flashes at the impact. 0 to turn it off.",
+          "group": "Flash",
+          "unit": "Second"
+        },
+        {
+          "value": "2",
+          "type": "Number",
+          "label": "Blinks",
+          "name": "FlashBlinks",
+          "description": "How many times it flashes during this time.",
+          "group": "Flash",
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0.2",
+          "type": "Number",
+          "label": "Squash amount",
+          "name": "SquashAmount",
+          "description": "How much the object is squashed along the hit at the impact (0.2: 20% thinner along the hit, wider across it), before it springs back to its scale. 0 to turn it off.",
+          "group": "Squash and stretch",
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0.3",
+          "type": "Number",
+          "label": "Squash duration",
+          "name": "SquashDuration",
+          "description": "How long the object takes to spring back to its scale.",
+          "group": "Squash and stretch",
+          "unit": "Second"
+        },
+        {
+          "value": "16",
+          "type": "Number",
+          "label": "Knockback distance",
+          "name": "KnockbackDistance",
+          "description": "How far the object is pushed away from the hit. It is moved directly: its movement behavior keeps working (a platformer character is kept out of the platforms). 0 to turn it off, for example to push the object with its own movement (see the expressions \"Knockback direction\").",
+          "group": "Knockback",
+          "unit": "Pixel"
+        },
+        {
+          "value": "0.12",
+          "type": "Number",
+          "label": "Knockback duration",
+          "name": "KnockbackDuration",
+          "description": "How long the push lasts (fast at the start, slowing down).",
+          "group": "Knockback",
+          "unit": "Second"
+        },
+        {
+          "value": "0.05",
+          "type": "Number",
+          "label": "Hit-stop duration",
+          "name": "HitStopDuration",
+          "description": "At the impact, the reaction holds its pose for this time and the animation of the sprite pauses, which makes the hit feel heavy. 0 to turn it off.",
+          "group": "Hit-stop",
+          "unit": "Second"
+        },
+        {
+          "value": "",
+          "type": "Boolean",
+          "label": "Freeze the layer",
+          "name": "ShouldFreezeLayer",
+          "description": "During the hit-stop, also freeze everything on the layer of the object (its time scale is 0, then back to what it was). For the big hits: the whole action pauses for a moment.",
+          "group": "Hit-stop"
+        },
+        {
+          "value": "4",
+          "type": "Number",
+          "label": "Camera shake amplitude",
+          "name": "ShakeAmplitude",
+          "description": "How far the camera of the layer of the object moves at the impact. The shake decays and the camera comes back exactly where it was. 0 to turn it off.",
+          "group": "Camera shake",
+          "unit": "Pixel"
+        },
+        {
+          "value": "0.2",
+          "type": "Number",
+          "label": "Camera shake duration",
+          "name": "ShakeDuration",
+          "description": "How long the camera shakes.",
+          "group": "Camera shake",
+          "unit": "Second"
+        },
+        {
+          "value": "",
+          "type": "Behavior",
+          "label": "Scale capability",
+          "description": "",
+          "group": "",
+          "extraInformation": [
+            "ScalableCapability::ScalableBehavior"
+          ],
+          "name": "Scale"
+        },
+        {
+          "value": "",
+          "type": "Behavior",
+          "label": "Animation capability",
+          "description": "",
+          "group": "",
+          "extraInformation": [
+            "AnimatableCapability::AnimatableBehavior"
+          ],
+          "name": "Animation"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "HitStrength",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "DirectionLength",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "DirectionX",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "DirectionY",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "WeightX",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "WeightY",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "BaseScaleX",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "BaseScaleY",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "Elapsed",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "PunchTime",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "Punch",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "ReactionDuration",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "SquashStrength",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "KnockbackTotal",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "KnockbackDone",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "KnockbackTarget",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "HitStopTime",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "SavedLayerTimeScale",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "SavedAnimationSpeed",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "ShakeStrength",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "ShakeAngle",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "ShakeDecay",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "ShakeOffsetX",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "ShakeOffsetY",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "",
+          "type": "Boolean",
+          "label": "",
+          "name": "IsActive",
+          "hidden": true
+        },
+        {
+          "value": "",
+          "type": "Boolean",
+          "label": "",
+          "name": "IsFlashOn",
+          "hidden": true
+        },
+        {
+          "value": "",
+          "type": "Boolean",
+          "label": "",
+          "name": "ShouldFlash",
+          "hidden": true
+        },
+        {
+          "value": "",
+          "type": "Boolean",
+          "label": "",
+          "name": "IsShakeApplied",
+          "hidden": true
+        },
+        {
+          "value": "",
+          "type": "Boolean",
+          "label": "",
+          "name": "IsLayerFrozen",
+          "hidden": true
+        },
+        {
+          "value": "",
+          "type": "Boolean",
+          "label": "",
+          "name": "IsAnimationFrozen",
+          "hidden": true
+        }
+      ],
+      "sharedPropertyDescriptors": []
+    },
+    {
+      "description": "Make a 3D object (a 3D model, a 3D box) react to hits with one action, \"React to a hit\": it blinks, is squashed and springs back, is pushed away, holds the impact for a moment and the camera of its layer shakes.",
+      "fullName": "Hit feedback 3D",
+      "name": "HitFeedback3D",
+      "objectType": "",
+      "helpPath": "",
+      "eventsFunctions": [
+        {
+          "fullName": "",
+          "functionType": "Action",
+          "name": "doStepPreEvents",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "BooleanVariable"
+                  },
+                  "parameters": [
+                    "IsShakeApplied",
+                    "True",
+                    ""
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetCameraX"
+                  },
+                  "parameters": [
+                    "",
+                    "-",
+                    "ShakeOffsetX",
+                    "Object.Layer()",
+                    "0"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetCameraY"
+                  },
+                  "parameters": [
+                    "",
+                    "-",
+                    "ShakeOffsetY",
+                    "Object.Layer()",
+                    "0"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "Scene3D::SetCameraZ"
+                  },
+                  "parameters": [
+                    "",
+                    "-",
+                    "ShakeOffsetZ",
+                    "Object.Layer()",
+                    "0"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetBooleanVariable"
+                  },
+                  "parameters": [
+                    "IsShakeApplied",
+                    "False",
+                    ""
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Comment",
+              "color": {
+                "b": 109,
+                "g": 230,
+                "r": 255,
+                "textB": 0,
+                "textG": 0,
+                "textR": 0
+              },
+              "comment": "The knockback: the object is moved by the change of its offset, so that it is still moved by its movement behavior."
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "BooleanVariable"
+                  },
+                  "parameters": [
+                    "IsActive",
+                    "True",
+                    ""
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "NumberVariable"
+                  },
+                  "parameters": [
+                    "KnockbackTotal",
+                    ">",
+                    "0"
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "KnockbackTarget",
+                    "=",
+                    "KnockbackTotal * HitFeedback::EaseOutCurve(max(0, Elapsed - HitStopTime) / max(0.001, KnockbackDuration))"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "MettreX"
+                  },
+                  "parameters": [
+                    "Object",
+                    "+",
+                    "(KnockbackTarget - KnockbackDone) * DirectionX"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "MettreY"
+                  },
+                  "parameters": [
+                    "Object",
+                    "+",
+                    "(KnockbackTarget - KnockbackDone) * DirectionY"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "Scene3D::Base3DBehavior::SetZ"
+                  },
+                  "parameters": [
+                    "Object",
+                    "Object3D",
+                    "+",
+                    "(KnockbackTarget - KnockbackDone) * DirectionZ"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "KnockbackDone",
+                    "=",
+                    "KnockbackTarget"
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "supplementaryInformation": "HitFeedback::HitFeedback3D",
+              "type": "behavior"
+            }
+          ],
+          "objectGroups": []
+        },
+        {
+          "fullName": "",
+          "functionType": "Action",
+          "name": "doStepPostEvents",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "BooleanVariable"
+                  },
+                  "parameters": [
+                    "IsActive",
+                    "True",
+                    ""
+                  ]
+                }
+              ],
+              "actions": [],
+              "events": [
+                {
+                  "type": "BuiltinCommonInstructions::Comment",
+                  "color": {
+                    "b": 109,
+                    "g": 230,
+                    "r": 255,
+                    "textB": 0,
+                    "textG": 0,
+                    "textR": 0
+                  },
+                  "comment": "The hit-stop: the impact pose holds for a moment (the animation of a sprite pauses, the layer can freeze)."
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "NumberVariable"
+                      },
+                      "parameters": [
+                        "Elapsed",
+                        ">=",
+                        "HitStopTime"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "BooleanVariable"
+                      },
+                      "parameters": [
+                        "IsLayerFrozen",
+                        "True",
+                        ""
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "ChangeLayerTimeScale"
+                      },
+                      "parameters": [
+                        "",
+                        "Object.Layer()",
+                        "SavedLayerTimeScale"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "SetBooleanVariable"
+                      },
+                      "parameters": [
+                        "IsLayerFrozen",
+                        "False",
+                        ""
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "PunchTime",
+                        "=",
+                        "max(0, Elapsed - HitStopTime)"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "SetBooleanVariable"
+                      },
+                      "parameters": [
+                        "ShouldFlash",
+                        "False",
+                        ""
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Comment",
+                  "color": {
+                    "b": 109,
+                    "g": 230,
+                    "r": 255,
+                    "textB": 0,
+                    "textG": 0,
+                    "textR": 0
+                  },
+                  "comment": "The flash: it blinks quickly at the impact."
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "NumberVariable"
+                      },
+                      "parameters": [
+                        "Elapsed",
+                        "<",
+                        "FlashDuration"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "BuiltinCommonInstructions::CompareNumbers"
+                      },
+                      "parameters": [
+                        "mod(Elapsed, FlashDuration / max(1, FlashBlinks))",
+                        ">=",
+                        "FlashDuration / max(1, FlashBlinks) / 2"
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetBooleanVariable"
+                      },
+                      "parameters": [
+                        "ShouldFlash",
+                        "True",
+                        ""
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "BooleanVariable"
+                      },
+                      "parameters": [
+                        "ShouldFlash",
+                        "True",
+                        ""
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "BooleanVariable"
+                      },
+                      "parameters": [
+                        "IsFlashOn",
+                        "False",
+                        ""
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "Hide"
+                      },
+                      "parameters": [
+                        "Object"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "SetBooleanVariable"
+                      },
+                      "parameters": [
+                        "IsFlashOn",
+                        "True",
+                        ""
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "BooleanVariable"
+                      },
+                      "parameters": [
+                        "ShouldFlash",
+                        "False",
+                        ""
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "BooleanVariable"
+                      },
+                      "parameters": [
+                        "IsFlashOn",
+                        "True",
+                        ""
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "Show"
+                      },
+                      "parameters": [
+                        "Object"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "SetBooleanVariable"
+                      },
+                      "parameters": [
+                        "IsFlashOn",
+                        "False",
+                        ""
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Comment",
+                  "color": {
+                    "b": 109,
+                    "g": 230,
+                    "r": 255,
+                    "textB": 0,
+                    "textG": 0,
+                    "textR": 0
+                  },
+                  "comment": "The squash and stretch: squashed along the hit at the impact, stretched back, then exactly the original scale."
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "NumberVariable"
+                      },
+                      "parameters": [
+                        "SquashStrength",
+                        ">",
+                        "0"
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "Punch",
+                        "=",
+                        "HitFeedback::PunchCurve(PunchTime / max(0.001, SquashDuration))"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "ScalableCapability::ScalableBehavior::SetX"
+                      },
+                      "parameters": [
+                        "Object",
+                        "Scale",
+                        "=",
+                        "BaseScaleX * (1 + SquashStrength * Punch * (0.5 - 1.5 * WeightX))"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "ScalableCapability::ScalableBehavior::SetY"
+                      },
+                      "parameters": [
+                        "Object",
+                        "Scale",
+                        "=",
+                        "BaseScaleY * (1 + SquashStrength * Punch * (0.5 - 1.5 * WeightY))"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "Scene3D::Base3DBehavior::SetScaleZ"
+                      },
+                      "parameters": [
+                        "Object",
+                        "Object3D",
+                        "=",
+                        "BaseScaleZ * (1 + SquashStrength * Punch * (0.5 - 1.5 * WeightZ))"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Comment",
+                  "color": {
+                    "b": 109,
+                    "g": 230,
+                    "r": 255,
+                    "textB": 0,
+                    "textG": 0,
+                    "textR": 0
+                  },
+                  "comment": "The camera shake: kicked at the impact, then it decays (it is removed before the next events)."
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "NumberVariable"
+                      },
+                      "parameters": [
+                        "ShakeStrength",
+                        ">",
+                        "0"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "NumberVariable"
+                      },
+                      "parameters": [
+                        "Elapsed",
+                        "<",
+                        "ShakeDuration"
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "ShakeDecay",
+                        "=",
+                        "ShakeStrength * pow(1 - Elapsed / ShakeDuration, 2)"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "ShakeOffsetX",
+                        "=",
+                        "ShakeDecay * (cos(ToRad(ShakeAngle)) * cos(Elapsed * 94.25) - sin(ToRad(ShakeAngle)) * 0.5 * sin(Elapsed * 144.51))"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "ShakeOffsetY",
+                        "=",
+                        "ShakeDecay * (sin(ToRad(ShakeAngle)) * cos(Elapsed * 94.25) + cos(ToRad(ShakeAngle)) * 0.5 * sin(Elapsed * 144.51))"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "ShakeOffsetZ",
+                        "=",
+                        "ShakeDecay * (0.5 * sin(Elapsed * 115.61))"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "SetCameraX"
+                      },
+                      "parameters": [
+                        "",
+                        "+",
+                        "ShakeOffsetX",
+                        "Object.Layer()",
+                        "0"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "SetCameraY"
+                      },
+                      "parameters": [
+                        "",
+                        "+",
+                        "ShakeOffsetY",
+                        "Object.Layer()",
+                        "0"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "Scene3D::SetCameraZ"
+                      },
+                      "parameters": [
+                        "",
+                        "+",
+                        "ShakeOffsetZ",
+                        "Object.Layer()",
+                        "0"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "SetBooleanVariable"
+                      },
+                      "parameters": [
+                        "IsShakeApplied",
+                        "True",
+                        ""
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "NumberVariable"
+                      },
+                      "parameters": [
+                        "Elapsed",
+                        ">=",
+                        "ReactionDuration"
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "HitFeedback::HitFeedback3D::Finish"
+                      },
+                      "parameters": [
+                        "Object",
+                        "Behavior",
+                        ""
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "BooleanVariable"
+                      },
+                      "parameters": [
+                        "IsActive",
+                        "True",
+                        ""
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "Elapsed",
+                        "+",
+                        "TimeDelta()"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "supplementaryInformation": "HitFeedback::HitFeedback3D",
+              "type": "behavior"
+            }
+          ],
+          "objectGroups": []
+        },
+        {
+          "fullName": "",
+          "functionType": "Action",
+          "name": "onDeActivate",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "HitFeedback::HitFeedback3D::Finish"
+                  },
+                  "parameters": [
+                    "Object",
+                    "Behavior",
+                    ""
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "supplementaryInformation": "HitFeedback::HitFeedback3D",
+              "type": "behavior"
+            }
+          ],
+          "objectGroups": []
+        },
+        {
+          "fullName": "",
+          "functionType": "Action",
+          "name": "onDestroy",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "HitFeedback::HitFeedback3D::Finish"
+                  },
+                  "parameters": [
+                    "Object",
+                    "Behavior",
+                    ""
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "supplementaryInformation": "HitFeedback::HitFeedback3D",
+              "type": "behavior"
+            }
+          ],
+          "objectGroups": []
+        },
+        {
+          "fullName": "Stop the reaction",
+          "functionType": "Action",
+          "name": "Finish",
+          "sentence": "Stop the reaction of _PARAM0_",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "BooleanVariable"
+                  },
+                  "parameters": [
+                    "IsShakeApplied",
+                    "True",
+                    ""
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetCameraX"
+                  },
+                  "parameters": [
+                    "",
+                    "-",
+                    "ShakeOffsetX",
+                    "Object.Layer()",
+                    "0"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetCameraY"
+                  },
+                  "parameters": [
+                    "",
+                    "-",
+                    "ShakeOffsetY",
+                    "Object.Layer()",
+                    "0"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "Scene3D::SetCameraZ"
+                  },
+                  "parameters": [
+                    "",
+                    "-",
+                    "ShakeOffsetZ",
+                    "Object.Layer()",
+                    "0"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetBooleanVariable"
+                  },
+                  "parameters": [
+                    "IsShakeApplied",
+                    "False",
+                    ""
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "BooleanVariable"
+                  },
+                  "parameters": [
+                    "IsLayerFrozen",
+                    "True",
+                    ""
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "ChangeLayerTimeScale"
+                  },
+                  "parameters": [
+                    "",
+                    "Object.Layer()",
+                    "SavedLayerTimeScale"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetBooleanVariable"
+                  },
+                  "parameters": [
+                    "IsLayerFrozen",
+                    "False",
+                    ""
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "BooleanVariable"
+                  },
+                  "parameters": [
+                    "IsFlashOn",
+                    "True",
+                    ""
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "Show"
+                  },
+                  "parameters": [
+                    "Object"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetBooleanVariable"
+                  },
+                  "parameters": [
+                    "IsFlashOn",
+                    "False",
+                    ""
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "BooleanVariable"
+                  },
+                  "parameters": [
+                    "IsActive",
+                    "True",
+                    ""
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "ScalableCapability::ScalableBehavior::SetX"
+                  },
+                  "parameters": [
+                    "Object",
+                    "Scale",
+                    "=",
+                    "BaseScaleX"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "ScalableCapability::ScalableBehavior::SetY"
+                  },
+                  "parameters": [
+                    "Object",
+                    "Scale",
+                    "=",
+                    "BaseScaleY"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "Scene3D::Base3DBehavior::SetScaleZ"
+                  },
+                  "parameters": [
+                    "Object",
+                    "Object3D",
+                    "=",
+                    "BaseScaleZ"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetBooleanVariable"
+                  },
+                  "parameters": [
+                    "IsActive",
+                    "False",
+                    ""
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "supplementaryInformation": "HitFeedback::HitFeedback3D",
+              "type": "behavior"
+            }
+          ],
+          "objectGroups": [],
+          "description": "Stop the reaction at once.",
+          "private": true
+        },
+        {
+          "fullName": "React to a hit",
+          "functionType": "Action",
+          "name": "ReactToHit",
+          "sentence": "_PARAM0_ reacts to a hit from _PARAM2_; _PARAM3_; _PARAM4_ (strength _PARAM5_)",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "HitStrength",
+                    "=",
+                    "clamp(Strength, 0, 1)"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "DirectionX",
+                    "=",
+                    "Object.CenterX() - HitX"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "DirectionY",
+                    "=",
+                    "Object.CenterY() - HitY"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "DirectionZ",
+                    "=",
+                    "Object.Object3D::CenterZ() - HitZ"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "DirectionLength",
+                    "=",
+                    "sqrt(DirectionX * DirectionX + DirectionY * DirectionY + DirectionZ * DirectionZ)"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Comment",
+              "color": {
+                "b": 109,
+                "g": 230,
+                "r": 255,
+                "textB": 0,
+                "textG": 0,
+                "textR": 0
+              },
+              "comment": "The direction away from the hit (none when the hit is at the center of the object). The squash is along it: in the axes of the object, the weight of each axis is how much the hit is along it."
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "NumberVariable"
+                  },
+                  "parameters": [
+                    "DirectionLength",
+                    ">",
+                    "0"
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "DirectionX",
+                    "/",
+                    "DirectionLength"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "DirectionY",
+                    "/",
+                    "DirectionLength"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "DirectionZ",
+                    "/",
+                    "DirectionLength"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "WeightX",
+                    "=",
+                    "(DirectionX * DirectionX + DirectionY * DirectionY) * pow(cos(ToRad(ToDeg(atan2(DirectionY, DirectionX)) - Object.Angle())), 2)"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "WeightZ",
+                    "=",
+                    "DirectionZ * DirectionZ"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "WeightY",
+                    "=",
+                    "1 - WeightX - WeightZ"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "NumberVariable"
+                  },
+                  "parameters": [
+                    "DirectionLength",
+                    "<=",
+                    "0"
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "DirectionX",
+                    "=",
+                    "0"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "DirectionY",
+                    "=",
+                    "0"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "DirectionZ",
+                    "=",
+                    "0"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "WeightX",
+                    "=",
+                    "0"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "WeightY",
+                    "=",
+                    "0"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "WeightZ",
+                    "=",
+                    "1"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Comment",
+              "color": {
+                "b": 109,
+                "g": 230,
+                "r": 255,
+                "textB": 0,
+                "textG": 0,
+                "textR": 0
+              },
+              "comment": "The original scale is kept while the object reacts: a hit during a reaction starts again from it, nothing accumulates."
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "BooleanVariable"
+                  },
+                  "parameters": [
+                    "IsActive",
+                    "False",
+                    ""
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "BaseScaleX",
+                    "=",
+                    "Object.Scale::X()"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "BaseScaleY",
+                    "=",
+                    "Object.Scale::Y()"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "BaseScaleZ",
+                    "=",
+                    "Object.Object3D::ScaleZ()"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "Elapsed",
+                    "=",
+                    "0"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "KnockbackDone",
+                    "=",
+                    "0"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "KnockbackTotal",
+                    "=",
+                    "KnockbackDistance * HitStrength"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "SquashStrength",
+                    "=",
+                    "SquashAmount * HitStrength"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "ShakeStrength",
+                    "=",
+                    "ShakeAmplitude * HitStrength"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "HitStopTime",
+                    "=",
+                    "HitStopDuration * HitStrength"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "ShakeAngle",
+                    "=",
+                    "RandomFloatInRange(0, 360)"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetBooleanVariable"
+                  },
+                  "parameters": [
+                    "IsActive",
+                    "True",
+                    ""
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "NumberVariable"
+                  },
+                  "parameters": [
+                    "DirectionLength",
+                    "<=",
+                    "0"
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "KnockbackTotal",
+                    "=",
+                    "0"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Comment",
+              "color": {
+                "b": 109,
+                "g": 230,
+                "r": 255,
+                "textB": 0,
+                "textG": 0,
+                "textR": 0
+              },
+              "comment": "The camera is kicked away from the knockback, so that the object looks pushed harder."
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "NumberVariable"
+                  },
+                  "parameters": [
+                    "DirectionLength",
+                    ">",
+                    "0"
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "ShakeAngle",
+                    "=",
+                    "ToDeg(atan2(DirectionY, DirectionX)) + 180"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Comment",
+              "color": {
+                "b": 109,
+                "g": 230,
+                "r": 255,
+                "textB": 0,
+                "textG": 0,
+                "textR": 0
+              },
+              "comment": "The reaction lasts until its longest part ends (the squash and the knockback start after the hit-stop)."
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "ReactionDuration",
+                    "=",
+                    "HitStopTime"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "NumberVariable"
+                  },
+                  "parameters": [
+                    "SquashStrength",
+                    ">",
+                    "0"
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "ReactionDuration",
+                    "=",
+                    "max(ReactionDuration, HitStopTime + SquashDuration)"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "NumberVariable"
+                  },
+                  "parameters": [
+                    "KnockbackTotal",
+                    ">",
+                    "0"
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "ReactionDuration",
+                    "=",
+                    "max(ReactionDuration, HitStopTime + KnockbackDuration)"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "NumberVariable"
+                  },
+                  "parameters": [
+                    "ShakeStrength",
+                    ">",
+                    "0"
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "ReactionDuration",
+                    "=",
+                    "max(ReactionDuration, ShakeDuration)"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "NumberVariable"
+                  },
+                  "parameters": [
+                    "FlashDuration",
+                    ">",
+                    "0"
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "ReactionDuration",
+                    "=",
+                    "max(ReactionDuration, FlashDuration)"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "NumberVariable"
+                  },
+                  "parameters": [
+                    "HitStopTime",
+                    ">",
+                    "0"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "BooleanVariable"
+                  },
+                  "parameters": [
+                    "ShouldFreezeLayer",
+                    "True",
+                    ""
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "BooleanVariable"
+                  },
+                  "parameters": [
+                    "IsLayerFrozen",
+                    "False",
+                    ""
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "SavedLayerTimeScale",
+                    "=",
+                    "LayerTimeScale(Object.Layer())"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "ChangeLayerTimeScale"
+                  },
+                  "parameters": [
+                    "",
+                    "Object.Layer()",
+                    "0"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetBooleanVariable"
+                  },
+                  "parameters": [
+                    "IsLayerFrozen",
+                    "True",
+                    ""
+                  ]
+                }
+              ],
+              "events": [
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "NumberVariable"
+                      },
+                      "parameters": [
+                        "SavedLayerTimeScale",
+                        "<=",
+                        "0"
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "SavedLayerTimeScale",
+                        "=",
+                        "1"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "supplementaryInformation": "HitFeedback::HitFeedback3D",
+              "type": "behavior"
+            },
+            {
+              "description": "X position of the hit",
+              "name": "HitX",
+              "type": "expression"
+            },
+            {
+              "description": "Y position of the hit",
+              "name": "HitY",
+              "type": "expression"
+            },
+            {
+              "description": "Z position of the hit (the height of the center of the object to push it horizontally)",
+              "name": "HitZ",
+              "type": "expression"
+            },
+            {
+              "description": "Strength (from 0 to 1, 1 by default)",
+              "name": "Strength",
+              "type": "expression",
+              "optional": true,
+              "defaultValue": "1",
+              "longDescription": "Scales the squash, the knockback, the camera shake and the hit-stop: 0.5 for a light hit."
+            }
+          ],
+          "objectGroups": [],
+          "description": "Make the 3D object react to a hit coming from a position (where the bullet, the attacker or the explosion is): it flashes, is squashed and springs back, is pushed away, holds the impact for a moment and the camera shakes. Use it once when the hit happens. The condition \"Is reacting\" can make the object invulnerable during the reaction.",
+          "group": "Hit feedback"
+        },
+        {
+          "fullName": "Is reacting",
+          "functionType": "Condition",
+          "name": "IsReacting",
+          "sentence": "_PARAM0_ is reacting to a hit",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "BooleanVariable"
+                  },
+                  "parameters": [
+                    "IsActive",
+                    "True",
+                    ""
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetReturnBoolean"
+                  },
+                  "parameters": [
+                    "True"
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "supplementaryInformation": "HitFeedback::HitFeedback3D",
+              "type": "behavior"
+            }
+          ],
+          "objectGroups": [],
+          "description": "Check if the object is reacting to a hit (about 0.35 second with the default properties). Use it to make the object invulnerable for this time, or to play a \"hurt\" animation.",
+          "group": "Hit feedback"
+        },
+        {
+          "fullName": "Knockback direction on X",
+          "functionType": "Expression",
+          "name": "KnockbackX",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetReturnNumber"
+                  },
+                  "parameters": [
+                    "DirectionX"
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "supplementaryInformation": "HitFeedback::HitFeedback3D",
+              "type": "behavior"
+            }
+          ],
+          "objectGroups": [],
+          "description": "The direction away from the last hit, on the X axis (from -1 to 1): multiply it by a speed to push the object with its own movement (0 when the hit was at its center).",
+          "group": "Hit feedback",
+          "expressionType": {
+            "type": "number"
+          }
+        },
+        {
+          "fullName": "Knockback direction on Y",
+          "functionType": "Expression",
+          "name": "KnockbackY",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetReturnNumber"
+                  },
+                  "parameters": [
+                    "DirectionY"
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "supplementaryInformation": "HitFeedback::HitFeedback3D",
+              "type": "behavior"
+            }
+          ],
+          "objectGroups": [],
+          "description": "The direction away from the last hit, on the Y axis (from -1 to 1): multiply it by a speed to push the object with its own movement (0 when the hit was at its center).",
+          "group": "Hit feedback",
+          "expressionType": {
+            "type": "number"
+          }
+        },
+        {
+          "fullName": "Knockback direction on Z",
+          "functionType": "Expression",
+          "name": "KnockbackZ",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetReturnNumber"
+                  },
+                  "parameters": [
+                    "DirectionZ"
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "supplementaryInformation": "HitFeedback::HitFeedback3D",
+              "type": "behavior"
+            }
+          ],
+          "objectGroups": [],
+          "description": "The direction away from the last hit, on the Z axis (from -1 to 1): multiply it by a speed to push the object with its own movement (0 when the hit was at its center).",
+          "group": "Hit feedback",
+          "expressionType": {
+            "type": "number"
+          }
+        }
+      ],
+      "propertyDescriptors": [
+        {
+          "value": "0.15",
+          "type": "Number",
+          "label": "Blink duration",
+          "name": "FlashDuration",
+          "description": "How long the object blinks at the impact (3D models have no tint: they blink). 0 to turn it off.",
+          "group": "Flash",
+          "unit": "Second"
+        },
+        {
+          "value": "2",
+          "type": "Number",
+          "label": "Blinks",
+          "name": "FlashBlinks",
+          "description": "How many times it blinks during this time.",
+          "group": "Flash",
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0.2",
+          "type": "Number",
+          "label": "Squash amount",
+          "name": "SquashAmount",
+          "description": "How much the object is squashed along the hit at the impact (0.2: 20% thinner along the hit, wider across it), before it springs back to its scale. 0 to turn it off.",
+          "group": "Squash and stretch",
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0.3",
+          "type": "Number",
+          "label": "Squash duration",
+          "name": "SquashDuration",
+          "description": "How long the object takes to spring back to its scale.",
+          "group": "Squash and stretch",
+          "unit": "Second"
+        },
+        {
+          "value": "12",
+          "type": "Number",
+          "label": "Knockback distance",
+          "name": "KnockbackDistance",
+          "description": "How far the object is pushed away from the hit. It is moved directly: its movement behavior keeps working (a platformer character is kept out of the platforms). 0 to turn it off, for example to push the object with its own movement (see the expressions \"Knockback direction\").",
+          "group": "Knockback",
+          "unit": "Pixel"
+        },
+        {
+          "value": "0.12",
+          "type": "Number",
+          "label": "Knockback duration",
+          "name": "KnockbackDuration",
+          "description": "How long the push lasts (fast at the start, slowing down).",
+          "group": "Knockback",
+          "unit": "Second"
+        },
+        {
+          "value": "0.05",
+          "type": "Number",
+          "label": "Hit-stop duration",
+          "name": "HitStopDuration",
+          "description": "At the impact, the reaction holds its pose for this time, which makes the hit feel heavy. 0 to turn it off.",
+          "group": "Hit-stop",
+          "unit": "Second"
+        },
+        {
+          "value": "",
+          "type": "Boolean",
+          "label": "Freeze the layer",
+          "name": "ShouldFreezeLayer",
+          "description": "During the hit-stop, also freeze everything on the layer of the object (its time scale is 0, then back to what it was). For the big hits: the whole action pauses for a moment.",
+          "group": "Hit-stop"
+        },
+        {
+          "value": "4",
+          "type": "Number",
+          "label": "Camera shake amplitude",
+          "name": "ShakeAmplitude",
+          "description": "How far the camera of the layer of the object moves at the impact. The shake decays and the camera comes back exactly where it was. 0 to turn it off.",
+          "group": "Camera shake",
+          "unit": "Pixel"
+        },
+        {
+          "value": "0.2",
+          "type": "Number",
+          "label": "Camera shake duration",
+          "name": "ShakeDuration",
+          "description": "How long the camera shakes.",
+          "group": "Camera shake",
+          "unit": "Second"
+        },
+        {
+          "value": "",
+          "type": "Behavior",
+          "label": "Scale capability",
+          "description": "",
+          "group": "",
+          "extraInformation": [
+            "ScalableCapability::ScalableBehavior"
+          ],
+          "name": "Scale"
+        },
+        {
+          "value": "",
+          "type": "Behavior",
+          "label": "3D capability",
+          "description": "",
+          "group": "",
+          "extraInformation": [
+            "Scene3D::Base3DBehavior"
+          ],
+          "name": "Object3D"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "HitStrength",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "DirectionLength",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "DirectionX",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "DirectionY",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "DirectionZ",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "WeightX",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "WeightY",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "WeightZ",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "BaseScaleX",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "BaseScaleY",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "BaseScaleZ",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "Elapsed",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "PunchTime",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "Punch",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "ReactionDuration",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "SquashStrength",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "KnockbackTotal",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "KnockbackDone",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "KnockbackTarget",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "HitStopTime",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "SavedLayerTimeScale",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "SavedAnimationSpeed",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "ShakeStrength",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "ShakeAngle",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "ShakeDecay",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "ShakeOffsetX",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "ShakeOffsetY",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "ShakeOffsetZ",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "",
+          "type": "Boolean",
+          "label": "",
+          "name": "IsActive",
+          "hidden": true
+        },
+        {
+          "value": "",
+          "type": "Boolean",
+          "label": "",
+          "name": "IsFlashOn",
+          "hidden": true
+        },
+        {
+          "value": "",
+          "type": "Boolean",
+          "label": "",
+          "name": "ShouldFlash",
+          "hidden": true
+        },
+        {
+          "value": "",
+          "type": "Boolean",
+          "label": "",
+          "name": "IsShakeApplied",
+          "hidden": true
+        },
+        {
+          "value": "",
+          "type": "Boolean",
+          "label": "",
+          "name": "IsLayerFrozen",
+          "hidden": true
+        },
+        {
+          "value": "",
+          "type": "Boolean",
+          "label": "",
+          "name": "IsAnimationFrozen",
+          "hidden": true
+        }
+      ],
+      "sharedPropertyDescriptors": []
+    }
+  ],
+  "eventsBasedObjects": []
+}
