@@ -39,6 +39,10 @@
     {
       "version": "3.1.0",
       "breaking": "- The expression Get user session data, is changing to get and return a string, or \"null\" is returned if no data."
+    },
+    {
+      "version": "3.2.0",
+      "breaking": "- The user token is now signed with the `IN_GAME_AUTH` key recommended by CrazyGames. A server that verifies this token must use the keys from https://userportal.crazygames.com/.well-known/jwks.json instead of the legacy public key.\n- The action \"Display a banner\" only offers the sizes supported by the SDK v3: 728x90, 300x250, 320x50, 468x60 and 320x100."
     }
   ],
   "dependencies": [],
@@ -64,12 +68,31 @@
             "    isAdBlockerDetected: false,",
             "    links: new Map(),",
             "    userChanged: false,",
+            "    isUserAccountAvailable: false,",
+            "    username: \"\",",
+            "    profilePictureUrl: \"\",",
             "    userId: null,",
             "    userSignedIn: false,",
             "    userToken: null,",
             "    xsollaToken: null,",
             "    isAudioMuted: false,",
-            "    isSettingsListenerAdded: false,",
+            "    areListenersAdded: false,",
+            "    hasJustAcceptedInvite: false,",
+            "    acceptedInviteParams: {},",
+            "    gameContext: {},",
+            "    lastErrorCode: \"\",",
+            "    /** Store an error of the SDK so that it can be read with the \"last error\" expressions. */",
+            "    setLastError: (error) => {",
+            "        const extensionState = gdjs._crazyGamesExtension;",
+            "        extensionState.lastErrorCode = error && error.code ? String(error.code) : \"\";",
+            "        if (error instanceof Error) {",
+            "            extensionState.lastErrorDescription = error.toString();",
+            "        } else if (typeof error === \"string\") {",
+            "            extensionState.lastErrorDescription = error;",
+            "        } else {",
+            "            extensionState.lastErrorDescription = JSON.stringify(error);",
+            "        }",
+            "    },",
             "};"
           ],
           "parameterObjects": "",
@@ -189,7 +212,7 @@
                 "console.log(\"Checking if the user is signed in start\");",
                 "",
                 "async function getUser() {",
-                "    const isAvailable = CrazyGames.SDK.user.isUserAccountAvailable;",
+                "    const isAvailable = gdjs._crazyGamesExtension.isUserAccountAvailable;",
                 "    console.log(\"User account system available:\", isAvailable);",
                 "",
                 "    try {",
@@ -213,7 +236,7 @@
                 "        }",
                 "    } catch (error) {",
                 "        console.error(\"Error retrieving user info:\", error);",
-                "        gdjs._crazyGamesExtension.lastErrorDescription = JSON.stringify(error);",
+                "        gdjs._crazyGamesExtension.setLastError(error);",
                 "        eventsFunctionContext.task.resolve();",
                 "        console.log(\"Checking user is signed in done\");",
                 "    }",
@@ -299,6 +322,8 @@
       "objectGroups": []
     },
     {
+      "deprecated": true,
+      "deprecationMessage": "CrazyGames replaces the invite button by the room data: use the action \"Update the room\" instead.",
       "description": "Display an invite button.",
       "fullName": "Display invite button",
       "functionType": "Action",
@@ -325,21 +350,15 @@
               "type": "BuiltinCommonInstructions::JsCode",
               "inlineCode": [
                 "const logger = new gdjs.Logger(\"CrazyGames SDK\");",
-                "",
                 "const roomId = eventsFunctionContext.getArgument(\"RoomId\");",
                 "",
-                "CrazyGames.SDK.game.showInviteButton({",
-                "    roomId,",
-                "    //param2: \"value\",",
-                "    //param3: \"value\"",
-                "}, (error, result) => {",
-                "    if (error) {",
-                "        logger.error(\"Invite button link error\", error);",
-                "        gdjs._crazyGamesExtension.lastErrorDescription = JSON.stringify(error);",
-                "    } else {",
-                "        logger.log(\"Invite button link\", result);",
-                "    }",
-                "});"
+                "try {",
+                "    const link = CrazyGames.SDK.game.showInviteButton({ roomId });",
+                "    gdjs._crazyGamesExtension.links.set(roomId, link);",
+                "} catch (error) {",
+                "    logger.error(\"Invite button error\", error);",
+                "    gdjs._crazyGamesExtension.setLastError(error);",
+                "}"
               ],
               "parameterObjects": "",
               "useStrict": true,
@@ -365,7 +384,7 @@
       "events": [
         {
           "type": "BuiltinCommonInstructions::JsCode",
-          "inlineCode": "gdjs._crazyGamesExtension.hasVideoAdJustFinishedPlaying = false;",
+          "inlineCode": "gdjs._crazyGamesExtension.hasVideoAdJustFinishedPlaying = false;\ngdjs._crazyGamesExtension.hasJustAcceptedInvite = false;",
           "parameterObjects": "",
           "useStrict": true,
           "eventsSheetExpanded": false
@@ -416,7 +435,7 @@
             "                    resolve();\r",
             "                } catch (error) {\r",
             "                    console.error(\"Failed to initialize CrazyGames SDK:\", error);\r",
-            "                    gdjs._crazyGamesExtension.lastErrorDescription = error.toString();\r",
+            "                    gdjs._crazyGamesExtension.setLastError(error);\r",
             "                    reject(error);\r",
             "                } finally {\r",
             "                    isInitializing = false;\r",
@@ -438,19 +457,20 @@
             "// Function to initialize CrazyGames SDK safely\r",
             "async function initializeGame() {\r",
             "    gdjs._crazyGamesExtension.isSdkReady = true;\r",
+            "    gdjs._crazyGamesExtension.isUserAccountAvailable = !!CrazyGames.SDK.user.isUserAccountAvailable;\r",
             "\r",
-            "    // Add user listener\r",
-            "    const listener = (user) => {\r",
-            "        gdjs._crazyGamesExtension.userChanged = true;\r",
-            "        gdjs._crazyGamesExtension.username = user.username;\r",
-            "        gdjs._crazyGamesExtension.profilePictureUrl = user.profilePictureUrl;\r",
-            "    };\r",
+            "    // The SDK keeps its listeners between scenes: only add them once.\r",
+            "    if (!gdjs._crazyGamesExtension.areListenersAdded) {\r",
+            "        gdjs._crazyGamesExtension.areListenersAdded = true;\r",
             "\r",
-            "    CrazyGames.SDK.user.addAuthListener(listener);\r",
+            "        CrazyGames.SDK.user.addAuthListener((user) => {\r",
+            "            gdjs._crazyGamesExtension.userChanged = true;\r",
+            "            gdjs._crazyGamesExtension.userSignedIn = !!user;\r",
+            "            gdjs._crazyGamesExtension.username = user ? user.username : null;\r",
+            "            gdjs._crazyGamesExtension.profilePictureUrl = user ? user.profilePictureUrl : null;\r",
+            "        });\r",
             "\r",
-            "    // Respect the CrazyGames \"mute audio\" setting: it takes priority over the in-game audio settings.\r",
-            "    if (!gdjs._crazyGamesExtension.isSettingsListenerAdded) {\r",
-            "        gdjs._crazyGamesExtension.isSettingsListenerAdded = true;\r",
+            "        // Respect the CrazyGames \"mute audio\" setting: it takes priority over the in-game audio settings.\r",
             "        const soundManager = runtimeScene.getGame().getSoundManager();\r",
             "        const applyGameSettings = (settings) => {\r",
             "            const isAudioMuted = !!(settings && settings.muteAudio);\r",
@@ -468,6 +488,12 @@
             "        };\r",
             "        applyGameSettings(CrazyGames.SDK.game.settings);\r",
             "        CrazyGames.SDK.game.addSettingsChangeListener(applyGameSettings);\r",
+            "\r",
+            "        // The player accepted an invite while already playing.\r",
+            "        CrazyGames.SDK.game.addJoinRoomListener((inviteParams) => {\r",
+            "            gdjs._crazyGamesExtension.hasJustAcceptedInvite = true;\r",
+            "            gdjs._crazyGamesExtension.acceptedInviteParams = inviteParams || {};\r",
+            "        });\r",
             "    }\r",
             "\r",
             "    eventsFunctionContext.task.resolve();\r",
@@ -753,7 +779,7 @@
                 "            gdjs._crazyGamesExtension.isPlayingVideoAd = false;",
                 "            gdjs._crazyGamesExtension.hasVideoAdJustFinishedPlaying = true;",
                 "            gdjs._crazyGamesExtension.adHadAnError = true;",
-                "            gdjs._crazyGamesExtension.lastErrorDescription = JSON.stringify(error);",
+                "            gdjs._crazyGamesExtension.setLastError(error);",
                 "            if (runtimeScene.getSoundManager().getGlobalVolume() === 0) {",
                 "                runtimeScene.getSoundManager().setGlobalVolume(volume);",
                 "            }",
@@ -1108,7 +1134,7 @@
                 "    try {",
                 "        const isAdBlocked = await CrazyGames.SDK.ad.hasAdblock();",
                 "        if (isAdBlocked) {",
-                "            console.log(\"Ad blocker detected.\", result);",
+                "            console.log(\"Ad blocker detected.\");",
                 "            gdjs._crazyGamesExtension.isAdBlockerDetected = true;",
                 "",
                 "            // Handle ad blocker scenario",
@@ -1120,7 +1146,7 @@
                 "    } catch (error) {",
                 "        console.error(\"Error checking for ad blocker:\", error);",
                 "        logger.error(\"Unable to scan adblockers.\", error);",
-                "        gdjs._crazyGamesExtension.lastErrorDescription = JSON.stringify(error);",
+                "        gdjs._crazyGamesExtension.setLastError(error);",
                 "    }",
                 "",
                 "    eventsFunctionContext.task.resolve();",
@@ -1176,7 +1202,7 @@
     },
     {
       "async": true,
-      "description": "Display a banner that can be called once per 60 seconds.",
+      "description": "Display a banner. A banner can be refreshed at most every 20 seconds.",
       "fullName": "Display a banner",
       "functionType": "Action",
       "group": "Banners",
@@ -1236,44 +1262,32 @@
                 "    height: Number(adDimension[1]) || 0",
                 "}",
                 "",
-                "// Create a container for the banner if needed",
-                "if (document.getElementById(bannerName) === null) {",
-                "    const div = document.createElement('div');",
-                "    div.id = bannerName;",
-                "    div.setAttribute(\"style\", \"pointer-events: none; position:fixed; z-index:1; width: \" + size.width + \"px; height: \" + size.height + \"px;left:\" + positionX + \"px; top:\" + positionY + \"px;\");",
-                "",
+                "// Create a container for the banner if needed.",
+                "// x, y coordinates are from the top left of the screen.",
+                "let container = document.getElementById(bannerName);",
+                "if (container === null) {",
+                "    container = document.createElement('div');",
+                "    container.id = bannerName;",
                 "    const body = document.getElementsByTagName(\"body\")[0];",
                 "    // Insert the new container in first position in the body",
-                "    body.insertBefore(div, body.firstChild);",
+                "    body.insertBefore(container, body.firstChild);",
                 "}",
+                "container.setAttribute(\"style\", \"pointer-events: none; position:fixed; z-index:1; width: \" + size.width + \"px; height: \" + size.height + \"px;left:\" + positionX + \"px; top:\" + positionY + \"px;\");",
                 "",
-                "",
-                "// Available sizes:",
-                "// 970x90",
-                "// 320x50",
-                "// 160x600",
-                "// 336x280",
-                "// 728x90",
-                "// 300x600",
-                "// 468x60",
-                "// 970x250",
-                "// 300x250",
-                "// 250x250",
-                "// 120x600",
-                "// x, y coordinates are from the top left of the screen",
-                "CrazyGames.SDK.banner.requestBanner({",
-                "    id: bannerName,",
-                "    width: size.width,",
-                "    height: size.height,",
-                "}, (error, result) => {",
-                "    if (error) {",
+                "// Sizes supported by the SDK v3: 728x90, 300x250, 320x50, 468x60, 320x100.",
+                "(async () => {",
+                "    try {",
+                "        await CrazyGames.SDK.banner.requestBanner({",
+                "            id: bannerName,",
+                "            width: size.width,",
+                "            height: size.height,",
+                "        });",
+                "    } catch (error) {",
                 "        logger.error(\"Error on request banner.\", error);",
-                "    } else {",
-                "        // Result is always undefined when requesting banners",
-                "        logger.log(\"End request banner\", result === undefined ? \"Requesting banners\" : result);",
-                "        eventsFunctionContext.task.resolve();",
+                "        gdjs._crazyGamesExtension.setLastError(error);",
                 "    }",
-                "});"
+                "    eventsFunctionContext.task.resolve();",
+                "})();"
               ],
               "parameterObjects": "",
               "useStrict": true,
@@ -1291,7 +1305,7 @@
         {
           "description": "Ad size",
           "name": "Size",
-          "supplementaryInformation": "[\"970x90\",\"320x50\",\"160x600\",\"336x280\",\"728x90\",\"300x600\",\"468x60\",\"970x250\",\"300x250\",\"250x250\",\"120x600\"]",
+          "supplementaryInformation": "[\"728x90\",\"300x250\",\"320x50\",\"468x60\",\"320x100\"]",
           "type": "stringWithSelector"
         },
         {
@@ -1393,6 +1407,8 @@
       "objectGroups": []
     },
     {
+      "deprecated": true,
+      "deprecationMessage": "CrazyGames replaces the invite button by the room data: use the action \"Update the room\" instead.",
       "description": "Hide the invite button.",
       "fullName": "Hide invite button",
       "functionType": "Action",
@@ -1521,7 +1537,7 @@
               "inlineCode": [
                 "console.log(\"Retrieving user start\");",
                 "async function authenticate() {",
-                "    const isAvailable = CrazyGames.SDK.user.isUserAccountAvailable;",
+                "    const isAvailable = gdjs._crazyGamesExtension.isUserAccountAvailable;",
                 "    console.log(\"User account system available:\", isAvailable);",
                 "",
                 "    try {",
@@ -1530,10 +1546,10 @@
                 "            console.log(\"User info:\", user);",
                 "",
                 "            const data = await getUserSession();",
-                "            gdjs._crazyGamesExtension.userId = data.userId;",
+                "            gdjs._crazyGamesExtension.userId = data ? data.userId : null;",
                 "            gdjs._crazyGamesExtension.username = user.username;",
                 "            gdjs._crazyGamesExtension.profilePictureUrl = user.profilePictureUrl;",
-                "            gdjs._crazyGamesExtension.userToken = await CrazyGames.SDK.user.getUserToken();",
+                "            gdjs._crazyGamesExtension.userSignedIn = true;",
                 "",
                 "            eventsFunctionContext.task.resolve();",
                 "            console.log(\"Retrieving user done\");",
@@ -1545,7 +1561,7 @@
                 "        }",
                 "    } catch (error) {",
                 "        console.error(\"Error retrieving user info:\", error);",
-                "        gdjs._crazyGamesExtension.lastErrorDescription = JSON.stringify(error);",
+                "        gdjs._crazyGamesExtension.setLastError(error);",
                 "        eventsFunctionContext.task.resolve();",
                 "        console.log(\"Retrieving user done\");",
                 "    }",
@@ -1558,9 +1574,10 @@
                 "            console.log(\"User signed in:\", user);",
                 "            // Proceed with authenticated user",
                 "            const data = await getUserSession();",
-                "            gdjs._crazyGamesExtension.userId = data.userId;",
+                "            gdjs._crazyGamesExtension.userId = data ? data.userId : null;",
                 "            gdjs._crazyGamesExtension.username = user.username;",
                 "            gdjs._crazyGamesExtension.profilePictureUrl = user.profilePictureUrl;",
+                "            gdjs._crazyGamesExtension.userSignedIn = true;",
                 "            eventsFunctionContext.task.resolve();",
                 "        } else {",
                 "            console.log(\"User dismissed the auth prompt.\");",
@@ -1569,7 +1586,7 @@
                 "        }",
                 "    } catch (error) {",
                 "        console.error(\"Error during auth prompt:\", error);",
-                "        gdjs._crazyGamesExtension.lastErrorDescription = JSON.stringify(error);",
+                "        gdjs._crazyGamesExtension.setLastError(error);",
                 "        eventsFunctionContext.task.resolve();",
                 "    }",
                 "}",
@@ -1580,11 +1597,12 @@
                 "",
                 "    try {",
                 "        console.log(\"Requesting a user token.\");",
-                "        token = await CrazyGames.SDK.user.getUserToken();",
+                "        token = await CrazyGames.SDK.user.getUserToken({ signingKeyType: \"IN_GAME_AUTH\" });",
+                "        gdjs._crazyGamesExtension.userToken = token;",
                 "",
                 "    } catch (error) {",
                 "        console.error(\"Error retrieving new user token:\", error);",
-                "        gdjs._crazyGamesExtension.lastErrorDescription = JSON.stringify(error);",
+                "        gdjs._crazyGamesExtension.setLastError(error);",
                 "        return null;",
                 "    }",
                 "",
@@ -1606,31 +1624,6 @@
                 "    }).join(''));",
                 "",
                 "    return JSON.parse(jsonPayload);",
-                "}",
-                "",
-                "async function handleLoggedInUser(user) {",
-                "    const userToken = await CrazyGames.getUserToken();",
-                "",
-                "    // Check if the CrazyGames account is linked to an in-game account",
-                "    const isLinked = await checkIfAccountIsLinked(userToken);",
-                "",
-                "    if (isLinked) {",
-                "        // Case: There is a game account linked to this CrazyGames account",
-                "        const gameData = await fetchGameData(userToken);",
-                "        startGameWithData(gameData);",
-                "    } else {",
-                "        // Check if the user is logged into your in-game account",
-                "        const isLoggedIntoGameAccount = await checkIfLoggedIntoGameAccount();",
-                "",
-                "        if (isLoggedIntoGameAccount) {",
-                "            // Case: User is logged into in-game account but not linked to CrazyGames",
-                "            showLinkAccountButton();",
-                "        } else {",
-                "            // Case: No in-game account exists, create a new one linked to CrazyGames",
-                "            const newGameData = await createNewGameAccount(userToken);",
-                "            startGameWithData(newGameData);",
-                "        }",
-                "    }",
                 "}",
                 "",
                 "authenticate();"
@@ -1703,11 +1696,11 @@
                 "        if (user) {",
                 "            console.log(\"User signed in:\", user);",
                 "            // Proceed with authenticated user",
-                "            await getUserData();",
                 "            const data = await getUserSession();",
-                "            gdjs._crazyGamesExtension.userId = data.userId;",
+                "            gdjs._crazyGamesExtension.userId = data ? data.userId : null;",
                 "            gdjs._crazyGamesExtension.username = user.username;",
                 "            gdjs._crazyGamesExtension.profilePictureUrl = user.profilePictureUrl;",
+                "            gdjs._crazyGamesExtension.userSignedIn = true;",
                 "            eventsFunctionContext.task.resolve();",
                 "        } else {",
                 "            console.log(\"User dismissed the auth prompt.\");",
@@ -1716,15 +1709,9 @@
                 "        }",
                 "    } catch (error) {",
                 "        console.error(\"Error during auth prompt:\", error);",
-                "        gdjs._crazyGamesExtension.lastErrorDescription = JSON.stringify(error);",
+                "        gdjs._crazyGamesExtension.setLastError(error);",
                 "        eventsFunctionContext.task.resolve();",
                 "    }",
-                "}",
-                "",
-                "async function getUserData() {",
-                "    const userData = await getUserSession();",
-                "    console.log(\"Decoded user data:\", userData);",
-                "",
                 "}",
                 "",
                 "async function getUserSession() {",
@@ -1732,10 +1719,11 @@
                 "",
                 "    try {",
                 "        console.log(\"Requesting a user token.\");",
-                "        token = await CrazyGames.SDK.user.getUserToken();",
+                "        token = await CrazyGames.SDK.user.getUserToken({ signingKeyType: \"IN_GAME_AUTH\" });",
+                "        gdjs._crazyGamesExtension.userToken = token;",
                 "    } catch (error) {",
                 "        console.error(\"Error retrieving new user token:\", error);",
-                "        gdjs._crazyGamesExtension.lastErrorDescription = JSON.stringify(error);",
+                "        gdjs._crazyGamesExtension.setLastError(error);",
                 "        return null;",
                 "    }",
                 "",
@@ -1828,7 +1816,7 @@
                 "        gdjs._crazyGamesExtension.linkAccountResponse = response.response;",
                 "    } catch (error) {",
                 "        console.log(\"Error:\", error);",
-                "        gdjs._crazyGamesExtension.lastErrorDescription = JSON.stringify(error);",
+                "        gdjs._crazyGamesExtension.setLastError(error);",
                 "    }",
                 "",
                 "    eventsFunctionContext.task.resolve();",
@@ -1871,7 +1859,7 @@
           "events": [
             {
               "type": "BuiltinCommonInstructions::JsCode",
-              "inlineCode": "eventsFunctionContext.returnValue = gdjs._crazyGamesExtension.username;",
+              "inlineCode": "eventsFunctionContext.returnValue = gdjs._crazyGamesExtension.username || \"\";",
               "parameterObjects": "",
               "useStrict": true,
               "eventsSheetExpanded": false
@@ -1895,7 +1883,7 @@
       "events": [
         {
           "type": "BuiltinCommonInstructions::JsCode",
-          "inlineCode": "eventsFunctionContext.returnValue = gdjs._crazyGamesExtension.userId;",
+          "inlineCode": "eventsFunctionContext.returnValue = gdjs._crazyGamesExtension.userId || \"\";",
           "parameterObjects": "",
           "useStrict": true,
           "eventsSheetExpanded": false
@@ -1932,7 +1920,7 @@
           "events": [
             {
               "type": "BuiltinCommonInstructions::JsCode",
-              "inlineCode": "eventsFunctionContext.returnValue = gdjs._crazyGamesExtension.profilePictureUrl;",
+              "inlineCode": "eventsFunctionContext.returnValue = gdjs._crazyGamesExtension.profilePictureUrl || \"\";",
               "parameterObjects": "",
               "useStrict": true,
               "eventsSheetExpanded": false
@@ -2168,7 +2156,7 @@
                 "        console.log(`Data saved: ${key} = ${value}`);",
                 "    } catch (error) {",
                 "        console.error(\"Error saving user data:\", error);",
-                "        gdjs._crazyGamesExtension.lastErrorDescription = JSON.stringify(error);",
+                "        gdjs._crazyGamesExtension.setLastError(error);",
                 "    }",
                 "}",
                 "",
@@ -2257,7 +2245,7 @@
       "events": [
         {
           "type": "BuiltinCommonInstructions::JsCode",
-          "inlineCode": "eventsFunctionContext.returnValue = window.CrazyGames.SDK.user.isUserAccountAvailable;",
+          "inlineCode": "eventsFunctionContext.returnValue = String(gdjs._crazyGamesExtension.isUserAccountAvailable);",
           "parameterObjects": "",
           "useStrict": true,
           "eventsSheetExpanded": false
@@ -2373,7 +2361,7 @@
                 "        eventsFunctionContext.task.resolve();",
                 "    } catch (error) {",
                 "        console.log(\"Error:\", error);",
-                "        gdjs._crazyGamesExtension.lastErrorDescription = JSON.stringify(error);",
+                "        gdjs._crazyGamesExtension.setLastError(error);",
                 "        eventsFunctionContext.task.resolve();",
                 "    }",
                 "})();"
@@ -2386,6 +2374,892 @@
         }
       ],
       "parameters": [],
+      "objectGroups": []
+    },
+    {
+      "description": "the code of the last error from the CrazyGames API (for instance: unfilled, adCooldown, adblock, bannerCooldown, userNotAuthenticated).",
+      "fullName": "Last error code",
+      "functionType": "ExpressionAndCondition",
+      "group": "General",
+      "name": "LastErrorCode",
+      "sentence": "CrazyGames API last error code",
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "eventsFunctionContext.returnValue = gdjs._crazyGamesExtension.lastErrorCode;"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": true
+        }
+      ],
+      "expressionType": {
+        "type": "string"
+      },
+      "parameters": [],
+      "objectGroups": []
+    },
+    {
+      "description": "Tell CrazyGames which multiplayer room the player is in, and if friends can join it. CrazyGames then shows the invite options to the player. Friends who accept the invite get the room id with the invite parameter \"roomId\".",
+      "fullName": "Update the room",
+      "functionType": "Action",
+      "group": "Game",
+      "name": "UpdateRoom",
+      "sentence": "Update the room of the player to _PARAM1_ (joinable: _PARAM2_)",
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::Standard",
+          "conditions": [
+            {
+              "type": {
+                "value": "CrazyGamesAdApi::IsSDKLoaded"
+              },
+              "parameters": [
+                "",
+                ""
+              ]
+            }
+          ],
+          "actions": [],
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const logger = new gdjs.Logger(\"CrazyGames SDK\");",
+                "const roomId = eventsFunctionContext.getArgument(\"RoomId\");",
+                "const isJoinable = eventsFunctionContext.getArgument(\"IsJoinable\");",
+                "",
+                "try {",
+                "    CrazyGames.SDK.game.updateRoom({",
+                "        roomId,",
+                "        isJoinable,",
+                "        inviteParams: { roomId },",
+                "    });",
+                "} catch (error) {",
+                "    logger.error(\"Unable to update the room.\", error);",
+                "    gdjs._crazyGamesExtension.setLastError(error);",
+                "}"
+              ],
+              "parameterObjects": "",
+              "useStrict": true,
+              "eventsSheetExpanded": true
+            }
+          ]
+        }
+      ],
+      "parameters": [
+        {
+          "description": "Room id",
+          "name": "RoomId",
+          "type": "string"
+        },
+        {
+          "defaultValue": "yes",
+          "description": "Friends can join the room",
+          "name": "IsJoinable",
+          "type": "yesorno"
+        }
+      ],
+      "objectGroups": []
+    },
+    {
+      "description": "Tell CrazyGames that the player left their multiplayer room.",
+      "fullName": "Leave the room",
+      "functionType": "Action",
+      "group": "Game",
+      "name": "LeftRoom",
+      "sentence": "Tell CrazyGames the player left their room",
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::Standard",
+          "conditions": [
+            {
+              "type": {
+                "value": "CrazyGamesAdApi::IsSDKLoaded"
+              },
+              "parameters": [
+                "",
+                ""
+              ]
+            }
+          ],
+          "actions": [],
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const logger = new gdjs.Logger(\"CrazyGames SDK\");",
+                "try {",
+                "    CrazyGames.SDK.game.leftRoom();",
+                "} catch (error) {",
+                "    logger.error(\"Unable to leave the room.\", error);",
+                "    gdjs._crazyGamesExtension.setLastError(error);",
+                "}"
+              ],
+              "parameterObjects": "",
+              "useStrict": true,
+              "eventsSheetExpanded": true
+            }
+          ]
+        }
+      ],
+      "parameters": [],
+      "objectGroups": []
+    },
+    {
+      "description": "Check if the player just accepted an invite while already playing. Use the expression \"Accepted invite parameter\" to read the invite parameters, like \"roomId\".",
+      "fullName": "Invite just accepted",
+      "functionType": "Condition",
+      "group": "Game",
+      "name": "InviteAccepted",
+      "sentence": "The player just accepted an invite",
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "eventsFunctionContext.returnValue = gdjs._crazyGamesExtension.hasJustAcceptedInvite;"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": true
+        }
+      ],
+      "parameters": [],
+      "objectGroups": []
+    },
+    {
+      "description": "Return a parameter of the last invite accepted while playing, or an empty text.",
+      "fullName": "Accepted invite parameter",
+      "functionType": "StringExpression",
+      "group": "Game",
+      "name": "AcceptedInviteParam",
+      "sentence": "",
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const param = eventsFunctionContext.getArgument(\"Param\").toString();",
+            "const value = gdjs._crazyGamesExtension.acceptedInviteParams[param];",
+            "eventsFunctionContext.returnValue = value === undefined || value === null ? \"\" : String(value);"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": true
+        }
+      ],
+      "expressionType": {
+        "type": "string"
+      },
+      "parameters": [
+        {
+          "description": "Parameter name (for instance: \"roomId\")",
+          "name": "Param",
+          "type": "string"
+        }
+      ],
+      "objectGroups": []
+    },
+    {
+      "description": "Check if the game was opened from an invite link. Use the expression \"Get invite parameters\" to read its parameters.",
+      "fullName": "Game started from an invite",
+      "functionType": "Condition",
+      "group": "Game",
+      "name": "IsStartedFromInvite",
+      "sentence": "The game was started from an invite link",
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::Standard",
+          "conditions": [
+            {
+              "type": {
+                "value": "CrazyGamesAdApi::IsSDKLoaded"
+              },
+              "parameters": [
+                "",
+                ""
+              ]
+            }
+          ],
+          "actions": [],
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "eventsFunctionContext.returnValue = !!CrazyGames.SDK.game.inviteParams;"
+              ],
+              "parameterObjects": "",
+              "useStrict": true,
+              "eventsSheetExpanded": true
+            }
+          ]
+        }
+      ],
+      "parameters": [],
+      "objectGroups": []
+    },
+    {
+      "description": "Report how much of the game the player has completed, as a percentage.",
+      "fullName": "Report game progress",
+      "functionType": "Action",
+      "group": "Game",
+      "name": "ReportProgress",
+      "sentence": "Report to CrazyGames that _PARAM1_% of the game is completed",
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::Standard",
+          "conditions": [
+            {
+              "type": {
+                "value": "CrazyGamesAdApi::IsSDKLoaded"
+              },
+              "parameters": [
+                "",
+                ""
+              ]
+            }
+          ],
+          "actions": [],
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const logger = new gdjs.Logger(\"CrazyGames SDK\");",
+                "const percentage = Math.min(100, Math.max(0, eventsFunctionContext.getArgument(\"Percentage\")));",
+                "try {",
+                "    CrazyGames.SDK.game.reportGameCompletedPercentage(percentage);",
+                "} catch (error) {",
+                "    logger.error(\"Unable to report the progress.\", error);",
+                "    gdjs._crazyGamesExtension.setLastError(error);",
+                "}"
+              ],
+              "parameterObjects": "",
+              "useStrict": true,
+              "eventsSheetExpanded": true
+            }
+          ]
+        }
+      ],
+      "parameters": [
+        {
+          "description": "Completed percentage (from 0 to 100)",
+          "name": "Percentage",
+          "type": "expression"
+        }
+      ],
+      "objectGroups": []
+    },
+    {
+      "description": "Check if the game runs from a copy downloaded in the CrazyGames app, without an internet connection.",
+      "fullName": "Playing offline",
+      "functionType": "Condition",
+      "group": "Game",
+      "name": "IsOfflineMode",
+      "sentence": "The game is played offline in the CrazyGames app",
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::Standard",
+          "conditions": [
+            {
+              "type": {
+                "value": "CrazyGamesAdApi::IsSDKLoaded"
+              },
+              "parameters": [
+                "",
+                ""
+              ]
+            }
+          ],
+          "actions": [],
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "eventsFunctionContext.returnValue = !!CrazyGames.SDK.game.isOfflineMode;"
+              ],
+              "parameterObjects": "",
+              "useStrict": true,
+              "eventsSheetExpanded": true
+            }
+          ]
+        }
+      ],
+      "parameters": [],
+      "objectGroups": []
+    },
+    {
+      "description": "Attach a value about the game state (level, mode...) to the feedback reports that players send to CrazyGames.",
+      "fullName": "Set a game context value",
+      "functionType": "Action",
+      "group": "Game",
+      "name": "SetGameContextValue",
+      "sentence": "Set the game context value _PARAM1_ to _PARAM2_",
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::Standard",
+          "conditions": [
+            {
+              "type": {
+                "value": "CrazyGamesAdApi::IsSDKLoaded"
+              },
+              "parameters": [
+                "",
+                ""
+              ]
+            }
+          ],
+          "actions": [],
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const logger = new gdjs.Logger(\"CrazyGames SDK\");",
+                "const key = eventsFunctionContext.getArgument(\"Key\").toString();",
+                "const value = eventsFunctionContext.getArgument(\"Value\").toString();",
+                "",
+                "const gameContext = gdjs._crazyGamesExtension.gameContext;",
+                "gameContext[key] = value;",
+                "try {",
+                "    CrazyGames.SDK.game.setGameContext({ ...gameContext });",
+                "} catch (error) {",
+                "    logger.error(\"Unable to set the game context.\", error);",
+                "    gdjs._crazyGamesExtension.setLastError(error);",
+                "}"
+              ],
+              "parameterObjects": "",
+              "useStrict": true,
+              "eventsSheetExpanded": true
+            }
+          ]
+        }
+      ],
+      "parameters": [
+        {
+          "description": "Key",
+          "name": "Key",
+          "type": "string"
+        },
+        {
+          "description": "Value",
+          "name": "Value",
+          "type": "string"
+        }
+      ],
+      "objectGroups": []
+    },
+    {
+      "description": "Remove all the game context values attached to the feedback reports.",
+      "fullName": "Clear the game context",
+      "functionType": "Action",
+      "group": "Game",
+      "name": "ClearGameContext",
+      "sentence": "Clear the game context",
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::Standard",
+          "conditions": [
+            {
+              "type": {
+                "value": "CrazyGamesAdApi::IsSDKLoaded"
+              },
+              "parameters": [
+                "",
+                ""
+              ]
+            }
+          ],
+          "actions": [],
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const logger = new gdjs.Logger(\"CrazyGames SDK\");",
+                "gdjs._crazyGamesExtension.gameContext = {};",
+                "try {",
+                "    CrazyGames.SDK.game.clearGameContext();",
+                "} catch (error) {",
+                "    logger.error(\"Unable to clear the game context.\", error);",
+                "    gdjs._crazyGamesExtension.setLastError(error);",
+                "}"
+              ],
+              "parameterObjects": "",
+              "useStrict": true,
+              "eventsSheetExpanded": true
+            }
+          ]
+        }
+      ],
+      "parameters": [],
+      "objectGroups": []
+    },
+    {
+      "description": "Remove a saved data of the user.",
+      "fullName": "Remove session data",
+      "functionType": "Action",
+      "group": "Data",
+      "name": "RemoveSessionData",
+      "sentence": "Remove the session data with the id: _PARAM1_",
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::Standard",
+          "conditions": [
+            {
+              "type": {
+                "value": "CrazyGamesAdApi::IsSDKLoaded"
+              },
+              "parameters": [
+                "",
+                ""
+              ]
+            }
+          ],
+          "actions": [],
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const logger = new gdjs.Logger(\"CrazyGames SDK\");",
+                "const key = eventsFunctionContext.getArgument(\"Id\").toString();",
+                "try {",
+                "    CrazyGames.SDK.data.removeItem(key);",
+                "} catch (error) {",
+                "    logger.error(\"Unable to remove the data.\", error);",
+                "    gdjs._crazyGamesExtension.setLastError(error);",
+                "}"
+              ],
+              "parameterObjects": "",
+              "useStrict": true,
+              "eventsSheetExpanded": true
+            }
+          ]
+        }
+      ],
+      "parameters": [
+        {
+          "description": "Id",
+          "name": "Id",
+          "type": "string"
+        }
+      ],
+      "objectGroups": []
+    },
+    {
+      "description": "Remove all the saved data of the user. This cannot be undone.",
+      "fullName": "Clear all session data",
+      "functionType": "Action",
+      "group": "Data",
+      "name": "ClearSessionData",
+      "sentence": "Clear all the session data",
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::Standard",
+          "conditions": [
+            {
+              "type": {
+                "value": "CrazyGamesAdApi::IsSDKLoaded"
+              },
+              "parameters": [
+                "",
+                ""
+              ]
+            }
+          ],
+          "actions": [],
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const logger = new gdjs.Logger(\"CrazyGames SDK\");",
+                "try {",
+                "    CrazyGames.SDK.data.clear();",
+                "} catch (error) {",
+                "    logger.error(\"Unable to clear the data.\", error);",
+                "    gdjs._crazyGamesExtension.setLastError(error);",
+                "}"
+              ],
+              "parameterObjects": "",
+              "useStrict": true,
+              "eventsSheetExpanded": true
+            }
+          ]
+        }
+      ],
+      "parameters": [],
+      "objectGroups": []
+    },
+    {
+      "async": true,
+      "description": "Load a page of the friends of the signed-in user into a variable.",
+      "fullName": "Load the friends list",
+      "functionType": "Action",
+      "group": "User",
+      "name": "ListFriends",
+      "sentence": "Load the page _PARAM1_ of the friends list (_PARAM2_ friends per page) into _PARAM3_",
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::Standard",
+          "conditions": [
+            {
+              "type": {
+                "inverted": true,
+                "value": "CrazyGamesAdApi::IsSDKLoaded"
+              },
+              "parameters": [
+                "",
+                ""
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "type": {
+                "value": "BuiltinAsync::ResolveAsyncEventsFunction"
+              },
+              "parameters": [
+                ""
+              ]
+            }
+          ]
+        },
+        {
+          "type": "BuiltinCommonInstructions::Standard",
+          "conditions": [
+            {
+              "type": {
+                "value": "CrazyGamesAdApi::IsSDKLoaded"
+              },
+              "parameters": [
+                "",
+                ""
+              ]
+            }
+          ],
+          "actions": [],
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const logger = new gdjs.Logger(\"CrazyGames SDK\");",
+                "const page = eventsFunctionContext.getArgument(\"Page\");",
+                "const size = eventsFunctionContext.getArgument(\"Size\");",
+                "const resultVariable = eventsFunctionContext.getArgument(\"Result\");",
+                "",
+                "(async () => {",
+                "    try {",
+                "        const friendsPage = await CrazyGames.SDK.user.listFriends({ page, size });",
+                "        resultVariable.fromJSObject(friendsPage);",
+                "    } catch (error) {",
+                "        logger.error(\"Unable to list the friends.\", error);",
+                "        gdjs._crazyGamesExtension.setLastError(error);",
+                "    }",
+                "    eventsFunctionContext.task.resolve();",
+                "})();"
+              ],
+              "parameterObjects": "",
+              "useStrict": true,
+              "eventsSheetExpanded": true
+            }
+          ]
+        }
+      ],
+      "parameters": [
+        {
+          "defaultValue": "1",
+          "description": "Page (starting at 1)",
+          "name": "Page",
+          "type": "expression"
+        },
+        {
+          "defaultValue": "50",
+          "description": "Friends per page (50 at most)",
+          "name": "Size",
+          "type": "expression"
+        },
+        {
+          "description": "Variable where the friends list is stored",
+          "longDescription": "The structure contains `friends` (an array of `id`, `username` and `profilePictureUrl`), `page`, `size`, `hasMore` and `total`.",
+          "name": "Result",
+          "type": "variable"
+        }
+      ],
+      "objectGroups": []
+    },
+    {
+      "async": true,
+      "description": "Submit a score of the player to the game leaderboard. The score is encrypted with the encryption key of the leaderboard, as CrazyGames requires. CrazyGames always accepts the submission and validates the score on its servers.",
+      "fullName": "Submit a score",
+      "functionType": "Action",
+      "group": "User",
+      "name": "SubmitScore",
+      "sentence": "Submit the score _PARAM1_ to the leaderboard (encryption key: _PARAM2_)",
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::Standard",
+          "conditions": [
+            {
+              "type": {
+                "inverted": true,
+                "value": "CrazyGamesAdApi::IsSDKLoaded"
+              },
+              "parameters": [
+                "",
+                ""
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "type": {
+                "value": "BuiltinAsync::ResolveAsyncEventsFunction"
+              },
+              "parameters": [
+                ""
+              ]
+            }
+          ]
+        },
+        {
+          "type": "BuiltinCommonInstructions::Standard",
+          "conditions": [
+            {
+              "type": {
+                "value": "CrazyGamesAdApi::IsSDKLoaded"
+              },
+              "parameters": [
+                "",
+                ""
+              ]
+            }
+          ],
+          "actions": [],
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const logger = new gdjs.Logger(\"CrazyGames SDK\");",
+                "const score = eventsFunctionContext.getArgument(\"Score\");",
+                "const encryptionKey = eventsFunctionContext.getArgument(\"EncryptionKey\");",
+                "",
+                "/**",
+                " * Encrypt the score as the CrazyGames documentation does:",
+                " * base64(IV of 12 bytes + AES-GCM encryption of the score text).",
+                " */",
+                "const encryptScore = async (scoreToEncrypt, base64Key) => {",
+                "    const iv = window.crypto.getRandomValues(new Uint8Array(12));",
+                "    const algorithm = { name: 'AES-GCM', iv };",
+                "    const keyBytes = Uint8Array.from(atob(base64Key), (character) => character.charCodeAt(0));",
+                "    const cryptoKey = await window.crypto.subtle.importKey('raw', keyBytes, algorithm, false, ['encrypt']);",
+                "    const encryptedBuffer = await window.crypto.subtle.encrypt(",
+                "        algorithm,",
+                "        cryptoKey,",
+                "        new TextEncoder().encode(scoreToEncrypt.toString())",
+                "    );",
+                "    const combined = new Uint8Array(iv.length + encryptedBuffer.byteLength);",
+                "    combined.set(iv, 0);",
+                "    combined.set(new Uint8Array(encryptedBuffer), iv.length);",
+                "    return btoa(String.fromCharCode(...combined));",
+                "};",
+                "",
+                "(async () => {",
+                "    try {",
+                "        const encryptedScore = await encryptScore(score, encryptionKey);",
+                "        await CrazyGames.SDK.user.submitScore({ encryptedScore, score });",
+                "    } catch (error) {",
+                "        logger.error(\"Unable to submit the score.\", error);",
+                "        gdjs._crazyGamesExtension.setLastError(error);",
+                "    }",
+                "    eventsFunctionContext.task.resolve();",
+                "})();"
+              ],
+              "parameterObjects": "",
+              "useStrict": true,
+              "eventsSheetExpanded": true
+            }
+          ]
+        }
+      ],
+      "parameters": [
+        {
+          "description": "Score",
+          "name": "Score",
+          "type": "expression"
+        },
+        {
+          "description": "Encryption key",
+          "longDescription": "The encryption key of the leaderboard, set in the CrazyGames Developer Portal (a 32-byte key encoded in base64).",
+          "name": "EncryptionKey",
+          "type": "string"
+        }
+      ],
+      "objectGroups": []
+    },
+    {
+      "description": "Send a completed Xsolla order to the CrazyGames analytics.",
+      "fullName": "Track a Xsolla order",
+      "functionType": "Action",
+      "group": "User",
+      "name": "TrackXsollaOrder",
+      "sentence": "Track the Xsolla order _PARAM1_",
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::Standard",
+          "conditions": [
+            {
+              "type": {
+                "value": "CrazyGamesAdApi::IsSDKLoaded"
+              },
+              "parameters": [
+                "",
+                ""
+              ]
+            }
+          ],
+          "actions": [],
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const logger = new gdjs.Logger(\"CrazyGames SDK\");",
+                "try {",
+                "    const order = JSON.parse(eventsFunctionContext.getArgument(\"Order\"));",
+                "    CrazyGames.SDK.analytics.trackOrder(\"xsolla\", order);",
+                "} catch (error) {",
+                "    logger.error(\"Unable to track the order.\", error);",
+                "    gdjs._crazyGamesExtension.setLastError(error);",
+                "}"
+              ],
+              "parameterObjects": "",
+              "useStrict": true,
+              "eventsSheetExpanded": true
+            }
+          ]
+        }
+      ],
+      "parameters": [
+        {
+          "description": "Order (JSON)",
+          "longDescription": "The order given by Xsolla, once its status is \"done\".",
+          "name": "Order",
+          "type": "string"
+        }
+      ],
+      "objectGroups": []
+    },
+    {
+      "async": true,
+      "description": "Display a banner that takes the best size available in an area. A banner can be refreshed at most every 20 seconds.",
+      "fullName": "Display a responsive banner",
+      "functionType": "Action",
+      "group": "Banners",
+      "name": "DisplayResponsiveBanner",
+      "sentence": "Display a responsive banner: _PARAM1_ at position _PARAM2_ ; _PARAM3_ in an area of _PARAM4_ x _PARAM5_ pixels",
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::Standard",
+          "conditions": [
+            {
+              "type": {
+                "inverted": true,
+                "value": "CrazyGamesAdApi::IsSDKLoaded"
+              },
+              "parameters": [
+                "",
+                ""
+              ]
+            }
+          ],
+          "actions": [
+            {
+              "type": {
+                "value": "BuiltinAsync::ResolveAsyncEventsFunction"
+              },
+              "parameters": [
+                ""
+              ]
+            }
+          ]
+        },
+        {
+          "type": "BuiltinCommonInstructions::Standard",
+          "conditions": [
+            {
+              "type": {
+                "value": "CrazyGamesAdApi::IsSDKLoaded"
+              },
+              "parameters": [
+                "",
+                ""
+              ]
+            }
+          ],
+          "actions": [],
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const logger = new gdjs.Logger(\"CrazyGames SDK\");",
+                "const bannerName = eventsFunctionContext.getArgument(\"BannerName\");",
+                "const positionX = eventsFunctionContext.getArgument(\"PositionX\");",
+                "const positionY = eventsFunctionContext.getArgument(\"PositionY\");",
+                "const width = eventsFunctionContext.getArgument(\"Width\");",
+                "const height = eventsFunctionContext.getArgument(\"Height\");",
+                "",
+                "// Create a container for the banner if needed.",
+                "// x, y coordinates are from the top left of the screen.",
+                "let container = document.getElementById(bannerName);",
+                "if (container === null) {",
+                "    container = document.createElement('div');",
+                "    container.id = bannerName;",
+                "    const body = document.getElementsByTagName(\"body\")[0];",
+                "    // Insert the new container in first position in the body",
+                "    body.insertBefore(container, body.firstChild);",
+                "}",
+                "container.setAttribute(\"style\", \"pointer-events: none; position:fixed; z-index:1; width: \" + width + \"px; height: \" + height + \"px;left:\" + positionX + \"px; top:\" + positionY + \"px;\");",
+                "",
+                "(async () => {",
+                "    try {",
+                "        await CrazyGames.SDK.banner.requestResponsiveBanner(bannerName);",
+                "    } catch (error) {",
+                "        logger.error(\"Error on request responsive banner.\", error);",
+                "        gdjs._crazyGamesExtension.setLastError(error);",
+                "    }",
+                "    eventsFunctionContext.task.resolve();",
+                "})();"
+              ],
+              "parameterObjects": "",
+              "useStrict": true,
+              "eventsSheetExpanded": true
+            }
+          ]
+        }
+      ],
+      "parameters": [
+        {
+          "description": "Banner name",
+          "name": "BannerName",
+          "type": "string"
+        },
+        {
+          "description": "Position X",
+          "name": "PositionX",
+          "type": "expression"
+        },
+        {
+          "description": "Position Y",
+          "name": "PositionY",
+          "type": "expression"
+        },
+        {
+          "description": "Area width",
+          "name": "Width",
+          "type": "expression"
+        },
+        {
+          "description": "Area height",
+          "name": "Height",
+          "type": "expression"
+        }
+      ],
       "objectGroups": []
     }
   ],
@@ -2442,6 +3316,15 @@
           },
           {
             "functionName": "GenerateXsollaToken"
+          },
+          {
+            "functionName": "ListFriends"
+          },
+          {
+            "functionName": "SubmitScore"
+          },
+          {
+            "functionName": "TrackXsollaOrder"
           }
         ]
       },
@@ -2459,6 +3342,9 @@
           },
           {
             "functionName": "Environment"
+          },
+          {
+            "functionName": "LastErrorCode"
           }
         ]
       },
@@ -2503,6 +3389,33 @@
           },
           {
             "functionName": "InviteParam"
+          },
+          {
+            "functionName": "UpdateRoom"
+          },
+          {
+            "functionName": "LeftRoom"
+          },
+          {
+            "functionName": "InviteAccepted"
+          },
+          {
+            "functionName": "AcceptedInviteParam"
+          },
+          {
+            "functionName": "IsStartedFromInvite"
+          },
+          {
+            "functionName": "ReportProgress"
+          },
+          {
+            "functionName": "IsOfflineMode"
+          },
+          {
+            "functionName": "SetGameContextValue"
+          },
+          {
+            "functionName": "ClearGameContext"
           }
         ]
       },
@@ -2543,6 +3456,9 @@
           },
           {
             "functionName": "HideAllBanners"
+          },
+          {
+            "functionName": "DisplayResponsiveBanner"
           }
         ]
       },
@@ -2554,6 +3470,12 @@
           },
           {
             "functionName": "SessionData"
+          },
+          {
+            "functionName": "RemoveSessionData"
+          },
+          {
+            "functionName": "ClearSessionData"
           }
         ]
       }
