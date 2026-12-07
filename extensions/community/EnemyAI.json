@@ -121,6 +121,31 @@
       "name": "CarRayY",
       "type": "number",
       "value": 0
+    },
+    {
+      "name": "RoadX",
+      "type": "array",
+      "children": []
+    },
+    {
+      "name": "RoadY",
+      "type": "array",
+      "children": []
+    },
+    {
+      "name": "RoadLinkA",
+      "type": "array",
+      "children": []
+    },
+    {
+      "name": "RoadLinkB",
+      "type": "array",
+      "children": []
+    },
+    {
+      "name": "RoadLinkLength",
+      "type": "array",
+      "children": []
     }
   ],
   "eventsFunctions": [
@@ -304,6 +329,437 @@
       ],
       "objectGroups": [],
       "description": "Make enemy cars avoid obstacles: like the action \"Avoid obstacles\" of the movement, but the obstacles can be a group that contains the cars (all the cars of the scene). Call this action every frame, without condition.",
+      "group": "Enemy actions"
+    },
+    {
+      "fullName": "Enemies (3D car): use roads",
+      "functionType": "Action",
+      "name": "Car3DEnemiesUseRoads",
+      "sentence": "Enemy cars use the roads through _PARAM1_ (linked up to _PARAM3_ pixels apart, not through _PARAM2_)",
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::Standard",
+          "conditions": [],
+          "actions": [
+            {
+              "type": {
+                "value": "ClearVariableChildren"
+              },
+              "parameters": [
+                "RoadX"
+              ]
+            },
+            {
+              "type": {
+                "value": "ClearVariableChildren"
+              },
+              "parameters": [
+                "RoadY"
+              ]
+            },
+            {
+              "type": {
+                "value": "ClearVariableChildren"
+              },
+              "parameters": [
+                "RoadLinkA"
+              ]
+            },
+            {
+              "type": {
+                "value": "ClearVariableChildren"
+              },
+              "parameters": [
+                "RoadLinkB"
+              ]
+            },
+            {
+              "type": {
+                "value": "ClearVariableChildren"
+              },
+              "parameters": [
+                "RoadLinkLength"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "BuiltinCommonInstructions::ForEach",
+          "object": "RoadPoints",
+          "conditions": [],
+          "actions": [
+            {
+              "type": {
+                "value": "PushNumber"
+              },
+              "parameters": [
+                "RoadX",
+                "RoadPoints.CenterX()"
+              ]
+            },
+            {
+              "type": {
+                "value": "PushNumber"
+              },
+              "parameters": [
+                "RoadY",
+                "RoadPoints.CenterY()"
+              ]
+            }
+          ],
+          "events": []
+        },
+        {
+          "type": "BuiltinCommonInstructions::Comment",
+          "color": {
+            "b": 109,
+            "g": 230,
+            "r": 255,
+            "textB": 0,
+            "textG": 0,
+            "textR": 0
+          },
+          "comment": "Two road points are linked when they are closer than the link distance, with no obstacle on the line between them and no other road point on the way (along a straight road, each point is linked to the next one only)."
+        },
+        {
+          "type": "BuiltinCommonInstructions::Standard",
+          "conditions": [],
+          "actions": [],
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Repeat",
+              "repeatExpression": "VariableChildCount(RoadX)",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "OtherIndex",
+                    "=",
+                    "RoadIndex + 1"
+                  ]
+                }
+              ],
+              "events": [
+                {
+                  "type": "BuiltinCommonInstructions::Repeat",
+                  "repeatExpression": "VariableChildCount(RoadX) - RoadIndex - 1",
+                  "conditions": [],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "LinkLength",
+                        "=",
+                        "DistanceBetweenPositions(RoadX[RoadIndex], RoadY[RoadIndex], RoadX[OtherIndex], RoadY[OtherIndex])"
+                      ]
+                    }
+                  ],
+                  "events": [
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [
+                        {
+                          "type": {
+                            "value": "BuiltinCommonInstructions::CompareNumbers"
+                          },
+                          "parameters": [
+                            "LinkLength",
+                            "<=",
+                            "LinkDistance"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "BuiltinCommonInstructions::CompareNumbers"
+                          },
+                          "parameters": [
+                            "LinkLength",
+                            ">",
+                            "1"
+                          ]
+                        }
+                      ],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "IsClear",
+                            "=",
+                            "1"
+                          ]
+                        }
+                      ],
+                      "events": [
+                        {
+                          "type": "BuiltinCommonInstructions::Standard",
+                          "conditions": [
+                            {
+                              "type": {
+                                "value": "RaycastToPosition"
+                              },
+                              "parameters": [
+                                "Obstacles",
+                                "RoadX[RoadIndex]",
+                                "RoadY[RoadIndex]",
+                                "RoadX[OtherIndex]",
+                                "RoadY[OtherIndex]",
+                                "CarRayX",
+                                "CarRayY",
+                                ""
+                              ]
+                            }
+                          ],
+                          "actions": [
+                            {
+                              "type": {
+                                "value": "SetNumberVariable"
+                              },
+                              "parameters": [
+                                "IsClear",
+                                "=",
+                                "0"
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "BuiltinCommonInstructions::Standard",
+                          "conditions": [
+                            {
+                              "type": {
+                                "value": "NumberVariable"
+                              },
+                              "parameters": [
+                                "IsClear",
+                                "=",
+                                "1"
+                              ]
+                            }
+                          ],
+                          "actions": [
+                            {
+                              "type": {
+                                "value": "SetNumberVariable"
+                              },
+                              "parameters": [
+                                "ThirdIndex",
+                                "=",
+                                "0"
+                              ]
+                            }
+                          ],
+                          "events": [
+                            {
+                              "type": "BuiltinCommonInstructions::Repeat",
+                              "repeatExpression": "VariableChildCount(RoadX)",
+                              "conditions": [],
+                              "actions": [],
+                              "events": [
+                                {
+                                  "type": "BuiltinCommonInstructions::Standard",
+                                  "conditions": [
+                                    {
+                                      "type": {
+                                        "value": "BuiltinCommonInstructions::CompareNumbers"
+                                      },
+                                      "parameters": [
+                                        "ThirdIndex",
+                                        "!=",
+                                        "RoadIndex"
+                                      ]
+                                    },
+                                    {
+                                      "type": {
+                                        "value": "BuiltinCommonInstructions::CompareNumbers"
+                                      },
+                                      "parameters": [
+                                        "ThirdIndex",
+                                        "!=",
+                                        "OtherIndex"
+                                      ]
+                                    },
+                                    {
+                                      "type": {
+                                        "value": "BuiltinCommonInstructions::CompareNumbers"
+                                      },
+                                      "parameters": [
+                                        "DistanceBetweenPositions(RoadX[RoadIndex], RoadY[RoadIndex], RoadX[ThirdIndex], RoadY[ThirdIndex]) + DistanceBetweenPositions(RoadX[ThirdIndex], RoadY[ThirdIndex], RoadX[OtherIndex], RoadY[OtherIndex])",
+                                        "<",
+                                        "LinkLength * 1.05"
+                                      ]
+                                    }
+                                  ],
+                                  "actions": [
+                                    {
+                                      "type": {
+                                        "value": "SetNumberVariable"
+                                      },
+                                      "parameters": [
+                                        "IsClear",
+                                        "=",
+                                        "0"
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "BuiltinCommonInstructions::Standard",
+                                  "conditions": [],
+                                  "actions": [
+                                    {
+                                      "type": {
+                                        "value": "SetNumberVariable"
+                                      },
+                                      "parameters": [
+                                        "ThirdIndex",
+                                        "+",
+                                        "1"
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "BuiltinCommonInstructions::Standard",
+                          "conditions": [
+                            {
+                              "type": {
+                                "value": "NumberVariable"
+                              },
+                              "parameters": [
+                                "IsClear",
+                                "=",
+                                "1"
+                              ]
+                            }
+                          ],
+                          "actions": [
+                            {
+                              "type": {
+                                "value": "PushNumber"
+                              },
+                              "parameters": [
+                                "RoadLinkA",
+                                "RoadIndex"
+                              ]
+                            },
+                            {
+                              "type": {
+                                "value": "PushNumber"
+                              },
+                              "parameters": [
+                                "RoadLinkB",
+                                "OtherIndex"
+                              ]
+                            },
+                            {
+                              "type": {
+                                "value": "PushNumber"
+                              },
+                              "parameters": [
+                                "RoadLinkLength",
+                                "LinkLength"
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "OtherIndex",
+                            "+",
+                            "1"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "RoadIndex",
+                        "+",
+                        "1"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "variables": [
+            {
+              "name": "RoadIndex",
+              "type": "number",
+              "value": 0
+            },
+            {
+              "name": "OtherIndex",
+              "type": "number",
+              "value": 0
+            },
+            {
+              "name": "ThirdIndex",
+              "type": "number",
+              "value": 0
+            },
+            {
+              "name": "LinkLength",
+              "type": "number",
+              "value": 0
+            },
+            {
+              "name": "IsClear",
+              "type": "number",
+              "value": 0
+            }
+          ]
+        }
+      ],
+      "parameters": [
+        {
+          "description": "Road points (at the crossings and bends)",
+          "name": "RoadPoints",
+          "type": "objectList"
+        },
+        {
+          "description": "Obstacles that cut the links (buildings, walls)",
+          "name": "Obstacles",
+          "type": "objectList"
+        },
+        {
+          "description": "Link distance (in pixels): the longest road between two road points. For example 1300 in a town with a crossing every 1200 pixels",
+          "name": "LinkDistance",
+          "type": "expression"
+        }
+      ],
+      "objectGroups": [],
+      "description": "Give the roads of the scene to the enemy cars: put an object (a marker, that can be hidden) at each crossing and bend of the roads. Road points closer than the link distance, with no obstacle between them, are linked. A car that does not see its target close by, with nothing in between, drives to it along the roads (the shortest way), then chases it straight. Call this action once, at the beginning of the scene.",
       "group": "Enemy actions"
     }
   ],
@@ -34092,6 +34548,36 @@
                             "=",
                             "RandomWithStep(-1, 1, 2)"
                           ]
+                        },
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "RoadNode",
+                            "=",
+                            "-1"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "RoadDirectA",
+                            "=",
+                            "-1"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "RoadSightTime",
+                            "=",
+                            "1000"
+                          ]
                         }
                       ]
                     }
@@ -34572,6 +35058,16 @@
                           },
                           "parameters": [
                             "IsOnPath",
+                            "False",
+                            ""
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "SetBooleanVariable"
+                          },
+                          "parameters": [
+                            "IsOnRoad",
                             "False",
                             ""
                           ]
@@ -35502,6 +35998,281 @@
                       ]
                     },
                     {
+                      "type": "BuiltinCommonInstructions::Comment",
+                      "color": {
+                        "b": 109,
+                        "g": 230,
+                        "r": 255,
+                        "textB": 0,
+                        "textG": 0,
+                        "textR": 0
+                      },
+                      "comment": "With roads (\"Enemies (3D car): use roads\"): chasing, or going back home, it drives along the roads, unless the goal is close with nothing in between."
+                    },
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "SetBooleanVariable"
+                          },
+                          "parameters": [
+                            "IsRouting",
+                            "False",
+                            ""
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [
+                        {
+                          "type": {
+                            "value": "BuiltinCommonInstructions::CompareNumbers"
+                          },
+                          "parameters": [
+                            "VariableChildCount(RoadX)",
+                            ">=",
+                            "2"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "BuiltinCommonInstructions::Or"
+                          },
+                          "parameters": [],
+                          "subInstructions": [
+                            {
+                              "type": {
+                                "value": "StringVariable"
+                              },
+                              "parameters": [
+                                "State",
+                                "=",
+                                "\"Chase\""
+                              ]
+                            },
+                            {
+                              "type": {
+                                "value": "StringVariable"
+                              },
+                              "parameters": [
+                                "State",
+                                "=",
+                                "\"Attack\""
+                              ]
+                            },
+                            {
+                              "type": {
+                                "value": "StringVariable"
+                              },
+                              "parameters": [
+                                "State",
+                                "=",
+                                "\"Return\""
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "NumberVariable"
+                          },
+                          "parameters": [
+                            "RamPhase",
+                            "=",
+                            "0"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "NumberVariable"
+                          },
+                          "parameters": [
+                            "ShouldMove",
+                            "=",
+                            "1"
+                          ]
+                        }
+                      ],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "SetBooleanVariable"
+                          },
+                          "parameters": [
+                            "IsRouting",
+                            "True",
+                            ""
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "RoadGoalX",
+                            "=",
+                            "DesiredX"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "RoadGoalY",
+                            "=",
+                            "DesiredY"
+                          ]
+                        }
+                      ],
+                      "events": [
+                        {
+                          "type": "BuiltinCommonInstructions::Comment",
+                          "color": {
+                            "b": 109,
+                            "g": 230,
+                            "r": 255,
+                            "textB": 0,
+                            "textG": 0,
+                            "textR": 0
+                          },
+                          "comment": "Chasing: toward where the target will be when the car gets near (at most 1.5 second ahead)."
+                        },
+                        {
+                          "type": "BuiltinCommonInstructions::Standard",
+                          "conditions": [
+                            {
+                              "type": {
+                                "value": "BuiltinCommonInstructions::Or"
+                              },
+                              "parameters": [],
+                              "subInstructions": [
+                                {
+                                  "type": {
+                                    "value": "StringVariable"
+                                  },
+                                  "parameters": [
+                                    "State",
+                                    "=",
+                                    "\"Chase\""
+                                  ]
+                                },
+                                {
+                                  "type": {
+                                    "value": "StringVariable"
+                                  },
+                                  "parameters": [
+                                    "State",
+                                    "=",
+                                    "\"Attack\""
+                                  ]
+                                }
+                              ]
+                            }
+                          ],
+                          "actions": [
+                            {
+                              "type": {
+                                "value": "SetNumberVariable"
+                              },
+                              "parameters": [
+                                "RoadGoalX",
+                                "=",
+                                "TargetX + TargetVX * clamp(TargetDistance / max(150, RunSpeed), 0, 1.5)"
+                              ]
+                            },
+                            {
+                              "type": {
+                                "value": "SetNumberVariable"
+                              },
+                              "parameters": [
+                                "RoadGoalY",
+                                "=",
+                                "TargetY + TargetVY * clamp(TargetDistance / max(150, RunSpeed), 0, 1.5)"
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "BuiltinCommonInstructions::Standard",
+                          "conditions": [],
+                          "actions": [
+                            {
+                              "type": {
+                                "value": "EnemyAI::Car3DEnemyMovement::FollowRoads"
+                              },
+                              "parameters": [
+                                "Object",
+                                "Behavior",
+                                ""
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [
+                        {
+                          "type": {
+                            "value": "BooleanVariable"
+                          },
+                          "parameters": [
+                            "IsRouting",
+                            "False",
+                            ""
+                          ]
+                        }
+                      ],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "RoadNode",
+                            "=",
+                            "-1"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "IsRoadDirect",
+                            "=",
+                            "1"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "RoadTimer",
+                            "=",
+                            "0"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "RoadDirectA",
+                            "=",
+                            "-1"
+                          ]
+                        }
+                      ]
+                    },
+                    {
                       "type": "BuiltinCommonInstructions::Standard",
                       "conditions": [
                         {
@@ -35855,6 +36626,16 @@
                                 "False",
                                 ""
                               ]
+                            },
+                            {
+                              "type": {
+                                "value": "BooleanVariable"
+                              },
+                              "parameters": [
+                                "IsOnRoad",
+                                "False",
+                                ""
+                              ]
                             }
                           ],
                           "actions": [],
@@ -35981,6 +36762,191 @@
                                   "type": "number",
                                   "value": 0
                                 }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "BuiltinCommonInstructions::Standard",
+                          "conditions": [
+                            {
+                              "type": {
+                                "value": "BooleanVariable"
+                              },
+                              "parameters": [
+                                "IsOnRoad",
+                                "True",
+                                ""
+                              ]
+                            },
+                            {
+                              "type": {
+                                "value": "BuiltinCommonInstructions::CompareNumbers"
+                              },
+                              "parameters": [
+                                "min(LeftClearance, RightClearance)",
+                                ">=",
+                                "CarLength * 2.5"
+                              ]
+                            }
+                          ],
+                          "actions": [
+                            {
+                              "type": {
+                                "value": "SetNumberVariable"
+                              },
+                              "parameters": [
+                                "NoThreePointTurn",
+                                "=",
+                                "1"
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "BuiltinCommonInstructions::Comment",
+                          "color": {
+                            "b": 109,
+                            "g": 230,
+                            "r": 255,
+                            "textB": 0,
+                            "textG": 0,
+                            "textR": 0
+                          },
+                          "comment": "A target close by that drives around the car: it turns forward after it, in the open, and after a 3-point turn for a while (it would back and forth after it)."
+                        },
+                        {
+                          "type": "BuiltinCommonInstructions::Standard",
+                          "conditions": [
+                            {
+                              "type": {
+                                "value": "BooleanVariable"
+                              },
+                              "parameters": [
+                                "IsTurningAround",
+                                "True",
+                                ""
+                              ]
+                            }
+                          ],
+                          "actions": [
+                            {
+                              "type": {
+                                "value": "SetNumberVariable"
+                              },
+                              "parameters": [
+                                "TurnAroundHold",
+                                "=",
+                                "5"
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "BuiltinCommonInstructions::Standard",
+                          "conditions": [],
+                          "actions": [
+                            {
+                              "type": {
+                                "value": "SetNumberVariable"
+                              },
+                              "parameters": [
+                                "TurnAroundHold",
+                                "-",
+                                "TimeDelta()"
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "BuiltinCommonInstructions::Standard",
+                          "conditions": [
+                            {
+                              "type": {
+                                "value": "BuiltinCommonInstructions::Or"
+                              },
+                              "parameters": [],
+                              "subInstructions": [
+                                {
+                                  "type": {
+                                    "value": "StringVariable"
+                                  },
+                                  "parameters": [
+                                    "State",
+                                    "=",
+                                    "\"Chase\""
+                                  ]
+                                },
+                                {
+                                  "type": {
+                                    "value": "StringVariable"
+                                  },
+                                  "parameters": [
+                                    "State",
+                                    "=",
+                                    "\"Attack\""
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": {
+                                "value": "BuiltinCommonInstructions::CompareNumbers"
+                              },
+                              "parameters": [
+                                "TargetDistance",
+                                "<",
+                                "CarLength * 6"
+                              ]
+                            },
+                            {
+                              "type": {
+                                "value": "NumberVariable"
+                              },
+                              "parameters": [
+                                "TargetSpeed",
+                                ">",
+                                "80"
+                              ]
+                            },
+                            {
+                              "type": {
+                                "value": "BuiltinCommonInstructions::Or"
+                              },
+                              "parameters": [],
+                              "subInstructions": [
+                                {
+                                  "type": {
+                                    "value": "NumberVariable"
+                                  },
+                                  "parameters": [
+                                    "TurnAroundHold",
+                                    ">",
+                                    "0"
+                                  ]
+                                },
+                                {
+                                  "type": {
+                                    "value": "BuiltinCommonInstructions::CompareNumbers"
+                                  },
+                                  "parameters": [
+                                    "min(LeftClearance, RightClearance)",
+                                    ">=",
+                                    "CarLength * 2"
+                                  ]
+                                }
+                              ]
+                            }
+                          ],
+                          "actions": [
+                            {
+                              "type": {
+                                "value": "SetNumberVariable"
+                              },
+                              "parameters": [
+                                "NoThreePointTurn",
+                                "=",
+                                "1"
                               ]
                             }
                           ]
@@ -36806,6 +37772,75 @@
                             "Ray2Distance",
                             "=",
                             "CarLength + CarLength * 2 + pow(max(0, ForwardSpeed), 2) / (2 * PlanDeceleration)"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "BuiltinCommonInstructions::Comment",
+                      "color": {
+                        "b": 109,
+                        "g": 230,
+                        "r": 255,
+                        "textB": 0,
+                        "textG": 0,
+                        "textR": 0
+                      },
+                      "comment": "Along the roads: to the aimed point on the road, then on along the road (the walls of a bend ahead are not in the way)."
+                    },
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [
+                        {
+                          "type": {
+                            "value": "BooleanVariable"
+                          },
+                          "parameters": [
+                            "IsOnRoad",
+                            "True",
+                            ""
+                          ]
+                        }
+                      ],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "Ray1X",
+                            "=",
+                            "DesiredX"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "Ray1Y",
+                            "=",
+                            "DesiredY"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "Ray2X",
+                            "=",
+                            "DesiredX + RoadRayDirX * max(CarLength, Ray2Distance - DistanceBetweenPositions(Object.CenterX(), Object.CenterY(), DesiredX, DesiredY))"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "Ray2Y",
+                            "=",
+                            "DesiredY + RoadRayDirY * max(CarLength, Ray2Distance - DistanceBetweenPositions(Object.CenterX(), Object.CenterY(), DesiredX, DesiredY))"
                           ]
                         }
                       ]
@@ -44627,6 +45662,3073 @@
           "private": true
         },
         {
+          "fullName": "Follow the roads",
+          "functionType": "Action",
+          "name": "FollowRoads",
+          "sentence": "_PARAM0_ follows the roads",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "RoadTimer",
+                    "-",
+                    "TimeDelta()"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "RoadSince",
+                    "+",
+                    "TimeDelta()"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "RoadSightTime",
+                    "+",
+                    "TimeDelta()"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Comment",
+              "color": {
+                "b": 109,
+                "g": 230,
+                "r": 255,
+                "textB": 0,
+                "textG": 0,
+                "textR": 0
+              },
+              "comment": "The shortest ways to the goal, again when it moved (at most 3 times per second), when the car is far from its way (pushed away, or moved to another place), or every second."
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "IsReplanning",
+                    "=",
+                    "0"
+                  ]
+                }
+              ],
+              "events": [
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "NumberVariable"
+                      },
+                      "parameters": [
+                        "RoadTimer",
+                        "<=",
+                        "0"
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "IsReplanning",
+                        "=",
+                        "1"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "BuiltinCommonInstructions::And"
+                      },
+                      "parameters": [],
+                      "subInstructions": [
+                        {
+                          "type": {
+                            "value": "BuiltinCommonInstructions::CompareNumbers"
+                          },
+                          "parameters": [
+                            "DistanceBetweenPositions(RoadGoalX, RoadGoalY, RoadCostX, RoadCostY)",
+                            ">",
+                            "CarLength * 1.5"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "NumberVariable"
+                          },
+                          "parameters": [
+                            "RoadSince",
+                            ">",
+                            "0.3"
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "IsReplanning",
+                        "=",
+                        "1"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "BuiltinCommonInstructions::And"
+                      },
+                      "parameters": [],
+                      "subInstructions": [
+                        {
+                          "type": {
+                            "value": "NumberVariable"
+                          },
+                          "parameters": [
+                            "RoadNode",
+                            ">=",
+                            "0"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "NumberVariable"
+                          },
+                          "parameters": [
+                            "IsRoadDirect",
+                            "=",
+                            "0"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "NumberVariable"
+                          },
+                          "parameters": [
+                            "RoadSince",
+                            ">",
+                            "0.3"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "BuiltinCommonInstructions::CompareNumbers"
+                          },
+                          "parameters": [
+                            "DistanceBetweenPositions(Object.CenterX(), Object.CenterY(), (RoadFromX) + ((RoadX[RoadNode]) - (RoadFromX)) * clamp(((Object.CenterX()) - (RoadFromX)) * ((RoadX[RoadNode]) - (RoadFromX)) + ((Object.CenterY()) - (RoadFromY)) * ((RoadY[RoadNode]) - (RoadFromY)), 0, pow((RoadX[RoadNode]) - (RoadFromX), 2) + pow((RoadY[RoadNode]) - (RoadFromY), 2)) / max(1, pow((RoadX[RoadNode]) - (RoadFromX), 2) + pow((RoadY[RoadNode]) - (RoadFromY), 2)), (RoadFromY) + ((RoadY[RoadNode]) - (RoadFromY)) * clamp(((Object.CenterX()) - (RoadFromX)) * ((RoadX[RoadNode]) - (RoadFromX)) + ((Object.CenterY()) - (RoadFromY)) * ((RoadY[RoadNode]) - (RoadFromY)), 0, pow((RoadX[RoadNode]) - (RoadFromX), 2) + pow((RoadY[RoadNode]) - (RoadFromY), 2)) / max(1, pow((RoadX[RoadNode]) - (RoadFromX), 2) + pow((RoadY[RoadNode]) - (RoadFromY), 2)))",
+                            ">",
+                            "CarLength * 3"
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "IsReplanning",
+                        "=",
+                        "1"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "BuiltinCommonInstructions::CompareNumbers"
+                      },
+                      "parameters": [
+                        "Object.VariableChildCount(__EnemyAI.RoadCost)",
+                        "!=",
+                        "VariableChildCount(RoadX)"
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "IsReplanning",
+                        "=",
+                        "1"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "NumberVariable"
+                      },
+                      "parameters": [
+                        "IsReplanning",
+                        "=",
+                        "1"
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "RoadSince",
+                        "=",
+                        "0"
+                      ]
+                    }
+                  ],
+                  "events": [
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "RoadCostX",
+                            "=",
+                            "RoadGoalX"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "RoadCostY",
+                            "=",
+                            "RoadGoalY"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "RoadTimer",
+                            "=",
+                            "1"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "ObjectVariableClearChildren"
+                          },
+                          "parameters": [
+                            "Object",
+                            "__EnemyAI.RoadCost"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "BestDistance",
+                            "=",
+                            "1000000000"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "RoadGoalA",
+                            "=",
+                            "-1"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "RoadGoalB",
+                            "=",
+                            "-1"
+                          ]
+                        }
+                      ],
+                      "events": [
+                        {
+                          "type": "BuiltinCommonInstructions::Repeat",
+                          "repeatExpression": "VariableChildCount(RoadLinkA)",
+                          "conditions": [],
+                          "actions": [
+                            {
+                              "type": {
+                                "value": "SetNumberVariable"
+                              },
+                              "parameters": [
+                                "NearA",
+                                "=",
+                                "RoadLinkA[LinkIndex]"
+                              ]
+                            },
+                            {
+                              "type": {
+                                "value": "SetNumberVariable"
+                              },
+                              "parameters": [
+                                "NearB",
+                                "=",
+                                "RoadLinkB[LinkIndex]"
+                              ]
+                            },
+                            {
+                              "type": {
+                                "value": "SetNumberVariable"
+                              },
+                              "parameters": [
+                                "Distance",
+                                "=",
+                                "DistanceBetweenPositions(RoadGoalX, RoadGoalY, (RoadX[NearA]) + ((RoadX[NearB]) - (RoadX[NearA])) * clamp(((RoadGoalX) - (RoadX[NearA])) * ((RoadX[NearB]) - (RoadX[NearA])) + ((RoadGoalY) - (RoadY[NearA])) * ((RoadY[NearB]) - (RoadY[NearA])), 0, pow((RoadX[NearB]) - (RoadX[NearA]), 2) + pow((RoadY[NearB]) - (RoadY[NearA]), 2)) / max(1, pow((RoadX[NearB]) - (RoadX[NearA]), 2) + pow((RoadY[NearB]) - (RoadY[NearA]), 2)), (RoadY[NearA]) + ((RoadY[NearB]) - (RoadY[NearA])) * clamp(((RoadGoalX) - (RoadX[NearA])) * ((RoadX[NearB]) - (RoadX[NearA])) + ((RoadGoalY) - (RoadY[NearA])) * ((RoadY[NearB]) - (RoadY[NearA])), 0, pow((RoadX[NearB]) - (RoadX[NearA]), 2) + pow((RoadY[NearB]) - (RoadY[NearA]), 2)) / max(1, pow((RoadX[NearB]) - (RoadX[NearA]), 2) + pow((RoadY[NearB]) - (RoadY[NearA]), 2)))"
+                              ]
+                            }
+                          ],
+                          "events": [
+                            {
+                              "type": "BuiltinCommonInstructions::Standard",
+                              "conditions": [
+                                {
+                                  "type": {
+                                    "value": "BuiltinCommonInstructions::CompareNumbers"
+                                  },
+                                  "parameters": [
+                                    "Distance",
+                                    "<",
+                                    "BestDistance"
+                                  ]
+                                }
+                              ],
+                              "actions": [
+                                {
+                                  "type": {
+                                    "value": "SetNumberVariable"
+                                  },
+                                  "parameters": [
+                                    "BestDistance",
+                                    "=",
+                                    "Distance"
+                                  ]
+                                },
+                                {
+                                  "type": {
+                                    "value": "SetNumberVariable"
+                                  },
+                                  "parameters": [
+                                    "RoadGoalA",
+                                    "=",
+                                    "NearA"
+                                  ]
+                                },
+                                {
+                                  "type": {
+                                    "value": "SetNumberVariable"
+                                  },
+                                  "parameters": [
+                                    "RoadGoalB",
+                                    "=",
+                                    "NearB"
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "BuiltinCommonInstructions::Standard",
+                              "conditions": [],
+                              "actions": [
+                                {
+                                  "type": {
+                                    "value": "SetNumberVariable"
+                                  },
+                                  "parameters": [
+                                    "LinkIndex",
+                                    "+",
+                                    "1"
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ],
+                      "variables": [
+                        {
+                          "name": "LinkIndex",
+                          "type": "number",
+                          "value": 0
+                        },
+                        {
+                          "name": "NearA",
+                          "type": "number",
+                          "value": 0
+                        },
+                        {
+                          "name": "NearB",
+                          "type": "number",
+                          "value": 0
+                        },
+                        {
+                          "name": "Distance",
+                          "type": "number",
+                          "value": 0
+                        },
+                        {
+                          "name": "BestDistance",
+                          "type": "number",
+                          "value": 0
+                        }
+                      ]
+                    },
+                    {
+                      "type": "BuiltinCommonInstructions::Repeat",
+                      "repeatExpression": "VariableChildCount(RoadX)",
+                      "conditions": [],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "ObjectVariablePushNumber"
+                          },
+                          "parameters": [
+                            "Object",
+                            "__EnemyAI.RoadCost",
+                            "1000000000"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [
+                        {
+                          "type": {
+                            "value": "NumberVariable"
+                          },
+                          "parameters": [
+                            "RoadGoalA",
+                            ">=",
+                            "0"
+                          ]
+                        }
+                      ],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "SetNumberObjectVariable"
+                          },
+                          "parameters": [
+                            "Object",
+                            "__EnemyAI.RoadCost[RoadGoalA]",
+                            "=",
+                            "DistanceBetweenPositions(RoadX[RoadGoalA], RoadY[RoadGoalA], RoadGoalX, RoadGoalY)"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "SetNumberObjectVariable"
+                          },
+                          "parameters": [
+                            "Object",
+                            "__EnemyAI.RoadCost[RoadGoalB]",
+                            "=",
+                            "DistanceBetweenPositions(RoadX[RoadGoalB], RoadY[RoadGoalB], RoadGoalX, RoadGoalY)"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [],
+                      "actions": [],
+                      "events": [
+                        {
+                          "type": "BuiltinCommonInstructions::Repeat",
+                          "repeatExpression": "VariableChildCount(RoadX)",
+                          "conditions": [
+                            {
+                              "type": {
+                                "value": "NumberVariable"
+                              },
+                              "parameters": [
+                                "IsChanged",
+                                "=",
+                                "1"
+                              ]
+                            }
+                          ],
+                          "actions": [
+                            {
+                              "type": {
+                                "value": "SetNumberVariable"
+                              },
+                              "parameters": [
+                                "IsChanged",
+                                "=",
+                                "0"
+                              ]
+                            },
+                            {
+                              "type": {
+                                "value": "SetNumberVariable"
+                              },
+                              "parameters": [
+                                "LinkIndex",
+                                "=",
+                                "0"
+                              ]
+                            }
+                          ],
+                          "events": [
+                            {
+                              "type": "BuiltinCommonInstructions::Repeat",
+                              "repeatExpression": "VariableChildCount(RoadLinkA)",
+                              "conditions": [],
+                              "actions": [
+                                {
+                                  "type": {
+                                    "value": "SetNumberVariable"
+                                  },
+                                  "parameters": [
+                                    "LinkA",
+                                    "=",
+                                    "RoadLinkA[LinkIndex]"
+                                  ]
+                                },
+                                {
+                                  "type": {
+                                    "value": "SetNumberVariable"
+                                  },
+                                  "parameters": [
+                                    "LinkB",
+                                    "=",
+                                    "RoadLinkB[LinkIndex]"
+                                  ]
+                                }
+                              ],
+                              "events": [
+                                {
+                                  "type": "BuiltinCommonInstructions::Standard",
+                                  "conditions": [
+                                    {
+                                      "type": {
+                                        "value": "BuiltinCommonInstructions::CompareNumbers"
+                                      },
+                                      "parameters": [
+                                        "Object.Variable(__EnemyAI.RoadCost[LinkA]) + RoadLinkLength[LinkIndex]",
+                                        "<",
+                                        "Object.Variable(__EnemyAI.RoadCost[LinkB])"
+                                      ]
+                                    }
+                                  ],
+                                  "actions": [
+                                    {
+                                      "type": {
+                                        "value": "SetNumberObjectVariable"
+                                      },
+                                      "parameters": [
+                                        "Object",
+                                        "__EnemyAI.RoadCost[LinkB]",
+                                        "=",
+                                        "Object.Variable(__EnemyAI.RoadCost[LinkA]) + RoadLinkLength[LinkIndex]"
+                                      ]
+                                    },
+                                    {
+                                      "type": {
+                                        "value": "SetNumberVariable"
+                                      },
+                                      "parameters": [
+                                        "IsChanged",
+                                        "=",
+                                        "1"
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "BuiltinCommonInstructions::Standard",
+                                  "conditions": [
+                                    {
+                                      "type": {
+                                        "value": "BuiltinCommonInstructions::CompareNumbers"
+                                      },
+                                      "parameters": [
+                                        "Object.Variable(__EnemyAI.RoadCost[LinkB]) + RoadLinkLength[LinkIndex]",
+                                        "<",
+                                        "Object.Variable(__EnemyAI.RoadCost[LinkA])"
+                                      ]
+                                    }
+                                  ],
+                                  "actions": [
+                                    {
+                                      "type": {
+                                        "value": "SetNumberObjectVariable"
+                                      },
+                                      "parameters": [
+                                        "Object",
+                                        "__EnemyAI.RoadCost[LinkA]",
+                                        "=",
+                                        "Object.Variable(__EnemyAI.RoadCost[LinkB]) + RoadLinkLength[LinkIndex]"
+                                      ]
+                                    },
+                                    {
+                                      "type": {
+                                        "value": "SetNumberVariable"
+                                      },
+                                      "parameters": [
+                                        "IsChanged",
+                                        "=",
+                                        "1"
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "BuiltinCommonInstructions::Standard",
+                                  "conditions": [],
+                                  "actions": [
+                                    {
+                                      "type": {
+                                        "value": "SetNumberVariable"
+                                      },
+                                      "parameters": [
+                                        "LinkIndex",
+                                        "+",
+                                        "1"
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ],
+                      "variables": [
+                        {
+                          "name": "IsChanged",
+                          "type": "number",
+                          "value": 1
+                        },
+                        {
+                          "name": "LinkIndex",
+                          "type": "number",
+                          "value": 0
+                        },
+                        {
+                          "name": "LinkA",
+                          "type": "number",
+                          "value": 0
+                        },
+                        {
+                          "name": "LinkB",
+                          "type": "number",
+                          "value": 0
+                        }
+                      ]
+                    },
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "LinkA",
+                            "=",
+                            "-1"
+                          ]
+                        }
+                      ],
+                      "events": [
+                        {
+                          "type": "BuiltinCommonInstructions::Comment",
+                          "color": {
+                            "b": 109,
+                            "g": 230,
+                            "r": 255,
+                            "textB": 0,
+                            "textG": 0,
+                            "textR": 0
+                          },
+                          "comment": "Straight to the goal from the end of its route: it stays so while the goal is near the same link."
+                        },
+                        {
+                          "type": "BuiltinCommonInstructions::Standard",
+                          "conditions": [
+                            {
+                              "type": {
+                                "value": "NumberVariable"
+                              },
+                              "parameters": [
+                                "IsRoadDirect",
+                                "=",
+                                "1"
+                              ]
+                            },
+                            {
+                              "type": {
+                                "value": "NumberVariable"
+                              },
+                              "parameters": [
+                                "RoadDirectA",
+                                ">=",
+                                "0"
+                              ]
+                            },
+                            {
+                              "type": {
+                                "value": "BuiltinCommonInstructions::Or"
+                              },
+                              "parameters": [],
+                              "subInstructions": [
+                                {
+                                  "type": {
+                                    "value": "BuiltinCommonInstructions::And"
+                                  },
+                                  "parameters": [],
+                                  "subInstructions": [
+                                    {
+                                      "type": {
+                                        "value": "BuiltinCommonInstructions::CompareNumbers"
+                                      },
+                                      "parameters": [
+                                        "RoadDirectA",
+                                        "=",
+                                        "RoadGoalA"
+                                      ]
+                                    },
+                                    {
+                                      "type": {
+                                        "value": "BuiltinCommonInstructions::CompareNumbers"
+                                      },
+                                      "parameters": [
+                                        "RoadDirectB",
+                                        "=",
+                                        "RoadGoalB"
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": {
+                                    "value": "BuiltinCommonInstructions::And"
+                                  },
+                                  "parameters": [],
+                                  "subInstructions": [
+                                    {
+                                      "type": {
+                                        "value": "BuiltinCommonInstructions::CompareNumbers"
+                                      },
+                                      "parameters": [
+                                        "RoadDirectA",
+                                        "=",
+                                        "RoadGoalB"
+                                      ]
+                                    },
+                                    {
+                                      "type": {
+                                        "value": "BuiltinCommonInstructions::CompareNumbers"
+                                      },
+                                      "parameters": [
+                                        "RoadDirectB",
+                                        "=",
+                                        "RoadGoalA"
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ],
+                          "actions": [
+                            {
+                              "type": {
+                                "value": "SetNumberVariable"
+                              },
+                              "parameters": [
+                                "LinkA",
+                                "=",
+                                "-2"
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "BuiltinCommonInstructions::Standard",
+                          "conditions": [
+                            {
+                              "type": {
+                                "value": "NumberVariable"
+                              },
+                              "parameters": [
+                                "LinkA",
+                                "=",
+                                "-1"
+                              ]
+                            }
+                          ],
+                          "actions": [
+                            {
+                              "type": {
+                                "value": "SetNumberVariable"
+                              },
+                              "parameters": [
+                                "RoadDirectA",
+                                "=",
+                                "-1"
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "BuiltinCommonInstructions::Comment",
+                          "color": {
+                            "b": 109,
+                            "g": 230,
+                            "r": 255,
+                            "textB": 0,
+                            "textG": 0,
+                            "textR": 0
+                          },
+                          "comment": "On its link still (it drives along it): that one; else the link nearest to the car."
+                        },
+                        {
+                          "type": "BuiltinCommonInstructions::Standard",
+                          "conditions": [
+                            {
+                              "type": {
+                                "value": "NumberVariable"
+                              },
+                              "parameters": [
+                                "RoadNode",
+                                ">=",
+                                "0"
+                              ]
+                            },
+                            {
+                              "type": {
+                                "value": "NumberVariable"
+                              },
+                              "parameters": [
+                                "RoadFromNode",
+                                ">=",
+                                "0"
+                              ]
+                            },
+                            {
+                              "type": {
+                                "value": "BuiltinCommonInstructions::CompareNumbers"
+                              },
+                              "parameters": [
+                                "DistanceBetweenPositions(Object.CenterX(), Object.CenterY(), (RoadFromX) + ((RoadX[RoadNode]) - (RoadFromX)) * clamp(((Object.CenterX()) - (RoadFromX)) * ((RoadX[RoadNode]) - (RoadFromX)) + ((Object.CenterY()) - (RoadFromY)) * ((RoadY[RoadNode]) - (RoadFromY)), 0, pow((RoadX[RoadNode]) - (RoadFromX), 2) + pow((RoadY[RoadNode]) - (RoadFromY), 2)) / max(1, pow((RoadX[RoadNode]) - (RoadFromX), 2) + pow((RoadY[RoadNode]) - (RoadFromY), 2)), (RoadFromY) + ((RoadY[RoadNode]) - (RoadFromY)) * clamp(((Object.CenterX()) - (RoadFromX)) * ((RoadX[RoadNode]) - (RoadFromX)) + ((Object.CenterY()) - (RoadFromY)) * ((RoadY[RoadNode]) - (RoadFromY)), 0, pow((RoadX[RoadNode]) - (RoadFromX), 2) + pow((RoadY[RoadNode]) - (RoadFromY), 2)) / max(1, pow((RoadX[RoadNode]) - (RoadFromX), 2) + pow((RoadY[RoadNode]) - (RoadFromY), 2)))",
+                                "<",
+                                "CarLength * 2.5"
+                              ]
+                            }
+                          ],
+                          "actions": [
+                            {
+                              "type": {
+                                "value": "SetNumberVariable"
+                              },
+                              "parameters": [
+                                "LinkA",
+                                "=",
+                                "RoadFromNode"
+                              ]
+                            },
+                            {
+                              "type": {
+                                "value": "SetNumberVariable"
+                              },
+                              "parameters": [
+                                "LinkB",
+                                "=",
+                                "RoadNode"
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "BuiltinCommonInstructions::Standard",
+                          "conditions": [
+                            {
+                              "type": {
+                                "value": "NumberVariable"
+                              },
+                              "parameters": [
+                                "LinkA",
+                                "=",
+                                "-1"
+                              ]
+                            }
+                          ],
+                          "actions": [],
+                          "events": [
+                            {
+                              "type": "BuiltinCommonInstructions::Standard",
+                              "conditions": [],
+                              "actions": [
+                                {
+                                  "type": {
+                                    "value": "SetNumberVariable"
+                                  },
+                                  "parameters": [
+                                    "BestDistance",
+                                    "=",
+                                    "1000000000"
+                                  ]
+                                },
+                                {
+                                  "type": {
+                                    "value": "SetNumberVariable"
+                                  },
+                                  "parameters": [
+                                    "LinkA",
+                                    "=",
+                                    "-1"
+                                  ]
+                                },
+                                {
+                                  "type": {
+                                    "value": "SetNumberVariable"
+                                  },
+                                  "parameters": [
+                                    "LinkB",
+                                    "=",
+                                    "-1"
+                                  ]
+                                }
+                              ],
+                              "events": [
+                                {
+                                  "type": "BuiltinCommonInstructions::Repeat",
+                                  "repeatExpression": "VariableChildCount(RoadLinkA)",
+                                  "conditions": [],
+                                  "actions": [
+                                    {
+                                      "type": {
+                                        "value": "SetNumberVariable"
+                                      },
+                                      "parameters": [
+                                        "NearA",
+                                        "=",
+                                        "RoadLinkA[LinkIndex]"
+                                      ]
+                                    },
+                                    {
+                                      "type": {
+                                        "value": "SetNumberVariable"
+                                      },
+                                      "parameters": [
+                                        "NearB",
+                                        "=",
+                                        "RoadLinkB[LinkIndex]"
+                                      ]
+                                    },
+                                    {
+                                      "type": {
+                                        "value": "SetNumberVariable"
+                                      },
+                                      "parameters": [
+                                        "Distance",
+                                        "=",
+                                        "DistanceBetweenPositions(Object.CenterX(), Object.CenterY(), (RoadX[NearA]) + ((RoadX[NearB]) - (RoadX[NearA])) * clamp(((Object.CenterX()) - (RoadX[NearA])) * ((RoadX[NearB]) - (RoadX[NearA])) + ((Object.CenterY()) - (RoadY[NearA])) * ((RoadY[NearB]) - (RoadY[NearA])), 0, pow((RoadX[NearB]) - (RoadX[NearA]), 2) + pow((RoadY[NearB]) - (RoadY[NearA]), 2)) / max(1, pow((RoadX[NearB]) - (RoadX[NearA]), 2) + pow((RoadY[NearB]) - (RoadY[NearA]), 2)), (RoadY[NearA]) + ((RoadY[NearB]) - (RoadY[NearA])) * clamp(((Object.CenterX()) - (RoadX[NearA])) * ((RoadX[NearB]) - (RoadX[NearA])) + ((Object.CenterY()) - (RoadY[NearA])) * ((RoadY[NearB]) - (RoadY[NearA])), 0, pow((RoadX[NearB]) - (RoadX[NearA]), 2) + pow((RoadY[NearB]) - (RoadY[NearA]), 2)) / max(1, pow((RoadX[NearB]) - (RoadX[NearA]), 2) + pow((RoadY[NearB]) - (RoadY[NearA]), 2)))"
+                                      ]
+                                    }
+                                  ],
+                                  "events": [
+                                    {
+                                      "type": "BuiltinCommonInstructions::Standard",
+                                      "conditions": [
+                                        {
+                                          "type": {
+                                            "value": "BuiltinCommonInstructions::CompareNumbers"
+                                          },
+                                          "parameters": [
+                                            "Distance",
+                                            "<",
+                                            "BestDistance"
+                                          ]
+                                        }
+                                      ],
+                                      "actions": [
+                                        {
+                                          "type": {
+                                            "value": "SetNumberVariable"
+                                          },
+                                          "parameters": [
+                                            "BestDistance",
+                                            "=",
+                                            "Distance"
+                                          ]
+                                        },
+                                        {
+                                          "type": {
+                                            "value": "SetNumberVariable"
+                                          },
+                                          "parameters": [
+                                            "LinkA",
+                                            "=",
+                                            "NearA"
+                                          ]
+                                        },
+                                        {
+                                          "type": {
+                                            "value": "SetNumberVariable"
+                                          },
+                                          "parameters": [
+                                            "LinkB",
+                                            "=",
+                                            "NearB"
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "BuiltinCommonInstructions::Standard",
+                                      "conditions": [],
+                                      "actions": [
+                                        {
+                                          "type": {
+                                            "value": "SetNumberVariable"
+                                          },
+                                          "parameters": [
+                                            "LinkIndex",
+                                            "+",
+                                            "1"
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ],
+                              "variables": [
+                                {
+                                  "name": "LinkIndex",
+                                  "type": "number",
+                                  "value": 0
+                                },
+                                {
+                                  "name": "NearA",
+                                  "type": "number",
+                                  "value": 0
+                                },
+                                {
+                                  "name": "NearB",
+                                  "type": "number",
+                                  "value": 0
+                                },
+                                {
+                                  "name": "Distance",
+                                  "type": "number",
+                                  "value": 0
+                                },
+                                {
+                                  "name": "BestDistance",
+                                  "type": "number",
+                                  "value": 0
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "BuiltinCommonInstructions::Standard",
+                          "conditions": [],
+                          "actions": [
+                            {
+                              "type": {
+                                "value": "SetNumberVariable"
+                              },
+                              "parameters": [
+                                "RoadNode",
+                                "=",
+                                "-1"
+                              ]
+                            },
+                            {
+                              "type": {
+                                "value": "SetNumberVariable"
+                              },
+                              "parameters": [
+                                "IsRoadDirect",
+                                "=",
+                                "1"
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "BuiltinCommonInstructions::Comment",
+                          "color": {
+                            "b": 109,
+                            "g": 230,
+                            "r": 255,
+                            "textB": 0,
+                            "textG": 0,
+                            "textR": 0
+                          },
+                          "comment": "On the link of the goal: straight to it."
+                        },
+                        {
+                          "type": "BuiltinCommonInstructions::Standard",
+                          "conditions": [
+                            {
+                              "type": {
+                                "value": "NumberVariable"
+                              },
+                              "parameters": [
+                                "LinkA",
+                                ">=",
+                                "0"
+                              ]
+                            },
+                            {
+                              "type": {
+                                "value": "BuiltinCommonInstructions::Or"
+                              },
+                              "parameters": [],
+                              "subInstructions": [
+                                {
+                                  "type": {
+                                    "value": "BuiltinCommonInstructions::And"
+                                  },
+                                  "parameters": [],
+                                  "subInstructions": [
+                                    {
+                                      "type": {
+                                        "value": "BuiltinCommonInstructions::CompareNumbers"
+                                      },
+                                      "parameters": [
+                                        "LinkA",
+                                        "=",
+                                        "RoadGoalA"
+                                      ]
+                                    },
+                                    {
+                                      "type": {
+                                        "value": "BuiltinCommonInstructions::CompareNumbers"
+                                      },
+                                      "parameters": [
+                                        "LinkB",
+                                        "=",
+                                        "RoadGoalB"
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": {
+                                    "value": "BuiltinCommonInstructions::And"
+                                  },
+                                  "parameters": [],
+                                  "subInstructions": [
+                                    {
+                                      "type": {
+                                        "value": "BuiltinCommonInstructions::CompareNumbers"
+                                      },
+                                      "parameters": [
+                                        "LinkA",
+                                        "=",
+                                        "RoadGoalB"
+                                      ]
+                                    },
+                                    {
+                                      "type": {
+                                        "value": "BuiltinCommonInstructions::CompareNumbers"
+                                      },
+                                      "parameters": [
+                                        "LinkB",
+                                        "=",
+                                        "RoadGoalA"
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ],
+                          "actions": [
+                            {
+                              "type": {
+                                "value": "SetNumberVariable"
+                              },
+                              "parameters": [
+                                "LinkA",
+                                "=",
+                                "-2"
+                              ]
+                            },
+                            {
+                              "type": {
+                                "value": "SetNumberVariable"
+                              },
+                              "parameters": [
+                                "RoadDirectA",
+                                "=",
+                                "RoadGoalA"
+                              ]
+                            },
+                            {
+                              "type": {
+                                "value": "SetNumberVariable"
+                              },
+                              "parameters": [
+                                "RoadDirectB",
+                                "=",
+                                "RoadGoalB"
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "BuiltinCommonInstructions::Standard",
+                          "conditions": [
+                            {
+                              "type": {
+                                "value": "NumberVariable"
+                              },
+                              "parameters": [
+                                "LinkA",
+                                ">=",
+                                "0"
+                              ]
+                            }
+                          ],
+                          "actions": [
+                            {
+                              "type": {
+                                "value": "SetNumberVariable"
+                              },
+                              "parameters": [
+                                "ScoreA",
+                                "=",
+                                "DistanceBetweenPositions(Object.CenterX(), Object.CenterY(), RoadX[LinkA], RoadY[LinkA]) + Object.Variable(__EnemyAI.RoadCost[LinkA])"
+                              ]
+                            },
+                            {
+                              "type": {
+                                "value": "SetNumberVariable"
+                              },
+                              "parameters": [
+                                "ScoreB",
+                                "=",
+                                "DistanceBetweenPositions(Object.CenterX(), Object.CenterY(), RoadX[LinkB], RoadY[LinkB]) + Object.Variable(__EnemyAI.RoadCost[LinkB])"
+                              ]
+                            }
+                          ],
+                          "events": [
+                            {
+                              "type": "BuiltinCommonInstructions::Standard",
+                              "conditions": [
+                                {
+                                  "type": {
+                                    "value": "BuiltinCommonInstructions::CompareNumbers"
+                                  },
+                                  "parameters": [
+                                    "((RoadX[LinkA] - Object.CenterX()) * cos(ToRad(Heading)) + (RoadY[LinkA] - Object.CenterY()) * sin(ToRad(Heading)))",
+                                    "<",
+                                    "0"
+                                  ]
+                                }
+                              ],
+                              "actions": [
+                                {
+                                  "type": {
+                                    "value": "SetNumberVariable"
+                                  },
+                                  "parameters": [
+                                    "ScoreA",
+                                    "+",
+                                    "CarLength * 4"
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "BuiltinCommonInstructions::Standard",
+                              "conditions": [
+                                {
+                                  "type": {
+                                    "value": "BuiltinCommonInstructions::CompareNumbers"
+                                  },
+                                  "parameters": [
+                                    "((RoadX[LinkB] - Object.CenterX()) * cos(ToRad(Heading)) + (RoadY[LinkB] - Object.CenterY()) * sin(ToRad(Heading)))",
+                                    "<",
+                                    "0"
+                                  ]
+                                }
+                              ],
+                              "actions": [
+                                {
+                                  "type": {
+                                    "value": "SetNumberVariable"
+                                  },
+                                  "parameters": [
+                                    "ScoreB",
+                                    "+",
+                                    "CarLength * 4"
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "BuiltinCommonInstructions::Standard",
+                              "conditions": [
+                                {
+                                  "type": {
+                                    "value": "BuiltinCommonInstructions::CompareNumbers"
+                                  },
+                                  "parameters": [
+                                    "min(ScoreA, ScoreB)",
+                                    "<",
+                                    "1000000000"
+                                  ]
+                                }
+                              ],
+                              "actions": [
+                                {
+                                  "type": {
+                                    "value": "SetNumberVariable"
+                                  },
+                                  "parameters": [
+                                    "IsRoadDirect",
+                                    "=",
+                                    "0"
+                                  ]
+                                },
+                                {
+                                  "type": {
+                                    "value": "SetNumberVariable"
+                                  },
+                                  "parameters": [
+                                    "RoadNode",
+                                    "=",
+                                    "LinkA"
+                                  ]
+                                },
+                                {
+                                  "type": {
+                                    "value": "SetNumberVariable"
+                                  },
+                                  "parameters": [
+                                    "RoadFromNode",
+                                    "=",
+                                    "LinkB"
+                                  ]
+                                }
+                              ],
+                              "events": [
+                                {
+                                  "type": "BuiltinCommonInstructions::Standard",
+                                  "conditions": [
+                                    {
+                                      "type": {
+                                        "value": "BuiltinCommonInstructions::CompareNumbers"
+                                      },
+                                      "parameters": [
+                                        "ScoreB",
+                                        "<",
+                                        "ScoreA"
+                                      ]
+                                    }
+                                  ],
+                                  "actions": [
+                                    {
+                                      "type": {
+                                        "value": "SetNumberVariable"
+                                      },
+                                      "parameters": [
+                                        "RoadNode",
+                                        "=",
+                                        "LinkB"
+                                      ]
+                                    },
+                                    {
+                                      "type": {
+                                        "value": "SetNumberVariable"
+                                      },
+                                      "parameters": [
+                                        "RoadFromNode",
+                                        "=",
+                                        "LinkA"
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "BuiltinCommonInstructions::Standard",
+                                  "conditions": [],
+                                  "actions": [
+                                    {
+                                      "type": {
+                                        "value": "SetNumberVariable"
+                                      },
+                                      "parameters": [
+                                        "RoadFromX",
+                                        "=",
+                                        "RoadX[RoadFromNode]"
+                                      ]
+                                    },
+                                    {
+                                      "type": {
+                                        "value": "SetNumberVariable"
+                                      },
+                                      "parameters": [
+                                        "RoadFromY",
+                                        "=",
+                                        "RoadY[RoadFromNode]"
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "BuiltinCommonInstructions::Comment",
+                                  "color": {
+                                    "b": 109,
+                                    "g": 230,
+                                    "r": 255,
+                                    "textB": 0,
+                                    "textG": 0,
+                                    "textR": 0
+                                  },
+                                  "comment": "Away from the link (coming from off the roads): it drives to the road point from where it is."
+                                },
+                                {
+                                  "type": "BuiltinCommonInstructions::Standard",
+                                  "conditions": [
+                                    {
+                                      "type": {
+                                        "value": "BuiltinCommonInstructions::CompareNumbers"
+                                      },
+                                      "parameters": [
+                                        "DistanceBetweenPositions(Object.CenterX(), Object.CenterY(), (RoadFromX) + ((RoadX[RoadNode]) - (RoadFromX)) * clamp(((Object.CenterX()) - (RoadFromX)) * ((RoadX[RoadNode]) - (RoadFromX)) + ((Object.CenterY()) - (RoadFromY)) * ((RoadY[RoadNode]) - (RoadFromY)), 0, pow((RoadX[RoadNode]) - (RoadFromX), 2) + pow((RoadY[RoadNode]) - (RoadFromY), 2)) / max(1, pow((RoadX[RoadNode]) - (RoadFromX), 2) + pow((RoadY[RoadNode]) - (RoadFromY), 2)), (RoadFromY) + ((RoadY[RoadNode]) - (RoadFromY)) * clamp(((Object.CenterX()) - (RoadFromX)) * ((RoadX[RoadNode]) - (RoadFromX)) + ((Object.CenterY()) - (RoadFromY)) * ((RoadY[RoadNode]) - (RoadFromY)), 0, pow((RoadX[RoadNode]) - (RoadFromX), 2) + pow((RoadY[RoadNode]) - (RoadFromY), 2)) / max(1, pow((RoadX[RoadNode]) - (RoadFromX), 2) + pow((RoadY[RoadNode]) - (RoadFromY), 2)))",
+                                        ">",
+                                        "CarLength * 2.5"
+                                      ]
+                                    }
+                                  ],
+                                  "actions": [
+                                    {
+                                      "type": {
+                                        "value": "SetNumberVariable"
+                                      },
+                                      "parameters": [
+                                        "RoadFromNode",
+                                        "=",
+                                        "-1"
+                                      ]
+                                    },
+                                    {
+                                      "type": {
+                                        "value": "SetNumberVariable"
+                                      },
+                                      "parameters": [
+                                        "RoadFromX",
+                                        "=",
+                                        "Object.CenterX()"
+                                      ]
+                                    },
+                                    {
+                                      "type": {
+                                        "value": "SetNumberVariable"
+                                      },
+                                      "parameters": [
+                                        "RoadFromY",
+                                        "=",
+                                        "Object.CenterY()"
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "BuiltinCommonInstructions::Standard",
+                          "conditions": [
+                            {
+                              "type": {
+                                "value": "NumberVariable"
+                              },
+                              "parameters": [
+                                "RoadNode",
+                                ">=",
+                                "0"
+                              ]
+                            }
+                          ],
+                          "actions": [],
+                          "events": [
+                            {
+                              "type": "BuiltinCommonInstructions::Standard",
+                              "conditions": [],
+                              "actions": [
+                                {
+                                  "type": {
+                                    "value": "SetNumberVariable"
+                                  },
+                                  "parameters": [
+                                    "RoadAfter",
+                                    "=",
+                                    "-1"
+                                  ]
+                                },
+                                {
+                                  "type": {
+                                    "value": "SetNumberVariable"
+                                  },
+                                  "parameters": [
+                                    "BestCost",
+                                    "=",
+                                    "Object.Variable(__EnemyAI.RoadCost[RoadNode]) - 1"
+                                  ]
+                                }
+                              ],
+                              "events": [
+                                {
+                                  "type": "BuiltinCommonInstructions::Standard",
+                                  "conditions": [
+                                    {
+                                      "type": {
+                                        "value": "BuiltinCommonInstructions::CompareNumbers"
+                                      },
+                                      "parameters": [
+                                        "Object.Variable(__EnemyAI.RoadCost[RoadNode])",
+                                        ">",
+                                        "DistanceBetweenPositions(RoadX[RoadNode], RoadY[RoadNode], RoadCostX, RoadCostY) + 1"
+                                      ]
+                                    }
+                                  ],
+                                  "actions": [],
+                                  "events": [
+                                    {
+                                      "type": "BuiltinCommonInstructions::Repeat",
+                                      "repeatExpression": "VariableChildCount(RoadLinkA)",
+                                      "conditions": [],
+                                      "actions": [],
+                                      "events": [
+                                        {
+                                          "type": "BuiltinCommonInstructions::Standard",
+                                          "conditions": [
+                                            {
+                                              "type": {
+                                                "value": "BuiltinCommonInstructions::Or"
+                                              },
+                                              "parameters": [],
+                                              "subInstructions": [
+                                                {
+                                                  "type": {
+                                                    "value": "BuiltinCommonInstructions::CompareNumbers"
+                                                  },
+                                                  "parameters": [
+                                                    "RoadLinkA[LinkIndex]",
+                                                    "=",
+                                                    "RoadNode"
+                                                  ]
+                                                },
+                                                {
+                                                  "type": {
+                                                    "value": "BuiltinCommonInstructions::CompareNumbers"
+                                                  },
+                                                  "parameters": [
+                                                    "RoadLinkB[LinkIndex]",
+                                                    "=",
+                                                    "RoadNode"
+                                                  ]
+                                                }
+                                              ]
+                                            }
+                                          ],
+                                          "actions": [
+                                            {
+                                              "type": {
+                                                "value": "SetNumberVariable"
+                                              },
+                                              "parameters": [
+                                                "Other",
+                                                "=",
+                                                "RoadLinkA[LinkIndex] + RoadLinkB[LinkIndex] - RoadNode"
+                                              ]
+                                            },
+                                            {
+                                              "type": {
+                                                "value": "SetNumberVariable"
+                                              },
+                                              "parameters": [
+                                                "Cost",
+                                                "=",
+                                                "RoadLinkLength[LinkIndex] + Object.Variable(__EnemyAI.RoadCost[Other])"
+                                              ]
+                                            }
+                                          ],
+                                          "events": [
+                                            {
+                                              "type": "BuiltinCommonInstructions::Standard",
+                                              "conditions": [
+                                                {
+                                                  "type": {
+                                                    "value": "BuiltinCommonInstructions::CompareNumbers"
+                                                  },
+                                                  "parameters": [
+                                                    "Cost",
+                                                    "<",
+                                                    "BestCost + 2"
+                                                  ]
+                                                },
+                                                {
+                                                  "type": {
+                                                    "value": "BuiltinCommonInstructions::CompareNumbers"
+                                                  },
+                                                  "parameters": [
+                                                    "Other",
+                                                    "!=",
+                                                    "RoadFromNode"
+                                                  ]
+                                                }
+                                              ],
+                                              "actions": [
+                                                {
+                                                  "type": {
+                                                    "value": "SetNumberVariable"
+                                                  },
+                                                  "parameters": [
+                                                    "BestCost",
+                                                    "=",
+                                                    "Cost"
+                                                  ]
+                                                },
+                                                {
+                                                  "type": {
+                                                    "value": "SetNumberVariable"
+                                                  },
+                                                  "parameters": [
+                                                    "RoadAfter",
+                                                    "=",
+                                                    "Other"
+                                                  ]
+                                                }
+                                              ]
+                                            },
+                                            {
+                                              "type": "BuiltinCommonInstructions::Standard",
+                                              "conditions": [
+                                                {
+                                                  "type": {
+                                                    "value": "BuiltinCommonInstructions::CompareNumbers"
+                                                  },
+                                                  "parameters": [
+                                                    "Cost",
+                                                    "<",
+                                                    "BestCost + 2"
+                                                  ]
+                                                },
+                                                {
+                                                  "type": {
+                                                    "value": "BuiltinCommonInstructions::CompareNumbers"
+                                                  },
+                                                  "parameters": [
+                                                    "Other",
+                                                    "=",
+                                                    "RoadFromNode"
+                                                  ]
+                                                },
+                                                {
+                                                  "type": {
+                                                    "value": "NumberVariable"
+                                                  },
+                                                  "parameters": [
+                                                    "RoadAfter",
+                                                    "<",
+                                                    "0"
+                                                  ]
+                                                }
+                                              ],
+                                              "actions": [
+                                                {
+                                                  "type": {
+                                                    "value": "SetNumberVariable"
+                                                  },
+                                                  "parameters": [
+                                                    "RoadAfter",
+                                                    "=",
+                                                    "Other"
+                                                  ]
+                                                }
+                                              ]
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "BuiltinCommonInstructions::Standard",
+                                          "conditions": [],
+                                          "actions": [
+                                            {
+                                              "type": {
+                                                "value": "SetNumberVariable"
+                                              },
+                                              "parameters": [
+                                                "LinkIndex",
+                                                "+",
+                                                "1"
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ],
+                              "variables": [
+                                {
+                                  "name": "LinkIndex",
+                                  "type": "number",
+                                  "value": 0
+                                },
+                                {
+                                  "name": "Other",
+                                  "type": "number",
+                                  "value": 0
+                                },
+                                {
+                                  "name": "Cost",
+                                  "type": "number",
+                                  "value": 0
+                                },
+                                {
+                                  "name": "BestCost",
+                                  "type": "number",
+                                  "value": 0
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ],
+                      "variables": [
+                        {
+                          "name": "LinkA",
+                          "type": "number",
+                          "value": 0
+                        },
+                        {
+                          "name": "LinkB",
+                          "type": "number",
+                          "value": 0
+                        },
+                        {
+                          "name": "ScoreA",
+                          "type": "number",
+                          "value": 0
+                        },
+                        {
+                          "name": "ScoreB",
+                          "type": "number",
+                          "value": 0
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "variables": [
+                {
+                  "name": "IsReplanning",
+                  "type": "number",
+                  "value": 0
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Comment",
+              "color": {
+                "b": 109,
+                "g": 230,
+                "r": 255,
+                "textB": 0,
+                "textG": 0,
+                "textR": 0
+              },
+              "comment": "At the next road point (or past it): on to the one after, or straight to the goal from there."
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "NumberVariable"
+                  },
+                  "parameters": [
+                    "RoadNode",
+                    ">=",
+                    "0"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "NumberVariable"
+                  },
+                  "parameters": [
+                    "IsRoadDirect",
+                    "=",
+                    "0"
+                  ]
+                }
+              ],
+              "actions": [],
+              "events": [
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "IsReached",
+                        "=",
+                        "0"
+                      ]
+                    }
+                  ],
+                  "events": [
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [
+                        {
+                          "type": {
+                            "value": "BuiltinCommonInstructions::CompareNumbers"
+                          },
+                          "parameters": [
+                            "DistanceBetweenPositions(Object.CenterX(), Object.CenterY(), RoadX[RoadNode], RoadY[RoadNode])",
+                            "<",
+                            "CarLength * 1.2"
+                          ]
+                        }
+                      ],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "IsReached",
+                            "=",
+                            "1"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [
+                        {
+                          "type": {
+                            "value": "BuiltinCommonInstructions::CompareNumbers"
+                          },
+                          "parameters": [
+                            "((RoadX[RoadNode] - RoadFromX) * (Object.CenterX() - RoadX[RoadNode]) + (RoadY[RoadNode] - RoadFromY) * (Object.CenterY() - RoadY[RoadNode]))",
+                            ">",
+                            "0"
+                          ]
+                        }
+                      ],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "IsReached",
+                            "=",
+                            "1"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [
+                        {
+                          "type": {
+                            "value": "NumberVariable"
+                          },
+                          "parameters": [
+                            "IsReached",
+                            "=",
+                            "1"
+                          ]
+                        }
+                      ],
+                      "actions": [],
+                      "events": [
+                        {
+                          "type": "BuiltinCommonInstructions::Standard",
+                          "conditions": [
+                            {
+                              "type": {
+                                "value": "NumberVariable"
+                              },
+                              "parameters": [
+                                "RoadAfter",
+                                "<",
+                                "0"
+                              ]
+                            }
+                          ],
+                          "actions": [
+                            {
+                              "type": {
+                                "value": "SetNumberVariable"
+                              },
+                              "parameters": [
+                                "IsRoadDirect",
+                                "=",
+                                "1"
+                              ]
+                            },
+                            {
+                              "type": {
+                                "value": "SetNumberVariable"
+                              },
+                              "parameters": [
+                                "RoadNode",
+                                "=",
+                                "-1"
+                              ]
+                            },
+                            {
+                              "type": {
+                                "value": "SetNumberVariable"
+                              },
+                              "parameters": [
+                                "RoadDirectA",
+                                "=",
+                                "RoadGoalA"
+                              ]
+                            },
+                            {
+                              "type": {
+                                "value": "SetNumberVariable"
+                              },
+                              "parameters": [
+                                "RoadDirectB",
+                                "=",
+                                "RoadGoalB"
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "BuiltinCommonInstructions::Standard",
+                          "conditions": [
+                            {
+                              "type": {
+                                "value": "NumberVariable"
+                              },
+                              "parameters": [
+                                "RoadAfter",
+                                ">=",
+                                "0"
+                              ]
+                            }
+                          ],
+                          "actions": [
+                            {
+                              "type": {
+                                "value": "SetNumberVariable"
+                              },
+                              "parameters": [
+                                "RoadFromNode",
+                                "=",
+                                "RoadNode"
+                              ]
+                            },
+                            {
+                              "type": {
+                                "value": "SetNumberVariable"
+                              },
+                              "parameters": [
+                                "RoadFromX",
+                                "=",
+                                "RoadX[RoadNode]"
+                              ]
+                            },
+                            {
+                              "type": {
+                                "value": "SetNumberVariable"
+                              },
+                              "parameters": [
+                                "RoadFromY",
+                                "=",
+                                "RoadY[RoadNode]"
+                              ]
+                            },
+                            {
+                              "type": {
+                                "value": "SetNumberVariable"
+                              },
+                              "parameters": [
+                                "RoadNode",
+                                "=",
+                                "RoadAfter"
+                              ]
+                            }
+                          ],
+                          "events": [
+                            {
+                              "type": "BuiltinCommonInstructions::Standard",
+                              "conditions": [],
+                              "actions": [
+                                {
+                                  "type": {
+                                    "value": "SetNumberVariable"
+                                  },
+                                  "parameters": [
+                                    "RoadAfter",
+                                    "=",
+                                    "-1"
+                                  ]
+                                },
+                                {
+                                  "type": {
+                                    "value": "SetNumberVariable"
+                                  },
+                                  "parameters": [
+                                    "BestCost",
+                                    "=",
+                                    "Object.Variable(__EnemyAI.RoadCost[RoadNode]) - 1"
+                                  ]
+                                }
+                              ],
+                              "events": [
+                                {
+                                  "type": "BuiltinCommonInstructions::Standard",
+                                  "conditions": [
+                                    {
+                                      "type": {
+                                        "value": "BuiltinCommonInstructions::CompareNumbers"
+                                      },
+                                      "parameters": [
+                                        "Object.Variable(__EnemyAI.RoadCost[RoadNode])",
+                                        ">",
+                                        "DistanceBetweenPositions(RoadX[RoadNode], RoadY[RoadNode], RoadCostX, RoadCostY) + 1"
+                                      ]
+                                    }
+                                  ],
+                                  "actions": [],
+                                  "events": [
+                                    {
+                                      "type": "BuiltinCommonInstructions::Repeat",
+                                      "repeatExpression": "VariableChildCount(RoadLinkA)",
+                                      "conditions": [],
+                                      "actions": [],
+                                      "events": [
+                                        {
+                                          "type": "BuiltinCommonInstructions::Standard",
+                                          "conditions": [
+                                            {
+                                              "type": {
+                                                "value": "BuiltinCommonInstructions::Or"
+                                              },
+                                              "parameters": [],
+                                              "subInstructions": [
+                                                {
+                                                  "type": {
+                                                    "value": "BuiltinCommonInstructions::CompareNumbers"
+                                                  },
+                                                  "parameters": [
+                                                    "RoadLinkA[LinkIndex]",
+                                                    "=",
+                                                    "RoadNode"
+                                                  ]
+                                                },
+                                                {
+                                                  "type": {
+                                                    "value": "BuiltinCommonInstructions::CompareNumbers"
+                                                  },
+                                                  "parameters": [
+                                                    "RoadLinkB[LinkIndex]",
+                                                    "=",
+                                                    "RoadNode"
+                                                  ]
+                                                }
+                                              ]
+                                            }
+                                          ],
+                                          "actions": [
+                                            {
+                                              "type": {
+                                                "value": "SetNumberVariable"
+                                              },
+                                              "parameters": [
+                                                "Other",
+                                                "=",
+                                                "RoadLinkA[LinkIndex] + RoadLinkB[LinkIndex] - RoadNode"
+                                              ]
+                                            },
+                                            {
+                                              "type": {
+                                                "value": "SetNumberVariable"
+                                              },
+                                              "parameters": [
+                                                "Cost",
+                                                "=",
+                                                "RoadLinkLength[LinkIndex] + Object.Variable(__EnemyAI.RoadCost[Other])"
+                                              ]
+                                            }
+                                          ],
+                                          "events": [
+                                            {
+                                              "type": "BuiltinCommonInstructions::Standard",
+                                              "conditions": [
+                                                {
+                                                  "type": {
+                                                    "value": "BuiltinCommonInstructions::CompareNumbers"
+                                                  },
+                                                  "parameters": [
+                                                    "Cost",
+                                                    "<",
+                                                    "BestCost + 2"
+                                                  ]
+                                                },
+                                                {
+                                                  "type": {
+                                                    "value": "BuiltinCommonInstructions::CompareNumbers"
+                                                  },
+                                                  "parameters": [
+                                                    "Other",
+                                                    "!=",
+                                                    "RoadFromNode"
+                                                  ]
+                                                }
+                                              ],
+                                              "actions": [
+                                                {
+                                                  "type": {
+                                                    "value": "SetNumberVariable"
+                                                  },
+                                                  "parameters": [
+                                                    "BestCost",
+                                                    "=",
+                                                    "Cost"
+                                                  ]
+                                                },
+                                                {
+                                                  "type": {
+                                                    "value": "SetNumberVariable"
+                                                  },
+                                                  "parameters": [
+                                                    "RoadAfter",
+                                                    "=",
+                                                    "Other"
+                                                  ]
+                                                }
+                                              ]
+                                            },
+                                            {
+                                              "type": "BuiltinCommonInstructions::Standard",
+                                              "conditions": [
+                                                {
+                                                  "type": {
+                                                    "value": "BuiltinCommonInstructions::CompareNumbers"
+                                                  },
+                                                  "parameters": [
+                                                    "Cost",
+                                                    "<",
+                                                    "BestCost + 2"
+                                                  ]
+                                                },
+                                                {
+                                                  "type": {
+                                                    "value": "BuiltinCommonInstructions::CompareNumbers"
+                                                  },
+                                                  "parameters": [
+                                                    "Other",
+                                                    "=",
+                                                    "RoadFromNode"
+                                                  ]
+                                                },
+                                                {
+                                                  "type": {
+                                                    "value": "NumberVariable"
+                                                  },
+                                                  "parameters": [
+                                                    "RoadAfter",
+                                                    "<",
+                                                    "0"
+                                                  ]
+                                                }
+                                              ],
+                                              "actions": [
+                                                {
+                                                  "type": {
+                                                    "value": "SetNumberVariable"
+                                                  },
+                                                  "parameters": [
+                                                    "RoadAfter",
+                                                    "=",
+                                                    "Other"
+                                                  ]
+                                                }
+                                              ]
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "BuiltinCommonInstructions::Standard",
+                                          "conditions": [],
+                                          "actions": [
+                                            {
+                                              "type": {
+                                                "value": "SetNumberVariable"
+                                              },
+                                              "parameters": [
+                                                "LinkIndex",
+                                                "+",
+                                                "1"
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ],
+                              "variables": [
+                                {
+                                  "name": "LinkIndex",
+                                  "type": "number",
+                                  "value": 0
+                                },
+                                {
+                                  "name": "Other",
+                                  "type": "number",
+                                  "value": 0
+                                },
+                                {
+                                  "name": "Cost",
+                                  "type": "number",
+                                  "value": 0
+                                },
+                                {
+                                  "name": "BestCost",
+                                  "type": "number",
+                                  "value": 0
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "variables": [
+                    {
+                      "name": "IsReached",
+                      "type": "number",
+                      "value": 0
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Comment",
+              "color": {
+                "b": 109,
+                "g": 230,
+                "r": 255,
+                "textB": 0,
+                "textG": 0,
+                "textR": 0
+              },
+              "comment": "Close to the goal, with a clear line to it (seen by \"Avoid obstacles\"): straight to it."
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "NumberVariable"
+                  },
+                  "parameters": [
+                    "RoadSightTime",
+                    "<",
+                    "0.6"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "BuiltinCommonInstructions::CompareNumbers"
+                  },
+                  "parameters": [
+                    "DistanceBetweenPositions(Object.CenterX(), Object.CenterY(), RoadGoalX, RoadGoalY)",
+                    "<",
+                    "DirectChaseDistance"
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "IsRoadDirect",
+                    "=",
+                    "1"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "RoadNode",
+                    "=",
+                    "-1"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "RoadTimer",
+                    "=",
+                    "min(RoadTimer, 0.3)"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "NumberVariable"
+                  },
+                  "parameters": [
+                    "RoadNode",
+                    ">=",
+                    "0"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "NumberVariable"
+                  },
+                  "parameters": [
+                    "IsRoadDirect",
+                    "=",
+                    "0"
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetBooleanVariable"
+                  },
+                  "parameters": [
+                    "IsArriving",
+                    "False",
+                    ""
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetBooleanVariable"
+                  },
+                  "parameters": [
+                    "IsOnRoad",
+                    "True",
+                    ""
+                  ]
+                }
+              ],
+              "events": [
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "SegmentLength",
+                        "=",
+                        "max(1, DistanceBetweenPositions(RoadFromX, RoadFromY, RoadX[RoadNode], RoadY[RoadNode]))"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "DirX",
+                        "=",
+                        "(RoadX[RoadNode] - RoadFromX) / SegmentLength"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "DirY",
+                        "=",
+                        "(RoadY[RoadNode] - RoadFromY) / SegmentLength"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "Along",
+                        "=",
+                        "clamp((Object.CenterX() - RoadFromX) * DirX + (Object.CenterY() - RoadFromY) * DirY, 0, SegmentLength)"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "Left",
+                        "=",
+                        "SegmentLength - Along"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "Look",
+                        "=",
+                        "CarLength * 1.5 + abs(ForwardSpeed) * 0.3"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "NextX",
+                        "=",
+                        "RoadCostX"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "NextY",
+                        "=",
+                        "RoadCostY"
+                      ]
+                    }
+                  ],
+                  "events": [
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [
+                        {
+                          "type": {
+                            "value": "NumberVariable"
+                          },
+                          "parameters": [
+                            "RoadAfter",
+                            ">=",
+                            "0"
+                          ]
+                        }
+                      ],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "NextX",
+                            "=",
+                            "RoadX[RoadAfter]"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "NextY",
+                            "=",
+                            "RoadY[RoadAfter]"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "NextLength",
+                            "=",
+                            "max(1, DistanceBetweenPositions(RoadX[RoadNode], RoadY[RoadNode], NextX, NextY))"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [
+                        {
+                          "type": {
+                            "value": "BuiltinCommonInstructions::CompareNumbers"
+                          },
+                          "parameters": [
+                            "Left",
+                            ">=",
+                            "Look"
+                          ]
+                        }
+                      ],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "DesiredX",
+                            "=",
+                            "RoadFromX + DirX * (Along + Look)"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "DesiredY",
+                            "=",
+                            "RoadFromY + DirY * (Along + Look)"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "RoadRayDirX",
+                            "=",
+                            "DirX"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "RoadRayDirY",
+                            "=",
+                            "DirY"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "BuiltinCommonInstructions::Comment",
+                      "color": {
+                        "b": 109,
+                        "g": 230,
+                        "r": 255,
+                        "textB": 0,
+                        "textG": 0,
+                        "textR": 0
+                      },
+                      "comment": "Near the road point: a point along the next link, half as far as the look-ahead goes past the road point (it cuts the bend less)."
+                    },
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [
+                        {
+                          "type": {
+                            "value": "BuiltinCommonInstructions::CompareNumbers"
+                          },
+                          "parameters": [
+                            "Left",
+                            "<",
+                            "Look"
+                          ]
+                        }
+                      ],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "DesiredX",
+                            "=",
+                            "RoadX[RoadNode] + (NextX - RoadX[RoadNode]) / NextLength * min(NextLength, (Look - Left) * 0.5)"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "DesiredY",
+                            "=",
+                            "RoadY[RoadNode] + (NextY - RoadY[RoadNode]) / NextLength * min(NextLength, (Look - Left) * 0.5)"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "RoadRayDirX",
+                            "=",
+                            "(NextX - RoadX[RoadNode]) / NextLength"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "RoadRayDirY",
+                            "=",
+                            "(NextY - RoadY[RoadNode]) / NextLength"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "BuiltinCommonInstructions::Comment",
+                      "color": {
+                        "b": 109,
+                        "g": 230,
+                        "r": 255,
+                        "textB": 0,
+                        "textG": 0,
+                        "textR": 0
+                      },
+                      "comment": "The bend at the next road point: slow enough to take it (and brake until there)."
+                    },
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "Bend",
+                            "=",
+                            "abs(AngleDifference(ToDeg(atan2(DirY, DirX)), AngleBetweenPositions(RoadX[RoadNode], RoadY[RoadNode], NextX, NextY)))"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [
+                        {
+                          "type": {
+                            "value": "NumberVariable"
+                          },
+                          "parameters": [
+                            "Bend",
+                            ">",
+                            "15"
+                          ]
+                        }
+                      ],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "BendSpeed",
+                            "=",
+                            "sqrt(CorneringAcceleration * CarLength * 1.6 / tan(ToRad(min(Bend, 150) / 2)))"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "StickForce",
+                            "=",
+                            "min(StickForce, sqrt(pow(BendSpeed, 2) + 2 * PlanDeceleration * max(0, Left - CarLength * 0.5)) / max(1, AppliedSpeed))"
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "variables": [
+                    {
+                      "name": "SegmentLength",
+                      "type": "number",
+                      "value": 0
+                    },
+                    {
+                      "name": "DirX",
+                      "type": "number",
+                      "value": 0
+                    },
+                    {
+                      "name": "DirY",
+                      "type": "number",
+                      "value": 0
+                    },
+                    {
+                      "name": "Along",
+                      "type": "number",
+                      "value": 0
+                    },
+                    {
+                      "name": "Left",
+                      "type": "number",
+                      "value": 0
+                    },
+                    {
+                      "name": "Look",
+                      "type": "number",
+                      "value": 0
+                    },
+                    {
+                      "name": "NextX",
+                      "type": "number",
+                      "value": 0
+                    },
+                    {
+                      "name": "NextY",
+                      "type": "number",
+                      "value": 0
+                    },
+                    {
+                      "name": "NextLength",
+                      "type": "number",
+                      "value": 0
+                    },
+                    {
+                      "name": "Bend",
+                      "type": "number",
+                      "value": 0
+                    },
+                    {
+                      "name": "BendSpeed",
+                      "type": "number",
+                      "value": 0
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Comment",
+              "color": {
+                "b": 109,
+                "g": 230,
+                "r": 255,
+                "textB": 0,
+                "textG": 0,
+                "textR": 0
+              },
+              "comment": "On the link of the goal (the goal near it): along the link until close to the goal, rather than across the road."
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "NumberVariable"
+                  },
+                  "parameters": [
+                    "IsRoadDirect",
+                    "=",
+                    "1"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "NumberVariable"
+                  },
+                  "parameters": [
+                    "RoadGoalA",
+                    ">=",
+                    "0"
+                  ]
+                }
+              ],
+              "actions": [],
+              "events": [
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "LinkLength",
+                        "=",
+                        "max(1, DistanceBetweenPositions(RoadX[RoadGoalA], RoadY[RoadGoalA], RoadX[RoadGoalB], RoadY[RoadGoalB]))"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "DirX",
+                        "=",
+                        "(RoadX[RoadGoalB] - RoadX[RoadGoalA]) / LinkLength"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "DirY",
+                        "=",
+                        "(RoadY[RoadGoalB] - RoadY[RoadGoalA]) / LinkLength"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "CarAlong",
+                        "=",
+                        "(Object.CenterX() - RoadX[RoadGoalA]) * DirX + (Object.CenterY() - RoadY[RoadGoalA]) * DirY"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "GoalAlong",
+                        "=",
+                        "(RoadGoalX - RoadX[RoadGoalA]) * DirX + (RoadGoalY - RoadY[RoadGoalA]) * DirY"
+                      ]
+                    }
+                  ],
+                  "events": [
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [
+                        {
+                          "type": {
+                            "value": "BuiltinCommonInstructions::CompareNumbers"
+                          },
+                          "parameters": [
+                            "DistanceBetweenPositions(Object.CenterX(), Object.CenterY(), (RoadX[RoadGoalA]) + ((RoadX[RoadGoalB]) - (RoadX[RoadGoalA])) * clamp(((Object.CenterX()) - (RoadX[RoadGoalA])) * ((RoadX[RoadGoalB]) - (RoadX[RoadGoalA])) + ((Object.CenterY()) - (RoadY[RoadGoalA])) * ((RoadY[RoadGoalB]) - (RoadY[RoadGoalA])), 0, pow((RoadX[RoadGoalB]) - (RoadX[RoadGoalA]), 2) + pow((RoadY[RoadGoalB]) - (RoadY[RoadGoalA]), 2)) / max(1, pow((RoadX[RoadGoalB]) - (RoadX[RoadGoalA]), 2) + pow((RoadY[RoadGoalB]) - (RoadY[RoadGoalA]), 2)), (RoadY[RoadGoalA]) + ((RoadY[RoadGoalB]) - (RoadY[RoadGoalA])) * clamp(((Object.CenterX()) - (RoadX[RoadGoalA])) * ((RoadX[RoadGoalB]) - (RoadX[RoadGoalA])) + ((Object.CenterY()) - (RoadY[RoadGoalA])) * ((RoadY[RoadGoalB]) - (RoadY[RoadGoalA])), 0, pow((RoadX[RoadGoalB]) - (RoadX[RoadGoalA]), 2) + pow((RoadY[RoadGoalB]) - (RoadY[RoadGoalA]), 2)) / max(1, pow((RoadX[RoadGoalB]) - (RoadX[RoadGoalA]), 2) + pow((RoadY[RoadGoalB]) - (RoadY[RoadGoalA]), 2)))",
+                            "<",
+                            "CarLength * 1.5"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "BuiltinCommonInstructions::CompareNumbers"
+                          },
+                          "parameters": [
+                            "DistanceBetweenPositions(RoadGoalX, RoadGoalY, (RoadX[RoadGoalA]) + ((RoadX[RoadGoalB]) - (RoadX[RoadGoalA])) * clamp(((RoadGoalX) - (RoadX[RoadGoalA])) * ((RoadX[RoadGoalB]) - (RoadX[RoadGoalA])) + ((RoadGoalY) - (RoadY[RoadGoalA])) * ((RoadY[RoadGoalB]) - (RoadY[RoadGoalA])), 0, pow((RoadX[RoadGoalB]) - (RoadX[RoadGoalA]), 2) + pow((RoadY[RoadGoalB]) - (RoadY[RoadGoalA]), 2)) / max(1, pow((RoadX[RoadGoalB]) - (RoadX[RoadGoalA]), 2) + pow((RoadY[RoadGoalB]) - (RoadY[RoadGoalA]), 2)), (RoadY[RoadGoalA]) + ((RoadY[RoadGoalB]) - (RoadY[RoadGoalA])) * clamp(((RoadGoalX) - (RoadX[RoadGoalA])) * ((RoadX[RoadGoalB]) - (RoadX[RoadGoalA])) + ((RoadGoalY) - (RoadY[RoadGoalA])) * ((RoadY[RoadGoalB]) - (RoadY[RoadGoalA])), 0, pow((RoadX[RoadGoalB]) - (RoadX[RoadGoalA]), 2) + pow((RoadY[RoadGoalB]) - (RoadY[RoadGoalA]), 2)) / max(1, pow((RoadX[RoadGoalB]) - (RoadX[RoadGoalA]), 2) + pow((RoadY[RoadGoalB]) - (RoadY[RoadGoalA]), 2)))",
+                            "<",
+                            "CarLength * 1.5"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "BuiltinCommonInstructions::CompareNumbers"
+                          },
+                          "parameters": [
+                            "abs(GoalAlong - CarAlong)",
+                            ">",
+                            "CarLength * 2"
+                          ]
+                        }
+                      ],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "Along",
+                            "=",
+                            "CarAlong + sign(GoalAlong - CarAlong) * (CarLength * 1.5 + abs(ForwardSpeed) * 0.3)"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "DesiredX",
+                            "=",
+                            "RoadX[RoadGoalA] + DirX * Along"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "DesiredY",
+                            "=",
+                            "RoadY[RoadGoalA] + DirY * Along"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "SetBooleanVariable"
+                          },
+                          "parameters": [
+                            "IsArriving",
+                            "False",
+                            ""
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "variables": [
+                    {
+                      "name": "LinkLength",
+                      "type": "number",
+                      "value": 0
+                    },
+                    {
+                      "name": "DirX",
+                      "type": "number",
+                      "value": 0
+                    },
+                    {
+                      "name": "DirY",
+                      "type": "number",
+                      "value": 0
+                    },
+                    {
+                      "name": "CarAlong",
+                      "type": "number",
+                      "value": 0
+                    },
+                    {
+                      "name": "GoalAlong",
+                      "type": "number",
+                      "value": 0
+                    },
+                    {
+                      "name": "Along",
+                      "type": "number",
+                      "value": 0
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "supplementaryInformation": "EnemyAI::Car3DEnemyMovement",
+              "type": "behavior"
+            }
+          ],
+          "objectGroups": [],
+          "description": "Drive along the roads toward the goal (the shortest way), or straight to it when it is close with nothing in between.",
+          "private": true
+        },
+        {
           "fullName": "Build the patrol path",
           "functionType": "Action",
           "name": "BuildPatrolPath",
@@ -47894,6 +51996,32 @@
             },
             {
               "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "LeftClearance",
+                    "=",
+                    "CarLength * 3"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "RightClearance",
+                    "=",
+                    "CarLength * 3"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
               "conditions": [
                 {
                   "type": {
@@ -47926,32 +52054,6 @@
               ],
               "actions": [],
               "events": [
-                {
-                  "type": "BuiltinCommonInstructions::Standard",
-                  "conditions": [],
-                  "actions": [
-                    {
-                      "type": {
-                        "value": "SetNumberVariable"
-                      },
-                      "parameters": [
-                        "LeftClearance",
-                        "=",
-                        "CarLength * 3"
-                      ]
-                    },
-                    {
-                      "type": {
-                        "value": "SetNumberVariable"
-                      },
-                      "parameters": [
-                        "RightClearance",
-                        "=",
-                        "CarLength * 3"
-                      ]
-                    }
-                  ]
-                },
                 {
                   "type": "BuiltinCommonInstructions::Standard",
                   "conditions": [
@@ -48163,6 +52265,246 @@
                         }
                       ]
                     }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "BuiltinCommonInstructions::CompareNumbers"
+                  },
+                  "parameters": [
+                    "VariableChildCount(RoadX)",
+                    ">=",
+                    "2"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "BooleanVariable"
+                  },
+                  "parameters": [
+                    "IsRouting",
+                    "True",
+                    ""
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "BuiltinCommonInstructions::CompareNumbers"
+                  },
+                  "parameters": [
+                    "DistanceBetweenPositions(Object.CenterX(), Object.CenterY(), RoadGoalX, RoadGoalY)",
+                    "<",
+                    "DirectChaseDistance"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "BuiltinCommonInstructions::CompareNumbers"
+                  },
+                  "parameters": [
+                    "DistanceBetweenPositions(Object.CenterX(), Object.CenterY(), RoadGoalX, RoadGoalY)",
+                    ">",
+                    "CarLength * 1.5"
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "IsSightClear",
+                    "=",
+                    "1"
+                  ]
+                }
+              ],
+              "events": [
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "BuiltinCommonInstructions::Or"
+                      },
+                      "parameters": [],
+                      "subInstructions": [
+                        {
+                          "type": {
+                            "value": "PosX"
+                          },
+                          "parameters": [
+                            "Obstacles",
+                            "!=",
+                            "Object.X()"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "PosY"
+                          },
+                          "parameters": [
+                            "Obstacles",
+                            "!=",
+                            "Object.Y()"
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "actions": [],
+                  "events": [
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [
+                        {
+                          "type": {
+                            "value": "RaycastToPosition"
+                          },
+                          "parameters": [
+                            "Obstacles",
+                            "Object.CenterX() + (-(RoadGoalY - Object.CenterY()) / max(1, DistanceBetweenPositions(Object.CenterX(), Object.CenterY(), RoadGoalX, RoadGoalY)) * CarWidth * 0.5 * -1)",
+                            "Object.CenterY() + ((RoadGoalX - Object.CenterX()) / max(1, DistanceBetweenPositions(Object.CenterX(), Object.CenterY(), RoadGoalX, RoadGoalY)) * CarWidth * 0.5 * -1)",
+                            "RoadGoalX - (RoadGoalX - Object.CenterX()) / max(1, DistanceBetweenPositions(Object.CenterX(), Object.CenterY(), RoadGoalX, RoadGoalY)) * CarLength + (-(RoadGoalY - Object.CenterY()) / max(1, DistanceBetweenPositions(Object.CenterX(), Object.CenterY(), RoadGoalX, RoadGoalY)) * CarWidth * 0.5 * -1)",
+                            "RoadGoalY - (RoadGoalY - Object.CenterY()) / max(1, DistanceBetweenPositions(Object.CenterX(), Object.CenterY(), RoadGoalX, RoadGoalY)) * CarLength + ((RoadGoalX - Object.CenterX()) / max(1, DistanceBetweenPositions(Object.CenterX(), Object.CenterY(), RoadGoalX, RoadGoalY)) * CarWidth * 0.5 * -1)",
+                            "CarRayX",
+                            "CarRayY",
+                            ""
+                          ]
+                        }
+                      ],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "IsSightClear",
+                            "=",
+                            "0"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [
+                        {
+                          "type": {
+                            "value": "RaycastToPosition"
+                          },
+                          "parameters": [
+                            "Obstacles",
+                            "Object.CenterX() + (-(RoadGoalY - Object.CenterY()) / max(1, DistanceBetweenPositions(Object.CenterX(), Object.CenterY(), RoadGoalX, RoadGoalY)) * CarWidth * 0.5 * 1)",
+                            "Object.CenterY() + ((RoadGoalX - Object.CenterX()) / max(1, DistanceBetweenPositions(Object.CenterX(), Object.CenterY(), RoadGoalX, RoadGoalY)) * CarWidth * 0.5 * 1)",
+                            "RoadGoalX - (RoadGoalX - Object.CenterX()) / max(1, DistanceBetweenPositions(Object.CenterX(), Object.CenterY(), RoadGoalX, RoadGoalY)) * CarLength + (-(RoadGoalY - Object.CenterY()) / max(1, DistanceBetweenPositions(Object.CenterX(), Object.CenterY(), RoadGoalX, RoadGoalY)) * CarWidth * 0.5 * 1)",
+                            "RoadGoalY - (RoadGoalY - Object.CenterY()) / max(1, DistanceBetweenPositions(Object.CenterX(), Object.CenterY(), RoadGoalX, RoadGoalY)) * CarLength + ((RoadGoalX - Object.CenterX()) / max(1, DistanceBetweenPositions(Object.CenterX(), Object.CenterY(), RoadGoalX, RoadGoalY)) * CarWidth * 0.5 * 1)",
+                            "CarRayX",
+                            "CarRayY",
+                            ""
+                          ]
+                        }
+                      ],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "IsSightClear",
+                            "=",
+                            "0"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "NumberVariable"
+                      },
+                      "parameters": [
+                        "IsSightClear",
+                        "=",
+                        "1"
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "RoadSightTime",
+                        "=",
+                        "0"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "variables": [
+                {
+                  "name": "IsSightClear",
+                  "type": "number",
+                  "value": 0
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "BuiltinCommonInstructions::CompareNumbers"
+                  },
+                  "parameters": [
+                    "VariableChildCount(RoadX)",
+                    ">=",
+                    "2"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "BooleanVariable"
+                  },
+                  "parameters": [
+                    "IsRouting",
+                    "True",
+                    ""
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "BuiltinCommonInstructions::CompareNumbers"
+                  },
+                  "parameters": [
+                    "DistanceBetweenPositions(Object.CenterX(), Object.CenterY(), RoadGoalX, RoadGoalY)",
+                    "<=",
+                    "CarLength * 1.5"
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "RoadSightTime",
+                    "=",
+                    "0"
                   ]
                 }
               ]
@@ -48394,6 +52736,15 @@
           "name": "FollowDistance",
           "description": "The distance kept behind the target (chase style \"Follow\").",
           "group": "Attack",
+          "unit": "Pixel"
+        },
+        {
+          "value": "1000",
+          "type": "Number",
+          "label": "Direct chase distance",
+          "name": "DirectChaseDistance",
+          "description": "With roads (the action \"Enemies (3D car): use roads\"): closer to its target than this, with nothing in between (\"Avoid obstacles\" checks it), the car leaves the roads and drives straight to it. It depends on the game: for example 800 in a town, 1500 in the open countryside.",
+          "group": "Roads",
           "unit": "Pixel"
         },
         {
@@ -49704,6 +54055,166 @@
           "value": "0",
           "type": "Number",
           "label": "",
+          "name": "RoadNode",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "RoadAfter",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "RoadFromNode",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "RoadFromX",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "RoadFromY",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "RoadGoalX",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "RoadGoalY",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "RoadGoalA",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "RoadGoalB",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "RoadCostX",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "RoadCostY",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "RoadTimer",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "RoadSince",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "RoadSightTime",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "IsRoadDirect",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "RoadDirectA",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "RoadDirectB",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "TurnAroundHold",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "RoadRayDirX",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "RoadRayDirY",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
           "name": "SpeedApplied",
           "hidden": true,
           "unit": "Dimensionless"
@@ -49846,6 +54357,20 @@
           "type": "Boolean",
           "label": "",
           "name": "HasLineUpRoomThisFrame",
+          "hidden": true
+        },
+        {
+          "value": "",
+          "type": "Boolean",
+          "label": "",
+          "name": "IsRouting",
+          "hidden": true
+        },
+        {
+          "value": "",
+          "type": "Boolean",
+          "label": "",
+          "name": "IsOnRoad",
           "hidden": true
         },
         {
