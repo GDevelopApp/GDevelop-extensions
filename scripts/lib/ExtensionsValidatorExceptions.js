@@ -471,6 +471,12 @@ const extensionsAllowedProperties = {
       runtimeSceneAllowedProperties: ['__particleEmmiter3DExtension'],
       javaScriptObjectAllowedProperties: ['getPrototypeOf'],
     },
+    PixelHouseAdMobConsent: {
+      gdjsAllowedProperties: ['PixelHouseAdMobConsent'],
+      gdjsEvtToolsAllowedProperties: [],
+      runtimeSceneAllowedProperties: [],
+      javaScriptObjectAllowedProperties: ['getPrototypeOf'],
+    },
     PixelPerfectMovement: {
       gdjsAllowedProperties: [
         '__pixelPerfectExtension',

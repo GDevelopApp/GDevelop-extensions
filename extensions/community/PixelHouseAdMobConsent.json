@@ -3,14 +3,14 @@
   "category": "Advanced",
   "dimension": "",
   "extensionNamespace": "",
-  "fullName": "Pixel House AdMob Consent",
+  "fullName": "Pixel House AdMob Consent (Android)",
   "gdevelopVersion": "",
   "helpPath": "https://pixelhouseapps.github.io/",
   "iconUrl": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iIzE2ODliOCIgZD0iTTEyIDIgMyA2djZjMCA1IDQgOSA5IDEwIDUtMSA5LTUgOS0xMFY2eiIvPjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMiIgZD0ibTcgMTIgMyAzIDctNyIvPjwvc3ZnPg==",
   "name": "PixelHouseAdMobConsent",
   "previewIconUrl": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iIzE2ODliOCIgZD0iTTEyIDIgMyA2djZjMCA1IDQgOSA5IDEwIDUtMSA5LTUgOS0xMFY2eiIvPjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMiIgZD0ibTcgMTIgMyAzIDctNyIvPjwvc3ZnPg==",
   "shortDescription": "Control Android AdMob consent before requesting ads.",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "Android only. Requires built-in AdMob and a published consent message. Disable AdMob auto initialization before starting consent once per app launch. Only request ads after CanRequestAds is true; this does not imply personalized ad consent. Provide a privacy options entry point when required. Pause ad requests and display during privacy changes and recheck permission afterwards. Diagnostics & Testing includes test-only reset. Privacy requirement status depends on the native plugin; unknown status is not proof that options are unnecessary.",
   "tags": [
     "admob",
@@ -27,7 +27,7 @@
     "Google UMP consent management",
     "Reset advertising consent for testing",
     "Handle stored consent when offline",
-    "Manage personalized advertising consent"
+    "Check advertising request permission"
   ],
   "authorIds": [
     "EVxYV8qSO7PsoJUdAzsNthUpL073"
@@ -48,7 +48,13 @@
           "type": "BuiltinCommonInstructions::JsCode",
           "inlineCode": [
             "const game = runtimeScene.getGame();",
-            "const s = game._pixelHouseConsent || (game._pixelHouseConsent = {busy:false, done:false, allowed:false, error:\"\", status:-1, form:-1});",
+            "gdjs.PixelHouseAdMobConsent = gdjs.PixelHouseAdMobConsent || {};",
+            "const states = gdjs.PixelHouseAdMobConsent.states || (gdjs.PixelHouseAdMobConsent.states = new WeakMap());",
+            "let s = states.get(game);",
+            "if (!s) {",
+            "  s = {busy:false, done:false, allowed:false, error:\"\", status:-1, form:-1, privacyRequirement:-1};",
+            "  states.set(game, s);",
+            "}",
             "if (s.busy) return;",
             "s.busy=true; s.done=false; s.allowed=false; s.error=\"\"; s.status=-1; s.form=-1;",
             "s.privacyRequirement=-1;",
@@ -93,7 +99,13 @@
           "type": "BuiltinCommonInstructions::JsCode",
           "inlineCode": [
             "const game = runtimeScene.getGame();",
-            "const s = game._pixelHouseConsent || (game._pixelHouseConsent = {busy:false, done:false, allowed:false, error:\"\", status:-1, form:-1});",
+            "gdjs.PixelHouseAdMobConsent = gdjs.PixelHouseAdMobConsent || {};",
+            "const states = gdjs.PixelHouseAdMobConsent.states || (gdjs.PixelHouseAdMobConsent.states = new WeakMap());",
+            "let s = states.get(game);",
+            "if (!s) {",
+            "  s = {busy:false, done:false, allowed:false, error:\"\", status:-1, form:-1, privacyRequirement:-1};",
+            "  states.set(game, s);",
+            "}",
             "if(s.busy) return;",
             "s.busy=true; s.done=false; s.allowed=false; s.error=\"\"; s.status=-1; s.form=-1;",
             "s.privacyRequirement=-1;",
@@ -127,7 +139,7 @@
       "objectGroups": []
     },
     {
-      "description": "The process ended, including on error.",
+      "description": "Check whether the consent process has finished, even if an error occurred.",
       "fullName": "Consent process is completed",
       "functionType": "Condition",
       "group": "Consent & Privacy",
@@ -138,7 +150,13 @@
           "type": "BuiltinCommonInstructions::JsCode",
           "inlineCode": [
             "const game = runtimeScene.getGame();",
-            "const s = game._pixelHouseConsent || (game._pixelHouseConsent = {busy:false, done:false, allowed:false, error:\"\", status:-1, form:-1});",
+            "gdjs.PixelHouseAdMobConsent = gdjs.PixelHouseAdMobConsent || {};",
+            "const states = gdjs.PixelHouseAdMobConsent.states || (gdjs.PixelHouseAdMobConsent.states = new WeakMap());",
+            "let s = states.get(game);",
+            "if (!s) {",
+            "  s = {busy:false, done:false, allowed:false, error:\"\", status:-1, form:-1, privacyRequirement:-1};",
+            "  states.set(game, s);",
+            "}",
             "eventsFunctionContext.returnValue = s.done;"
           ],
           "parameterObjects": "",
@@ -150,7 +168,7 @@
       "objectGroups": []
     },
     {
-      "description": "True when the consent process is completed and native UMP allows ad requests, including previously stored permission after an update error. Not proof of personalized ad consent.",
+      "description": "Check whether the consent process has finished and Google UMP allows ad requests, including stored permission after an update error. This does not indicate consent to personalized ads.",
       "fullName": "Ad requests are allowed",
       "functionType": "Condition",
       "group": "Consent & Privacy",
@@ -161,7 +179,13 @@
           "type": "BuiltinCommonInstructions::JsCode",
           "inlineCode": [
             "const game = runtimeScene.getGame();",
-            "const s = game._pixelHouseConsent || (game._pixelHouseConsent = {busy:false, done:false, allowed:false, error:\"\", status:-1, form:-1});",
+            "gdjs.PixelHouseAdMobConsent = gdjs.PixelHouseAdMobConsent || {};",
+            "const states = gdjs.PixelHouseAdMobConsent.states || (gdjs.PixelHouseAdMobConsent.states = new WeakMap());",
+            "let s = states.get(game);",
+            "if (!s) {",
+            "  s = {busy:false, done:false, allowed:false, error:\"\", status:-1, form:-1, privacyRequirement:-1};",
+            "  states.set(game, s);",
+            "}",
             "eventsFunctionContext.returnValue = s.done && !s.busy && s.allowed;"
           ],
           "parameterObjects": "",
@@ -173,7 +197,7 @@
       "objectGroups": []
     },
     {
-      "description": "True when UMP reports that a privacy options entry point is required (Android status 2).",
+      "description": "Check whether Google UMP requires a privacy options entry point (Android status 2).",
       "fullName": "Privacy options are required",
       "functionType": "Condition",
       "group": "Consent & Privacy",
@@ -184,7 +208,13 @@
           "type": "BuiltinCommonInstructions::JsCode",
           "inlineCode": [
             "const game = runtimeScene.getGame();",
-            "const s = game._pixelHouseConsent || (game._pixelHouseConsent = {busy:false, done:false, allowed:false, error:\"\", status:-1, form:-1});",
+            "gdjs.PixelHouseAdMobConsent = gdjs.PixelHouseAdMobConsent || {};",
+            "const states = gdjs.PixelHouseAdMobConsent.states || (gdjs.PixelHouseAdMobConsent.states = new WeakMap());",
+            "let s = states.get(game);",
+            "if (!s) {",
+            "  s = {busy:false, done:false, allowed:false, error:\"\", status:-1, form:-1, privacyRequirement:-1};",
+            "  states.set(game, s);",
+            "}",
             "eventsFunctionContext.returnValue = s.done && !s.busy && s.privacyRequirement === 2;"
           ],
           "parameterObjects": "",
@@ -196,7 +226,7 @@
       "objectGroups": []
     },
     {
-      "description": "An error was recorded.",
+      "description": "Check whether an error occurred during the consent operation.",
       "fullName": "Consent operation has an error",
       "functionType": "Condition",
       "group": "Consent & Privacy",
@@ -207,7 +237,13 @@
           "type": "BuiltinCommonInstructions::JsCode",
           "inlineCode": [
             "const game = runtimeScene.getGame();",
-            "const s = game._pixelHouseConsent || (game._pixelHouseConsent = {busy:false, done:false, allowed:false, error:\"\", status:-1, form:-1});",
+            "gdjs.PixelHouseAdMobConsent = gdjs.PixelHouseAdMobConsent || {};",
+            "const states = gdjs.PixelHouseAdMobConsent.states || (gdjs.PixelHouseAdMobConsent.states = new WeakMap());",
+            "let s = states.get(game);",
+            "if (!s) {",
+            "  s = {busy:false, done:false, allowed:false, error:\"\", status:-1, form:-1, privacyRequirement:-1};",
+            "  states.set(game, s);",
+            "}",
             "eventsFunctionContext.returnValue = s.error !== \"\";"
           ],
           "parameterObjects": "",
@@ -230,7 +266,13 @@
           "type": "BuiltinCommonInstructions::JsCode",
           "inlineCode": [
             "const game = runtimeScene.getGame();",
-            "const s = game._pixelHouseConsent || (game._pixelHouseConsent = {busy:false, done:false, allowed:false, error:\"\", status:-1, form:-1});",
+            "gdjs.PixelHouseAdMobConsent = gdjs.PixelHouseAdMobConsent || {};",
+            "const states = gdjs.PixelHouseAdMobConsent.states || (gdjs.PixelHouseAdMobConsent.states = new WeakMap());",
+            "let s = states.get(game);",
+            "if (!s) {",
+            "  s = {busy:false, done:false, allowed:false, error:\"\", status:-1, form:-1, privacyRequirement:-1};",
+            "  states.set(game, s);",
+            "}",
             "eventsFunctionContext.returnValue = s.error;"
           ],
           "parameterObjects": "",
@@ -245,7 +287,7 @@
       "objectGroups": []
     },
     {
-      "description": "An asynchronous operation is pending.",
+      "description": "Check whether a consent operation is in progress.",
       "fullName": "Consent operation is running",
       "functionType": "Condition",
       "group": "Consent & Privacy",
@@ -256,7 +298,13 @@
           "type": "BuiltinCommonInstructions::JsCode",
           "inlineCode": [
             "const game = runtimeScene.getGame();",
-            "const s = game._pixelHouseConsent || (game._pixelHouseConsent = {busy:false, done:false, allowed:false, error:\"\", status:-1, form:-1});",
+            "gdjs.PixelHouseAdMobConsent = gdjs.PixelHouseAdMobConsent || {};",
+            "const states = gdjs.PixelHouseAdMobConsent.states || (gdjs.PixelHouseAdMobConsent.states = new WeakMap());",
+            "let s = states.get(game);",
+            "if (!s) {",
+            "  s = {busy:false, done:false, allowed:false, error:\"\", status:-1, form:-1, privacyRequirement:-1};",
+            "  states.set(game, s);",
+            "}",
             "eventsFunctionContext.returnValue = s.busy;"
           ],
           "parameterObjects": "",
@@ -268,7 +316,7 @@
       "objectGroups": []
     },
     {
-      "description": "Checks the native plugin.",
+      "description": "Check whether the Android consent plugin is available.",
       "fullName": "Android consent plugin is available",
       "functionType": "Condition",
       "group": "Diagnostics & Testing",
@@ -279,7 +327,13 @@
           "type": "BuiltinCommonInstructions::JsCode",
           "inlineCode": [
             "const game = runtimeScene.getGame();",
-            "const s = game._pixelHouseConsent || (game._pixelHouseConsent = {busy:false, done:false, allowed:false, error:\"\", status:-1, form:-1});",
+            "gdjs.PixelHouseAdMobConsent = gdjs.PixelHouseAdMobConsent || {};",
+            "const states = gdjs.PixelHouseAdMobConsent.states || (gdjs.PixelHouseAdMobConsent.states = new WeakMap());",
+            "let s = states.get(game);",
+            "if (!s) {",
+            "  s = {busy:false, done:false, allowed:false, error:\"\", status:-1, form:-1, privacyRequirement:-1};",
+            "  states.set(game, s);",
+            "}",
             "eventsFunctionContext.returnValue = globalThis.cordova?.platformId === \"android\" && typeof globalThis.consent?.requestInfoUpdate === \"function\";"
           ],
           "parameterObjects": "",
@@ -291,7 +345,7 @@
       "objectGroups": []
     },
     {
-      "description": "Checks for the native privacy options form method; does not guarantee that a form is required.",
+      "description": "Check whether the native privacy options form can be opened. This does not indicate that a form is required.",
       "fullName": "Privacy options API is available",
       "functionType": "Condition",
       "group": "Diagnostics & Testing",
@@ -302,7 +356,13 @@
           "type": "BuiltinCommonInstructions::JsCode",
           "inlineCode": [
             "const game = runtimeScene.getGame();",
-            "const s = game._pixelHouseConsent || (game._pixelHouseConsent = {busy:false, done:false, allowed:false, error:\"\", status:-1, form:-1});",
+            "gdjs.PixelHouseAdMobConsent = gdjs.PixelHouseAdMobConsent || {};",
+            "const states = gdjs.PixelHouseAdMobConsent.states || (gdjs.PixelHouseAdMobConsent.states = new WeakMap());",
+            "let s = states.get(game);",
+            "if (!s) {",
+            "  s = {busy:false, done:false, allowed:false, error:\"\", status:-1, form:-1, privacyRequirement:-1};",
+            "  states.set(game, s);",
+            "}",
             "eventsFunctionContext.returnValue=globalThis.cordova?.platformId==='android' && typeof globalThis.consent?.showPrivacyOptionsForm==='function';"
           ],
           "parameterObjects": "",
@@ -314,7 +374,7 @@
       "objectGroups": []
     },
     {
-      "description": "Last reported form status is available.",
+      "description": "Check whether the last reported consent form status is available.",
       "fullName": "Consent form is available",
       "functionType": "Condition",
       "group": "Diagnostics & Testing",
@@ -325,7 +385,13 @@
           "type": "BuiltinCommonInstructions::JsCode",
           "inlineCode": [
             "const game = runtimeScene.getGame();",
-            "const s = game._pixelHouseConsent || (game._pixelHouseConsent = {busy:false, done:false, allowed:false, error:\"\", status:-1, form:-1});",
+            "gdjs.PixelHouseAdMobConsent = gdjs.PixelHouseAdMobConsent || {};",
+            "const states = gdjs.PixelHouseAdMobConsent.states || (gdjs.PixelHouseAdMobConsent.states = new WeakMap());",
+            "let s = states.get(game);",
+            "if (!s) {",
+            "  s = {busy:false, done:false, allowed:false, error:\"\", status:-1, form:-1, privacyRequirement:-1};",
+            "  states.set(game, s);",
+            "}",
             "eventsFunctionContext.returnValue = s.form === 1;"
           ],
           "parameterObjects": "",
@@ -348,7 +414,13 @@
           "type": "BuiltinCommonInstructions::JsCode",
           "inlineCode": [
             "const game = runtimeScene.getGame();",
-            "const s = game._pixelHouseConsent || (game._pixelHouseConsent = {busy:false, done:false, allowed:false, error:\"\", status:-1, form:-1});",
+            "gdjs.PixelHouseAdMobConsent = gdjs.PixelHouseAdMobConsent || {};",
+            "const states = gdjs.PixelHouseAdMobConsent.states || (gdjs.PixelHouseAdMobConsent.states = new WeakMap());",
+            "let s = states.get(game);",
+            "if (!s) {",
+            "  s = {busy:false, done:false, allowed:false, error:\"\", status:-1, form:-1, privacyRequirement:-1};",
+            "  states.set(game, s);",
+            "}",
             "eventsFunctionContext.returnValue = s.status;"
           ],
           "parameterObjects": "",
@@ -374,7 +446,13 @@
           "type": "BuiltinCommonInstructions::JsCode",
           "inlineCode": [
             "const game = runtimeScene.getGame();",
-            "const s = game._pixelHouseConsent || (game._pixelHouseConsent = {busy:false, done:false, allowed:false, error:\"\", status:-1, form:-1});",
+            "gdjs.PixelHouseAdMobConsent = gdjs.PixelHouseAdMobConsent || {};",
+            "const states = gdjs.PixelHouseAdMobConsent.states || (gdjs.PixelHouseAdMobConsent.states = new WeakMap());",
+            "let s = states.get(game);",
+            "if (!s) {",
+            "  s = {busy:false, done:false, allowed:false, error:\"\", status:-1, form:-1, privacyRequirement:-1};",
+            "  states.set(game, s);",
+            "}",
             "eventsFunctionContext.returnValue = s.form;"
           ],
           "parameterObjects": "",
@@ -400,7 +478,13 @@
           "type": "BuiltinCommonInstructions::JsCode",
           "inlineCode": [
             "const game = runtimeScene.getGame();",
-            "const s = game._pixelHouseConsent || (game._pixelHouseConsent = {busy:false, done:false, allowed:false, error:\"\", status:-1, form:-1});",
+            "gdjs.PixelHouseAdMobConsent = gdjs.PixelHouseAdMobConsent || {};",
+            "const states = gdjs.PixelHouseAdMobConsent.states || (gdjs.PixelHouseAdMobConsent.states = new WeakMap());",
+            "let s = states.get(game);",
+            "if (!s) {",
+            "  s = {busy:false, done:false, allowed:false, error:\"\", status:-1, form:-1, privacyRequirement:-1};",
+            "  states.set(game, s);",
+            "}",
             "eventsFunctionContext.returnValue = s.privacyRequirement ?? -1;"
           ],
           "parameterObjects": "",
@@ -426,13 +510,23 @@
           "type": "BuiltinCommonInstructions::JsCode",
           "inlineCode": [
             "const game = runtimeScene.getGame();",
-            "const s = game._pixelHouseConsent || (game._pixelHouseConsent = {busy:false, done:false, allowed:false, error:\"\", status:-1, form:-1});",
-            "const c=globalThis.consent;",
-            "const names=new Set();",
-            "for(let o=c;o && o!==Object.prototype;o=Object.getPrototypeOf(o)) {",
-            " for(const k of Object.getOwnPropertyNames(o)) {try {if(typeof c[k]==='function' && k!=='constructor') names.add(k);} catch(e) {}}",
+            "gdjs.PixelHouseAdMobConsent = gdjs.PixelHouseAdMobConsent || {};",
+            "const states = gdjs.PixelHouseAdMobConsent.states || (gdjs.PixelHouseAdMobConsent.states = new WeakMap());",
+            "let s = states.get(game);",
+            "if (!s) {",
+            "  s = {busy:false, done:false, allowed:false, error:\"\", status:-1, form:-1, privacyRequirement:-1};",
+            "  states.set(game, s);",
             "}",
-            "eventsFunctionContext.returnValue=c?Array.from(names).sort().join(\"\\n\"):\"Consent plugin unavailable\";"
+            "try {",
+            "  const c=globalThis.consent;",
+            "  const names=new Set();",
+            "  for(let o=c;o && o!==Object.prototype;o=Object.getPrototypeOf(o)) {",
+            "   for(const k of Object.getOwnPropertyNames(o)) {try {if(typeof c[k]==='function' && k!=='constructor') names.add(k);} catch(e) {}}",
+            "  }",
+            "  eventsFunctionContext.returnValue=c?Array.from(names).sort().join(\"\\n\"):\"Consent plugin unavailable\";",
+            "} catch (e) {",
+            "  eventsFunctionContext.returnValue = \"Consent diagnostics unavailable: \" + String(e?.message || e);",
+            "}"
           ],
           "parameterObjects": "",
           "useStrict": true,
@@ -457,7 +551,13 @@
           "type": "BuiltinCommonInstructions::JsCode",
           "inlineCode": [
             "const game = runtimeScene.getGame();",
-            "const s = game._pixelHouseConsent || (game._pixelHouseConsent = {busy:false, done:false, allowed:false, error:\"\", status:-1, form:-1});",
+            "gdjs.PixelHouseAdMobConsent = gdjs.PixelHouseAdMobConsent || {};",
+            "const states = gdjs.PixelHouseAdMobConsent.states || (gdjs.PixelHouseAdMobConsent.states = new WeakMap());",
+            "let s = states.get(game);",
+            "if (!s) {",
+            "  s = {busy:false, done:false, allowed:false, error:\"\", status:-1, form:-1, privacyRequirement:-1};",
+            "  states.set(game, s);",
+            "}",
             "if(s.busy) return;",
             "s.busy=true; s.done=false; s.allowed=false; s.error=\"\"; s.status=-1; s.form=-1;",
             "s.privacyRequirement=-1;",
