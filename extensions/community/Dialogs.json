@@ -3,19 +3,19 @@
   "category": "User interface",
   "extensionNamespace": "",
   "fullName": "Dialogs (info and choices)",
-  "gdevelopVersion": ">=5.5.230",
+  "gdevelopVersion": ">=5.6.288",
   "helpPath": "",
   "iconUrl": "https://resources.gdevelop-app.com/assets/Icons/Line Hero Pack/Master/SVG/Communication/Communication_chat_message_sms_text.svg",
   "name": "Dialogs",
   "previewIconUrl": "https://resources.gdevelop-app.com/assets/Icons/Line Hero Pack/Master/SVG/Communication/Communication_chat_message_sms_text.svg",
   "shortDescription": "Info dialog with a button, and dialog with up to 5 choices (like a pause menu). Mouse, touch, keyboard and gamepad support.",
-  "version": "1.0.3",
+  "version": "1.1.1",
   "description": [
     "Dialogs to show to the player:",
     "- an **info dialog**: a message with a button (like \"OK\"), to close it,",
     "- a **choices dialog**: up to 5 choices to pick from, like a pause menu or a question.",
     "",
-    "Both can have a title, an icon and a close button. They work with the mouse, touchscreens, keyboards (arrows, Enter, Escape) and gamepads.",
+    "Both can have a title, an icon and a close button. They work with the mouse, touchscreens, keyboards and gamepads. Default controls: arrows or W, A, S, D, Tab (D-pad or left stick) to choose a choice, Enter or Space (A) to pick it, Escape (B) to close (with \"Close with Escape\"). To use other keys or buttons, uncheck \"Default controls\" and use the action \"Simulate a dialog input\". The condition \"Selection moved\" tells when the player chooses another choice (like to play a sound).",
     "",
     "Ready-to-use dialogs in many styles are in the asset store [info and choices dialogs pack](https://editor.gdevelop.io/?initial-dialog=asset-store&asset-pack=info-and-choices-dialogs-info-and-choices-dialogs)."
   ],
@@ -43,7 +43,7 @@
     },
     {
       "extensionName": "PanelSpriteButton",
-      "extensionVersion": "2.2.1"
+      "extensionVersion": "2.3.0"
     }
   ],
   "dependencies": [],
@@ -90,6 +90,13 @@
               "rightEdgeAnchor": 2,
               "topEdgeAnchor": 1,
               "useLegacyBottomAndRightAnchors": false
+            },
+            {
+              "name": "InterfaceElement",
+              "type": "InterfaceElement::InterfaceElement",
+              "blocksPointer": true,
+              "isModal": true,
+              "focusParentCustomObject": true
             }
           ]
         },
@@ -411,7 +418,65 @@
           "value": "true",
           "type": "Boolean",
           "label": "Close with Escape (or the B button of a gamepad)",
-          "name": "CanBeClosedWithEscape"
+          "name": "CanBeClosedWithEscape",
+          "description": "Close the dialog with the Escape key or the B button of a gamepad. Only with \"Default controls\" (the simulated input \"Back\" always closes it)."
+        },
+        {
+          "value": "true",
+          "type": "Boolean",
+          "label": "Default controls",
+          "name": "ShouldUseDefaultControls",
+          "description": "Keyboard and first gamepad: Enter or Space (A) to press the button, Escape (B) to close (with \"Close with Escape\"). Uncheck it to use only the action \"Simulate a dialog input\" (to choose other keys or buttons). Only the menu having the focus reacts to the keys, the gamepad and the clicks: a modal dialog shown above it (with the \"Interface element\" behavior) takes it.",
+          "group": "Controls"
+        },
+        {
+          "value": "",
+          "type": "String",
+          "label": "",
+          "name": "Inputs",
+          "hidden": true
+        },
+        {
+          "value": "",
+          "type": "String",
+          "label": "",
+          "name": "SimulatedInputs",
+          "hidden": true
+        },
+        {
+          "value": "",
+          "type": "String",
+          "label": "",
+          "name": "StickDirection",
+          "hidden": true
+        },
+        {
+          "value": "",
+          "type": "String",
+          "label": "",
+          "name": "SelectionKey",
+          "hidden": true
+        },
+        {
+          "value": "",
+          "type": "String",
+          "label": "",
+          "name": "NewSelectionKey",
+          "hidden": true
+        },
+        {
+          "value": "",
+          "type": "Boolean",
+          "label": "",
+          "name": "IsSelectionMoved",
+          "hidden": true
+        },
+        {
+          "value": "",
+          "type": "Boolean",
+          "label": "",
+          "name": "WasNavigable",
+          "hidden": true
         },
         {
           "value": "",
@@ -427,6 +492,11 @@
           "name": "IsClosedThisFrame",
           "hidden": true
         }
+      ],
+      "searchPhrases": [
+        "message popup with an OK button",
+        "tutorial or story message box",
+        "information window the player closes"
       ],
       "eventsFunctions": [
         {
@@ -808,6 +878,218 @@
               ]
             },
             {
+              "type": "BuiltinCommonInstructions::Comment",
+              "color": {
+                "b": 109,
+                "g": 230,
+                "r": 255,
+                "textB": 0,
+                "textG": 0,
+                "textR": 0
+              },
+              "comment": "Inputs of this frame: the ones simulated by the events, then the default controls (keyboard and first gamepad)."
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetStringVariable"
+                  },
+                  "parameters": [
+                    "Inputs",
+                    "=",
+                    "SimulatedInputs"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetStringVariable"
+                  },
+                  "parameters": [
+                    "SimulatedInputs",
+                    "=",
+                    "\"\""
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "BooleanVariable"
+                  },
+                  "parameters": [
+                    "ShouldUseDefaultControls",
+                    "True",
+                    ""
+                  ]
+                }
+              ],
+              "actions": [],
+              "events": [
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "BuiltinCommonInstructions::Or"
+                      },
+                      "parameters": [],
+                      "subInstructions": [
+                        {
+                          "type": {
+                            "value": "KeyFromTextJustPressed"
+                          },
+                          "parameters": [
+                            "",
+                            "\"Return\""
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "KeyFromTextJustPressed"
+                          },
+                          "parameters": [
+                            "",
+                            "\"NumpadReturn\""
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "KeyFromTextJustPressed"
+                          },
+                          "parameters": [
+                            "",
+                            "\"Space\""
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "Gamepads::IsButtonJustPressed"
+                          },
+                          "parameters": [
+                            "",
+                            "1",
+                            "\"A\"",
+                            ""
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetStringVariable"
+                      },
+                      "parameters": [
+                        "Inputs",
+                        "+",
+                        "\"[Confirm]\""
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "BooleanVariable"
+                      },
+                      "parameters": [
+                        "CanBeClosedWithEscape",
+                        "True",
+                        ""
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "BuiltinCommonInstructions::Or"
+                      },
+                      "parameters": [],
+                      "subInstructions": [
+                        {
+                          "type": {
+                            "value": "KeyFromTextJustPressed"
+                          },
+                          "parameters": [
+                            "",
+                            "\"Escape\""
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "Gamepads::IsButtonJustPressed"
+                          },
+                          "parameters": [
+                            "",
+                            "1",
+                            "\"B\"",
+                            ""
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetStringVariable"
+                      },
+                      "parameters": [
+                        "Inputs",
+                        "+",
+                        "\"[Back]\""
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Comment",
+              "color": {
+                "b": 109,
+                "g": 230,
+                "r": 255,
+                "textB": 0,
+                "textG": 0,
+                "textR": 0
+              },
+              "comment": "Only the object having the keyboard and gamepad focus reacts: a dialog shown above it (with the \"Interface element\" behavior) takes it."
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "inverted": true,
+                    "value": "HasInputFocus"
+                  },
+                  "parameters": [
+                    "Object"
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetStringVariable"
+                  },
+                  "parameters": [
+                    "Inputs",
+                    "=",
+                    "\"\""
+                  ]
+                }
+              ]
+            },
+            {
               "type": "BuiltinCommonInstructions::Standard",
               "conditions": [
                 {
@@ -826,6 +1108,14 @@
                   "conditions": [
                     {
                       "type": {
+                        "value": "HasInputFocus"
+                      },
+                      "parameters": [
+                        "Object"
+                      ]
+                    },
+                    {
+                      "type": {
                         "value": "BuiltinCommonInstructions::Or"
                       },
                       "parameters": [],
@@ -841,48 +1131,12 @@
                         },
                         {
                           "type": {
-                            "value": "BuiltinCommonInstructions::Or"
+                            "value": "BuiltinCommonInstructions::CompareNumbers"
                           },
-                          "parameters": [],
-                          "subInstructions": [
-                            {
-                              "type": {
-                                "value": "KeyFromTextJustPressed"
-                              },
-                              "parameters": [
-                                "",
-                                "\"Return\""
-                              ]
-                            },
-                            {
-                              "type": {
-                                "value": "KeyFromTextJustPressed"
-                              },
-                              "parameters": [
-                                "",
-                                "\"NumpadReturn\""
-                              ]
-                            },
-                            {
-                              "type": {
-                                "value": "KeyFromTextJustPressed"
-                              },
-                              "parameters": [
-                                "",
-                                "\"Space\""
-                              ]
-                            },
-                            {
-                              "type": {
-                                "value": "Gamepads::IsButtonJustPressed"
-                              },
-                              "parameters": [
-                                "",
-                                "1",
-                                "\"A\"",
-                                ""
-                              ]
-                            }
+                          "parameters": [
+                            "StrFind(Inputs, \"[Confirm]\")",
+                            ">=",
+                            "0"
                           ]
                         }
                       ]
@@ -906,6 +1160,14 @@
                   "conditions": [
                     {
                       "type": {
+                        "value": "HasInputFocus"
+                      },
+                      "parameters": [
+                        "Object"
+                      ]
+                    },
+                    {
+                      "type": {
                         "value": "BuiltinCommonInstructions::Or"
                       },
                       "parameters": [],
@@ -921,48 +1183,12 @@
                         },
                         {
                           "type": {
-                            "value": "BuiltinCommonInstructions::And"
+                            "value": "BuiltinCommonInstructions::CompareNumbers"
                           },
-                          "parameters": [],
-                          "subInstructions": [
-                            {
-                              "type": {
-                                "value": "BooleanVariable"
-                              },
-                              "parameters": [
-                                "CanBeClosedWithEscape",
-                                "True",
-                                ""
-                              ]
-                            },
-                            {
-                              "type": {
-                                "value": "BuiltinCommonInstructions::Or"
-                              },
-                              "parameters": [],
-                              "subInstructions": [
-                                {
-                                  "type": {
-                                    "value": "KeyFromTextJustPressed"
-                                  },
-                                  "parameters": [
-                                    "",
-                                    "\"Escape\""
-                                  ]
-                                },
-                                {
-                                  "type": {
-                                    "value": "Gamepads::IsButtonJustPressed"
-                                  },
-                                  "parameters": [
-                                    "",
-                                    "1",
-                                    "\"B\"",
-                                    ""
-                                  ]
-                                }
-                              ]
-                            }
+                          "parameters": [
+                            "StrFind(Inputs, \"[Back]\")",
+                            ">=",
+                            "0"
                           ]
                         }
                       ]
@@ -1754,6 +1980,47 @@
           ],
           "objectGroups": [],
           "getterName": "ButtonLabel"
+        },
+        {
+          "fullName": "Simulate a dialog input",
+          "functionType": "Action",
+          "name": "SimulateInput",
+          "sentence": "Simulate the input _PARAM1_ on _PARAM0_",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetStringVariable"
+                  },
+                  "parameters": [
+                    "SimulatedInputs",
+                    "+",
+                    "\"[\" + Input + \"]\""
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "Dialogs::InfoDialog",
+              "type": "object"
+            },
+            {
+              "description": "Input",
+              "name": "Input",
+              "type": "stringWithSelector",
+              "supplementaryInformation": "[\"Confirm\", \"Back\"]"
+            }
+          ],
+          "objectGroups": [],
+          "description": "Simulate a key or a button pressed by the player (\"Confirm\", \"Back\"), like the default controls do. Use it to choose other keys or buttons (uncheck \"Default controls\" to use only this action), or to move the selection from the events.",
+          "group": "Controls"
         }
       ],
       "previewIconUrl": "https://resources.gdevelop-app.com/assets/Icons/Line Hero Pack/Master/SVG/Communication/Communication_chat_message_sms_text.svg"
@@ -1796,6 +2063,13 @@
               "rightEdgeAnchor": 2,
               "topEdgeAnchor": 1,
               "useLegacyBottomAndRightAnchors": false
+            },
+            {
+              "name": "InterfaceElement",
+              "type": "InterfaceElement::InterfaceElement",
+              "blocksPointer": true,
+              "isModal": true,
+              "focusParentCustomObject": true
             }
           ]
         },
@@ -2339,7 +2613,65 @@
           "value": "true",
           "type": "Boolean",
           "label": "Close with Escape (or the B button of a gamepad)",
-          "name": "CanBeClosedWithEscape"
+          "name": "CanBeClosedWithEscape",
+          "description": "Close the dialog with the Escape key or the B button of a gamepad. Only with \"Default controls\" (the simulated input \"Back\" always closes it)."
+        },
+        {
+          "value": "true",
+          "type": "Boolean",
+          "label": "Default controls",
+          "name": "ShouldUseDefaultControls",
+          "description": "Keyboard and first gamepad: arrows or W, A, S, D, Tab (D-pad or left stick) to choose a choice, Enter or Space (A) to pick it, Escape (B) to close (with \"Close with Escape\"). Uncheck it to use only the action \"Simulate a dialog input\" (to choose other keys or buttons). Only the menu having the focus reacts to the keys, the gamepad and the clicks: a modal dialog shown above it (with the \"Interface element\" behavior) takes it.",
+          "group": "Controls"
+        },
+        {
+          "value": "",
+          "type": "String",
+          "label": "",
+          "name": "Inputs",
+          "hidden": true
+        },
+        {
+          "value": "",
+          "type": "String",
+          "label": "",
+          "name": "SimulatedInputs",
+          "hidden": true
+        },
+        {
+          "value": "",
+          "type": "String",
+          "label": "",
+          "name": "StickDirection",
+          "hidden": true
+        },
+        {
+          "value": "",
+          "type": "String",
+          "label": "",
+          "name": "SelectionKey",
+          "hidden": true
+        },
+        {
+          "value": "",
+          "type": "String",
+          "label": "",
+          "name": "NewSelectionKey",
+          "hidden": true
+        },
+        {
+          "value": "",
+          "type": "Boolean",
+          "label": "",
+          "name": "IsSelectionMoved",
+          "hidden": true
+        },
+        {
+          "value": "",
+          "type": "Boolean",
+          "label": "",
+          "name": "WasNavigable",
+          "hidden": true
         },
         {
           "value": "0",
@@ -2361,6 +2693,22 @@
           "type": "Number",
           "label": "",
           "name": "FocusedChoiceNumber",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "HoveredChoiceNumber",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "LastHoveredChoiceNumber",
           "hidden": true,
           "unit": "Dimensionless"
         },
@@ -2428,6 +2776,11 @@
           "hidden": true,
           "unit": "Dimensionless"
         }
+      ],
+      "searchPhrases": [
+        "pause menu with resume, settings and quit",
+        "the player picks one of several choices",
+        "menu of choices with keyboard or gamepad navigation"
       ],
       "eventsFunctions": [
         {
@@ -2701,6 +3054,746 @@
               ]
             },
             {
+              "type": "BuiltinCommonInstructions::Comment",
+              "color": {
+                "b": 109,
+                "g": 230,
+                "r": 255,
+                "textB": 0,
+                "textG": 0,
+                "textR": 0
+              },
+              "comment": "Inputs of this frame: the ones simulated by the events, then the default controls (keyboard and first gamepad)."
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetStringVariable"
+                  },
+                  "parameters": [
+                    "Inputs",
+                    "=",
+                    "SimulatedInputs"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetStringVariable"
+                  },
+                  "parameters": [
+                    "SimulatedInputs",
+                    "=",
+                    "\"\""
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "BooleanVariable"
+                  },
+                  "parameters": [
+                    "ShouldUseDefaultControls",
+                    "True",
+                    ""
+                  ]
+                }
+              ],
+              "actions": [],
+              "events": [
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "BuiltinCommonInstructions::Or"
+                      },
+                      "parameters": [],
+                      "subInstructions": [
+                        {
+                          "type": {
+                            "value": "KeyFromTextJustPressed"
+                          },
+                          "parameters": [
+                            "",
+                            "\"Up\""
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "KeyFromTextJustPressed"
+                          },
+                          "parameters": [
+                            "",
+                            "\"w\""
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "Gamepads::IsButtonJustPressed"
+                          },
+                          "parameters": [
+                            "",
+                            "1",
+                            "\"Up\"",
+                            ""
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetStringVariable"
+                      },
+                      "parameters": [
+                        "Inputs",
+                        "+",
+                        "\"[Up]\""
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "BuiltinCommonInstructions::Or"
+                      },
+                      "parameters": [],
+                      "subInstructions": [
+                        {
+                          "type": {
+                            "value": "KeyFromTextJustPressed"
+                          },
+                          "parameters": [
+                            "",
+                            "\"Down\""
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "KeyFromTextJustPressed"
+                          },
+                          "parameters": [
+                            "",
+                            "\"s\""
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "KeyFromTextJustPressed"
+                          },
+                          "parameters": [
+                            "",
+                            "\"Tab\""
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "Gamepads::IsButtonJustPressed"
+                          },
+                          "parameters": [
+                            "",
+                            "1",
+                            "\"Down\"",
+                            ""
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetStringVariable"
+                      },
+                      "parameters": [
+                        "Inputs",
+                        "+",
+                        "\"[Down]\""
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "BuiltinCommonInstructions::Or"
+                      },
+                      "parameters": [],
+                      "subInstructions": [
+                        {
+                          "type": {
+                            "value": "KeyFromTextJustPressed"
+                          },
+                          "parameters": [
+                            "",
+                            "\"Left\""
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "KeyFromTextJustPressed"
+                          },
+                          "parameters": [
+                            "",
+                            "\"a\""
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "Gamepads::IsButtonJustPressed"
+                          },
+                          "parameters": [
+                            "",
+                            "1",
+                            "\"Left\"",
+                            ""
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetStringVariable"
+                      },
+                      "parameters": [
+                        "Inputs",
+                        "+",
+                        "\"[Left]\""
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "BuiltinCommonInstructions::Or"
+                      },
+                      "parameters": [],
+                      "subInstructions": [
+                        {
+                          "type": {
+                            "value": "KeyFromTextJustPressed"
+                          },
+                          "parameters": [
+                            "",
+                            "\"Right\""
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "KeyFromTextJustPressed"
+                          },
+                          "parameters": [
+                            "",
+                            "\"d\""
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "Gamepads::IsButtonJustPressed"
+                          },
+                          "parameters": [
+                            "",
+                            "1",
+                            "\"Right\"",
+                            ""
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetStringVariable"
+                      },
+                      "parameters": [
+                        "Inputs",
+                        "+",
+                        "\"[Right]\""
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "BuiltinCommonInstructions::Or"
+                      },
+                      "parameters": [],
+                      "subInstructions": [
+                        {
+                          "type": {
+                            "value": "KeyFromTextJustPressed"
+                          },
+                          "parameters": [
+                            "",
+                            "\"Return\""
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "KeyFromTextJustPressed"
+                          },
+                          "parameters": [
+                            "",
+                            "\"NumpadReturn\""
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "KeyFromTextJustPressed"
+                          },
+                          "parameters": [
+                            "",
+                            "\"Space\""
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "Gamepads::IsButtonJustPressed"
+                          },
+                          "parameters": [
+                            "",
+                            "1",
+                            "\"A\"",
+                            ""
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetStringVariable"
+                      },
+                      "parameters": [
+                        "Inputs",
+                        "+",
+                        "\"[Confirm]\""
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "BooleanVariable"
+                      },
+                      "parameters": [
+                        "CanBeClosedWithEscape",
+                        "True",
+                        ""
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "BuiltinCommonInstructions::Or"
+                      },
+                      "parameters": [],
+                      "subInstructions": [
+                        {
+                          "type": {
+                            "value": "KeyFromTextJustPressed"
+                          },
+                          "parameters": [
+                            "",
+                            "\"Escape\""
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "Gamepads::IsButtonJustPressed"
+                          },
+                          "parameters": [
+                            "",
+                            "1",
+                            "\"B\"",
+                            ""
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetStringVariable"
+                      },
+                      "parameters": [
+                        "Inputs",
+                        "+",
+                        "\"[Back]\""
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Comment",
+                  "color": {
+                    "b": 109,
+                    "g": 230,
+                    "r": 255,
+                    "textB": 0,
+                    "textG": 0,
+                    "textR": 0
+                  },
+                  "comment": "The left stick moves the selection once when it is pushed, like a D-pad: it must come back near the center before moving it again (in any direction, so that a diagonal does not move it every frame)."
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "BuiltinCommonInstructions::CompareNumbers"
+                      },
+                      "parameters": [
+                        "abs(Gamepads::StickForceX(1, \"Left\"))",
+                        "<",
+                        "0.3"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "BuiltinCommonInstructions::CompareNumbers"
+                      },
+                      "parameters": [
+                        "abs(Gamepads::StickForceY(1, \"Left\"))",
+                        "<",
+                        "0.3"
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetStringVariable"
+                      },
+                      "parameters": [
+                        "StickDirection",
+                        "=",
+                        "\"\""
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "BuiltinCommonInstructions::CompareNumbers"
+                      },
+                      "parameters": [
+                        "-1 * Gamepads::StickForceY(1, \"Left\")",
+                        ">=",
+                        "0.5"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "BuiltinCommonInstructions::CompareNumbers"
+                      },
+                      "parameters": [
+                        "abs(Gamepads::StickForceY(1, \"Left\"))",
+                        ">=",
+                        "abs(Gamepads::StickForceX(1, \"Left\"))"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "BuiltinCommonInstructions::CompareStrings"
+                      },
+                      "parameters": [
+                        "StickDirection",
+                        "=",
+                        "\"\""
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetStringVariable"
+                      },
+                      "parameters": [
+                        "StickDirection",
+                        "=",
+                        "\"Up\""
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "SetStringVariable"
+                      },
+                      "parameters": [
+                        "Inputs",
+                        "+",
+                        "\"[Up]\""
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "BuiltinCommonInstructions::CompareNumbers"
+                      },
+                      "parameters": [
+                        "1 * Gamepads::StickForceY(1, \"Left\")",
+                        ">=",
+                        "0.5"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "BuiltinCommonInstructions::CompareNumbers"
+                      },
+                      "parameters": [
+                        "abs(Gamepads::StickForceY(1, \"Left\"))",
+                        ">=",
+                        "abs(Gamepads::StickForceX(1, \"Left\"))"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "BuiltinCommonInstructions::CompareStrings"
+                      },
+                      "parameters": [
+                        "StickDirection",
+                        "=",
+                        "\"\""
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetStringVariable"
+                      },
+                      "parameters": [
+                        "StickDirection",
+                        "=",
+                        "\"Down\""
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "SetStringVariable"
+                      },
+                      "parameters": [
+                        "Inputs",
+                        "+",
+                        "\"[Down]\""
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "BuiltinCommonInstructions::CompareNumbers"
+                      },
+                      "parameters": [
+                        "-1 * Gamepads::StickForceX(1, \"Left\")",
+                        ">=",
+                        "0.5"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "BuiltinCommonInstructions::CompareNumbers"
+                      },
+                      "parameters": [
+                        "abs(Gamepads::StickForceX(1, \"Left\"))",
+                        ">=",
+                        "abs(Gamepads::StickForceY(1, \"Left\"))"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "BuiltinCommonInstructions::CompareStrings"
+                      },
+                      "parameters": [
+                        "StickDirection",
+                        "=",
+                        "\"\""
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetStringVariable"
+                      },
+                      "parameters": [
+                        "StickDirection",
+                        "=",
+                        "\"Left\""
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "SetStringVariable"
+                      },
+                      "parameters": [
+                        "Inputs",
+                        "+",
+                        "\"[Left]\""
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "BuiltinCommonInstructions::CompareNumbers"
+                      },
+                      "parameters": [
+                        "1 * Gamepads::StickForceX(1, \"Left\")",
+                        ">=",
+                        "0.5"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "BuiltinCommonInstructions::CompareNumbers"
+                      },
+                      "parameters": [
+                        "abs(Gamepads::StickForceX(1, \"Left\"))",
+                        ">=",
+                        "abs(Gamepads::StickForceY(1, \"Left\"))"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "BuiltinCommonInstructions::CompareStrings"
+                      },
+                      "parameters": [
+                        "StickDirection",
+                        "=",
+                        "\"\""
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetStringVariable"
+                      },
+                      "parameters": [
+                        "StickDirection",
+                        "=",
+                        "\"Right\""
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "SetStringVariable"
+                      },
+                      "parameters": [
+                        "Inputs",
+                        "+",
+                        "\"[Right]\""
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Comment",
+              "color": {
+                "b": 109,
+                "g": 230,
+                "r": 255,
+                "textB": 0,
+                "textG": 0,
+                "textR": 0
+              },
+              "comment": "Only the object having the keyboard and gamepad focus reacts: a dialog shown above it (with the \"Interface element\" behavior) takes it."
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "inverted": true,
+                    "value": "HasInputFocus"
+                  },
+                  "parameters": [
+                    "Object"
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetStringVariable"
+                  },
+                  "parameters": [
+                    "Inputs",
+                    "=",
+                    "\"\""
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "inverted": true,
+                    "value": "Visible"
+                  },
+                  "parameters": [
+                    "Object"
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "LastHoveredChoiceNumber",
+                    "=",
+                    "0"
+                  ]
+                }
+              ]
+            },
+            {
               "type": "BuiltinCommonInstructions::Standard",
               "conditions": [
                 {
@@ -2724,6 +3817,34 @@
                   "type": "BuiltinCommonInstructions::Group",
                   "events": [
                     {
+                      "type": "BuiltinCommonInstructions::Comment",
+                      "color": {
+                        "b": 109,
+                        "g": 230,
+                        "r": 255,
+                        "textB": 0,
+                        "textG": 0,
+                        "textR": 0
+                      },
+                      "comment": "The mouse chooses a button when the cursor goes on it (a cursor resting on a button lets the keyboard and the gamepad choose another)."
+                    },
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "HoveredChoiceNumber",
+                            "=",
+                            "0"
+                          ]
+                        }
+                      ]
+                    },
+                    {
                       "type": "BuiltinCommonInstructions::Standard",
                       "conditions": [
                         {
@@ -2734,27 +3855,17 @@
                             "Choice1",
                             ""
                           ]
-                        },
-                        {
-                          "type": {
-                            "value": "NumberVariable"
-                          },
-                          "parameters": [
-                            "FocusedChoiceNumber",
-                            "!=",
-                            "1"
-                          ]
                         }
                       ],
                       "actions": [
                         {
                           "type": {
-                            "value": "Dialogs::ChoicesDialog::FocusChoice"
+                            "value": "SetNumberVariable"
                           },
                           "parameters": [
-                            "Object",
-                            "1",
-                            ""
+                            "HoveredChoiceNumber",
+                            "=",
+                            "1"
                           ]
                         }
                       ]
@@ -2770,27 +3881,17 @@
                             "Choice2",
                             ""
                           ]
-                        },
-                        {
-                          "type": {
-                            "value": "NumberVariable"
-                          },
-                          "parameters": [
-                            "FocusedChoiceNumber",
-                            "!=",
-                            "2"
-                          ]
                         }
                       ],
                       "actions": [
                         {
                           "type": {
-                            "value": "Dialogs::ChoicesDialog::FocusChoice"
+                            "value": "SetNumberVariable"
                           },
                           "parameters": [
-                            "Object",
-                            "2",
-                            ""
+                            "HoveredChoiceNumber",
+                            "=",
+                            "2"
                           ]
                         }
                       ]
@@ -2806,27 +3907,17 @@
                             "Choice3",
                             ""
                           ]
-                        },
-                        {
-                          "type": {
-                            "value": "NumberVariable"
-                          },
-                          "parameters": [
-                            "FocusedChoiceNumber",
-                            "!=",
-                            "3"
-                          ]
                         }
                       ],
                       "actions": [
                         {
                           "type": {
-                            "value": "Dialogs::ChoicesDialog::FocusChoice"
+                            "value": "SetNumberVariable"
                           },
                           "parameters": [
-                            "Object",
-                            "3",
-                            ""
+                            "HoveredChoiceNumber",
+                            "=",
+                            "3"
                           ]
                         }
                       ]
@@ -2842,27 +3933,17 @@
                             "Choice4",
                             ""
                           ]
-                        },
-                        {
-                          "type": {
-                            "value": "NumberVariable"
-                          },
-                          "parameters": [
-                            "FocusedChoiceNumber",
-                            "!=",
-                            "4"
-                          ]
                         }
                       ],
                       "actions": [
                         {
                           "type": {
-                            "value": "Dialogs::ChoicesDialog::FocusChoice"
+                            "value": "SetNumberVariable"
                           },
                           "parameters": [
-                            "Object",
-                            "4",
-                            ""
+                            "HoveredChoiceNumber",
+                            "=",
+                            "4"
                           ]
                         }
                       ]
@@ -2878,17 +3959,44 @@
                             "Choice5",
                             ""
                           ]
-                        },
+                        }
+                      ],
+                      "actions": [
                         {
                           "type": {
-                            "value": "NumberVariable"
+                            "value": "SetNumberVariable"
                           },
                           "parameters": [
-                            "FocusedChoiceNumber",
-                            "!=",
+                            "HoveredChoiceNumber",
+                            "=",
                             "5"
                           ]
                         }
+                      ]
+                    },
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [
+                        {
+                          "type": {
+                            "value": "NumberVariable"
+                          },
+                          "parameters": [
+                            "HoveredChoiceNumber",
+                            ">",
+                            "0"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "NumberVariable"
+                          },
+                          "parameters": [
+                            "HoveredChoiceNumber",
+                            "!=",
+                            "LastHoveredChoiceNumber"
+                          ]
+                        }
                       ],
                       "actions": [
                         {
@@ -2897,8 +4005,24 @@
                           },
                           "parameters": [
                             "Object",
-                            "5",
+                            "HoveredChoiceNumber",
                             ""
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "LastHoveredChoiceNumber",
+                            "=",
+                            "HoveredChoiceNumber"
                           ]
                         }
                       ]
@@ -2913,6 +4037,14 @@
                           "parameters": [
                             "Choice1",
                             ""
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "HasInputFocus"
+                          },
+                          "parameters": [
+                            "Object"
                           ]
                         }
                       ],
@@ -2940,6 +4072,14 @@
                             "Choice2",
                             ""
                           ]
+                        },
+                        {
+                          "type": {
+                            "value": "HasInputFocus"
+                          },
+                          "parameters": [
+                            "Object"
+                          ]
                         }
                       ],
                       "actions": [
@@ -2965,6 +4105,14 @@
                           "parameters": [
                             "Choice3",
                             ""
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "HasInputFocus"
+                          },
+                          "parameters": [
+                            "Object"
                           ]
                         }
                       ],
@@ -2992,6 +4140,14 @@
                             "Choice4",
                             ""
                           ]
+                        },
+                        {
+                          "type": {
+                            "value": "HasInputFocus"
+                          },
+                          "parameters": [
+                            "Object"
+                          ]
                         }
                       ],
                       "actions": [
@@ -3017,6 +4173,14 @@
                           "parameters": [
                             "Choice5",
                             ""
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "HasInputFocus"
+                          },
+                          "parameters": [
+                            "Object"
                           ]
                         }
                       ],
@@ -3044,6 +4208,14 @@
                             "CloseButton",
                             ""
                           ]
+                        },
+                        {
+                          "type": {
+                            "value": "HasInputFocus"
+                          },
+                          "parameters": [
+                            "Object"
+                          ]
                         }
                       ],
                       "actions": [
@@ -3063,195 +4235,237 @@
                   "parameters": []
                 },
                 {
-                  "colorB": 228,
-                  "colorG": 176,
-                  "colorR": 74,
-                  "creationTime": 0,
-                  "name": "Keyboard and gamepad",
-                  "source": "",
-                  "type": "BuiltinCommonInstructions::Group",
+                  "type": "BuiltinCommonInstructions::Comment",
+                  "color": {
+                    "b": 109,
+                    "g": 230,
+                    "r": 255,
+                    "textB": 0,
+                    "textG": 0,
+                    "textR": 0
+                  },
+                  "comment": "Only the dialog having the focus (the last one shown) shows its selector and reacts to the keyboard and the gamepad."
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "HasInputFocus"
+                      },
+                      "parameters": [
+                        "Object"
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "Show"
+                      },
+                      "parameters": [
+                        "Selector"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "inverted": true,
+                        "value": "HasInputFocus"
+                      },
+                      "parameters": [
+                        "Object"
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "Hide"
+                      },
+                      "parameters": [
+                        "Selector"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "HasInputFocus"
+                      },
+                      "parameters": [
+                        "Object"
+                      ]
+                    }
+                  ],
+                  "actions": [],
                   "events": [
                     {
-                      "type": "BuiltinCommonInstructions::Standard",
-                      "conditions": [
-                        {
-                          "type": {
-                            "value": "BuiltinCommonInstructions::Or"
-                          },
-                          "parameters": [],
-                          "subInstructions": [
-                            {
-                              "type": {
-                                "value": "KeyFromTextJustPressed"
-                              },
-                              "parameters": [
-                                "",
-                                "\"Down\""
-                              ]
-                            },
-                            {
-                              "type": {
-                                "value": "KeyFromTextJustPressed"
-                              },
-                              "parameters": [
-                                "",
-                                "\"Right\""
-                              ]
-                            },
-                            {
-                              "type": {
-                                "value": "KeyFromTextJustPressed"
-                              },
-                              "parameters": [
-                                "",
-                                "\"Tab\""
-                              ]
-                            },
-                            {
-                              "type": {
-                                "value": "Gamepads::IsButtonJustPressed"
-                              },
-                              "parameters": [
-                                "",
-                                "1",
-                                "\"Down\"",
-                                ""
-                              ]
-                            },
-                            {
-                              "type": {
-                                "value": "Gamepads::IsButtonJustPressed"
-                              },
-                              "parameters": [
-                                "",
-                                "1",
-                                "\"Right\"",
-                                ""
-                              ]
-                            }
-                          ]
-                        }
-                      ],
-                      "actions": [
-                        {
-                          "type": {
-                            "value": "Dialogs::ChoicesDialog::FocusChoice"
-                          },
-                          "parameters": [
-                            "Object",
-                            "mod(FocusedChoiceNumber, 5) + 1",
-                            ""
-                          ]
-                        }
-                      ]
-                    },
-                    {
-                      "type": "BuiltinCommonInstructions::Comment",
-                      "color": {
-                        "b": 109,
-                        "g": 230,
-                        "r": 255,
-                        "textB": 0,
-                        "textG": 0,
-                        "textR": 0
-                      },
-                      "comment": "Going up, skip the hidden choices backwards."
-                    },
-                    {
-                      "type": "BuiltinCommonInstructions::Standard",
-                      "conditions": [
-                        {
-                          "type": {
-                            "value": "BuiltinCommonInstructions::Or"
-                          },
-                          "parameters": [],
-                          "subInstructions": [
-                            {
-                              "type": {
-                                "value": "KeyFromTextJustPressed"
-                              },
-                              "parameters": [
-                                "",
-                                "\"Up\""
-                              ]
-                            },
-                            {
-                              "type": {
-                                "value": "KeyFromTextJustPressed"
-                              },
-                              "parameters": [
-                                "",
-                                "\"Left\""
-                              ]
-                            },
-                            {
-                              "type": {
-                                "value": "Gamepads::IsButtonJustPressed"
-                              },
-                              "parameters": [
-                                "",
-                                "1",
-                                "\"Up\"",
-                                ""
-                              ]
-                            },
-                            {
-                              "type": {
-                                "value": "Gamepads::IsButtonJustPressed"
-                              },
-                              "parameters": [
-                                "",
-                                "1",
-                                "\"Left\"",
-                                ""
-                              ]
-                            }
-                          ]
-                        }
-                      ],
-                      "actions": [
-                        {
-                          "type": {
-                            "value": "SetNumberVariable"
-                          },
-                          "parameters": [
-                            "FocusedChoiceNumber",
-                            "=",
-                            "mod(FocusedChoiceNumber + 3, 5) + 1"
-                          ]
-                        }
-                      ],
+                      "colorB": 228,
+                      "colorG": 176,
+                      "colorR": 74,
+                      "creationTime": 0,
+                      "name": "Keyboard and gamepad (or simulated inputs)",
+                      "source": "",
+                      "type": "BuiltinCommonInstructions::Group",
                       "events": [
                         {
-                          "type": "BuiltinCommonInstructions::Repeat",
-                          "repeatExpression": "4",
-                          "conditions": [],
-                          "actions": [],
-                          "events": [
+                          "type": "BuiltinCommonInstructions::Standard",
+                          "conditions": [
                             {
-                              "type": "BuiltinCommonInstructions::Standard",
-                              "conditions": [
+                              "type": {
+                                "value": "BuiltinCommonInstructions::Or"
+                              },
+                              "parameters": [],
+                              "subInstructions": [
                                 {
                                   "type": {
-                                    "inverted": true,
-                                    "value": "Dialogs::ChoicesDialog::IsChoiceShown"
+                                    "value": "BuiltinCommonInstructions::CompareNumbers"
+                                  },
+                                  "parameters": [
+                                    "StrFind(Inputs, \"[Down]\")",
+                                    ">=",
+                                    "0"
+                                  ]
+                                },
+                                {
+                                  "type": {
+                                    "value": "BuiltinCommonInstructions::CompareNumbers"
+                                  },
+                                  "parameters": [
+                                    "StrFind(Inputs, \"[Right]\")",
+                                    ">=",
+                                    "0"
+                                  ]
+                                }
+                              ]
+                            }
+                          ],
+                          "actions": [
+                            {
+                              "type": {
+                                "value": "Dialogs::ChoicesDialog::FocusChoice"
+                              },
+                              "parameters": [
+                                "Object",
+                                "mod(FocusedChoiceNumber, 5) + 1",
+                                ""
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "BuiltinCommonInstructions::Comment",
+                          "color": {
+                            "b": 109,
+                            "g": 230,
+                            "r": 255,
+                            "textB": 0,
+                            "textG": 0,
+                            "textR": 0
+                          },
+                          "comment": "Going up, skip the hidden choices backwards."
+                        },
+                        {
+                          "type": "BuiltinCommonInstructions::Standard",
+                          "conditions": [
+                            {
+                              "type": {
+                                "value": "BuiltinCommonInstructions::Or"
+                              },
+                              "parameters": [],
+                              "subInstructions": [
+                                {
+                                  "type": {
+                                    "value": "BuiltinCommonInstructions::CompareNumbers"
+                                  },
+                                  "parameters": [
+                                    "StrFind(Inputs, \"[Up]\")",
+                                    ">=",
+                                    "0"
+                                  ]
+                                },
+                                {
+                                  "type": {
+                                    "value": "BuiltinCommonInstructions::CompareNumbers"
+                                  },
+                                  "parameters": [
+                                    "StrFind(Inputs, \"[Left]\")",
+                                    ">=",
+                                    "0"
+                                  ]
+                                }
+                              ]
+                            }
+                          ],
+                          "actions": [
+                            {
+                              "type": {
+                                "value": "SetNumberVariable"
+                              },
+                              "parameters": [
+                                "FocusedChoiceNumber",
+                                "=",
+                                "mod(FocusedChoiceNumber + 3, 5) + 1"
+                              ]
+                            }
+                          ],
+                          "events": [
+                            {
+                              "type": "BuiltinCommonInstructions::Repeat",
+                              "repeatExpression": "4",
+                              "conditions": [],
+                              "actions": [],
+                              "events": [
+                                {
+                                  "type": "BuiltinCommonInstructions::Standard",
+                                  "conditions": [
+                                    {
+                                      "type": {
+                                        "inverted": true,
+                                        "value": "Dialogs::ChoicesDialog::IsChoiceShown"
+                                      },
+                                      "parameters": [
+                                        "Object",
+                                        "FocusedChoiceNumber",
+                                        ""
+                                      ]
+                                    }
+                                  ],
+                                  "actions": [
+                                    {
+                                      "type": {
+                                        "value": "SetNumberVariable"
+                                      },
+                                      "parameters": [
+                                        "FocusedChoiceNumber",
+                                        "=",
+                                        "mod(FocusedChoiceNumber + 3, 5) + 1"
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "BuiltinCommonInstructions::Standard",
+                              "conditions": [],
+                              "actions": [
+                                {
+                                  "type": {
+                                    "value": "Dialogs::ChoicesDialog::FocusChoice"
                                   },
                                   "parameters": [
                                     "Object",
                                     "FocusedChoiceNumber",
                                     ""
-                                  ]
-                                }
-                              ],
-                              "actions": [
-                                {
-                                  "type": {
-                                    "value": "SetNumberVariable"
-                                  },
-                                  "parameters": [
-                                    "FocusedChoiceNumber",
-                                    "=",
-                                    "mod(FocusedChoiceNumber + 3, 5) + 1"
                                   ]
                                 }
                               ]
@@ -3260,11 +4474,20 @@
                         },
                         {
                           "type": "BuiltinCommonInstructions::Standard",
-                          "conditions": [],
-                          "actions": [
+                          "conditions": [
                             {
                               "type": {
-                                "value": "Dialogs::ChoicesDialog::FocusChoice"
+                                "value": "BuiltinCommonInstructions::CompareNumbers"
+                              },
+                              "parameters": [
+                                "StrFind(Inputs, \"[Confirm]\")",
+                                ">=",
+                                "0"
+                              ]
+                            },
+                            {
+                              "type": {
+                                "value": "Dialogs::ChoicesDialog::IsChoiceShown"
                               },
                               "parameters": [
                                 "Object",
@@ -3272,140 +4495,227 @@
                                 ""
                               ]
                             }
-                          ]
-                        }
-                      ]
-                    },
-                    {
-                      "type": "BuiltinCommonInstructions::Standard",
-                      "conditions": [
-                        {
-                          "type": {
-                            "value": "BuiltinCommonInstructions::Or"
-                          },
-                          "parameters": [],
-                          "subInstructions": [
+                          ],
+                          "actions": [
                             {
                               "type": {
-                                "value": "KeyFromTextJustPressed"
+                                "value": "SetNumberVariable"
                               },
                               "parameters": [
-                                "",
-                                "\"Return\""
-                              ]
-                            },
-                            {
-                              "type": {
-                                "value": "KeyFromTextJustPressed"
-                              },
-                              "parameters": [
-                                "",
-                                "\"NumpadReturn\""
-                              ]
-                            },
-                            {
-                              "type": {
-                                "value": "KeyFromTextJustPressed"
-                              },
-                              "parameters": [
-                                "",
-                                "\"Space\""
-                              ]
-                            },
-                            {
-                              "type": {
-                                "value": "Gamepads::IsButtonJustPressed"
-                              },
-                              "parameters": [
-                                "",
-                                "1",
-                                "\"A\"",
-                                ""
+                                "PickedChoiceThisFrame",
+                                "=",
+                                "FocusedChoiceNumber"
                               ]
                             }
                           ]
                         },
                         {
-                          "type": {
-                            "value": "Dialogs::ChoicesDialog::IsChoiceShown"
-                          },
-                          "parameters": [
-                            "Object",
-                            "FocusedChoiceNumber",
-                            ""
-                          ]
-                        }
-                      ],
-                      "actions": [
-                        {
-                          "type": {
-                            "value": "SetNumberVariable"
-                          },
-                          "parameters": [
-                            "PickedChoiceThisFrame",
-                            "=",
-                            "FocusedChoiceNumber"
-                          ]
-                        }
-                      ]
-                    },
-                    {
-                      "type": "BuiltinCommonInstructions::Standard",
-                      "conditions": [
-                        {
-                          "type": {
-                            "value": "BooleanVariable"
-                          },
-                          "parameters": [
-                            "CanBeClosedWithEscape",
-                            "True",
-                            ""
-                          ]
-                        },
-                        {
-                          "type": {
-                            "value": "BuiltinCommonInstructions::Or"
-                          },
-                          "parameters": [],
-                          "subInstructions": [
+                          "type": "BuiltinCommonInstructions::Standard",
+                          "conditions": [
                             {
                               "type": {
-                                "value": "KeyFromTextJustPressed"
+                                "value": "BuiltinCommonInstructions::CompareNumbers"
                               },
                               "parameters": [
-                                "",
-                                "\"Escape\""
+                                "StrFind(Inputs, \"[Back]\")",
+                                ">=",
+                                "0"
                               ]
-                            },
+                            }
+                          ],
+                          "actions": [
                             {
                               "type": {
-                                "value": "Gamepads::IsButtonJustPressed"
+                                "value": "SetBooleanVariable"
                               },
                               "parameters": [
-                                "",
-                                "1",
-                                "\"B\"",
+                                "IsClosedThisFrame",
+                                "True",
                                 ""
                               ]
                             }
                           ]
                         }
                       ],
-                      "actions": [
-                        {
-                          "type": {
-                            "value": "SetBooleanVariable"
-                          },
-                          "parameters": [
-                            "IsClosedThisFrame",
-                            "True",
-                            ""
-                          ]
-                        }
-                      ]
+                      "parameters": []
                     }
-                  ],
-                  "parameters": []
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Comment",
+              "color": {
+                "b": 109,
+                "g": 230,
+                "r": 255,
+                "textB": 0,
+                "textG": 0,
+                "textR": 0
+              },
+              "comment": "The selection moved if it went from an item to another since the previous frame (the menu was usable during both frames)."
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetStringVariable"
+                  },
+                  "parameters": [
+                    "NewSelectionKey",
+                    "=",
+                    "ToString(FocusedChoiceNumber)"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetBooleanVariable"
+                  },
+                  "parameters": [
+                    "IsSelectionMoved",
+                    "False",
+                    ""
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "Visible"
+                  },
+                  "parameters": [
+                    "Object"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "HasInputFocus"
+                  },
+                  "parameters": [
+                    "Object"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "BooleanVariable"
+                  },
+                  "parameters": [
+                    "WasNavigable",
+                    "True",
+                    ""
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "BuiltinCommonInstructions::CompareStrings"
+                  },
+                  "parameters": [
+                    "SelectionKey",
+                    "!=",
+                    "\"\""
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "BuiltinCommonInstructions::CompareStrings"
+                  },
+                  "parameters": [
+                    "NewSelectionKey",
+                    "!=",
+                    "\"\""
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "BuiltinCommonInstructions::CompareStrings"
+                  },
+                  "parameters": [
+                    "NewSelectionKey",
+                    "!=",
+                    "SelectionKey"
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetBooleanVariable"
+                  },
+                  "parameters": [
+                    "IsSelectionMoved",
+                    "True",
+                    ""
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetStringVariable"
+                  },
+                  "parameters": [
+                    "SelectionKey",
+                    "=",
+                    "NewSelectionKey"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetBooleanVariable"
+                  },
+                  "parameters": [
+                    "WasNavigable",
+                    "False",
+                    ""
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "Visible"
+                  },
+                  "parameters": [
+                    "Object"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "HasInputFocus"
+                  },
+                  "parameters": [
+                    "Object"
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetBooleanVariable"
+                  },
+                  "parameters": [
+                    "WasNavigable",
+                    "True",
+                    ""
+                  ]
                 }
               ]
             }
@@ -5545,6 +6855,91 @@
           ],
           "objectGroups": [],
           "getterName": "Message"
+        },
+        {
+          "fullName": "Simulate a dialog input",
+          "functionType": "Action",
+          "name": "SimulateInput",
+          "sentence": "Simulate the input _PARAM1_ on _PARAM0_",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetStringVariable"
+                  },
+                  "parameters": [
+                    "SimulatedInputs",
+                    "+",
+                    "\"[\" + Input + \"]\""
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "Dialogs::ChoicesDialog",
+              "type": "object"
+            },
+            {
+              "description": "Input",
+              "name": "Input",
+              "type": "stringWithSelector",
+              "supplementaryInformation": "[\"Up\", \"Down\", \"Left\", \"Right\", \"Confirm\", \"Back\"]"
+            }
+          ],
+          "objectGroups": [],
+          "description": "Simulate a key or a button pressed by the player (\"Up\", \"Down\", \"Left\", \"Right\", \"Confirm\", \"Back\"), like the default controls do. Use it to choose other keys or buttons (uncheck \"Default controls\" to use only this action), or to move the selection from the events.",
+          "group": "Controls"
+        },
+        {
+          "fullName": "Selection moved",
+          "functionType": "Condition",
+          "name": "IsSelectionMoved",
+          "sentence": "The selection of _PARAM0_ moved",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "BooleanVariable"
+                  },
+                  "parameters": [
+                    "IsSelectionMoved",
+                    "True",
+                    ""
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetReturnBoolean"
+                  },
+                  "parameters": [
+                    "True"
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "Dialogs::ChoicesDialog",
+              "type": "object"
+            }
+          ],
+          "objectGroups": [],
+          "description": "Check if the selection moved to another choice during this frame: with the keyboard, a gamepad, the mouse, the action \"Simulate a dialog input\" or an action changing the focus or the content. Opening the dialog does not move it. Useful to play a sound.",
+          "group": "Controls"
         }
       ],
       "previewIconUrl": "https://resources.gdevelop-app.com/assets/Icons/Line Hero Pack/Master/SVG/Interface Elements/Interface Elements_interface_ui_radio_button_options_option_list.svg"
