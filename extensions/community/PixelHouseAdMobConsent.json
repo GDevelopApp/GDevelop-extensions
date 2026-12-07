@@ -1,0 +1,540 @@
+{
+  "author": "PixelHouseApps",
+  "category": "Advanced",
+  "dimension": "",
+  "extensionNamespace": "",
+  "fullName": "Pixel House AdMob Consent",
+  "gdevelopVersion": "",
+  "helpPath": "https://pixelhouseapps.github.io/",
+  "iconUrl": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iIzE2ODliOCIgZD0iTTEyIDIgMyA2djZjMCA1IDQgOSA5IDEwIDUtMSA5LTUgOS0xMFY2eiIvPjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMiIgZD0ibTcgMTIgMyAzIDctNyIvPjwvc3ZnPg==",
+  "name": "PixelHouseAdMobConsent",
+  "previewIconUrl": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iIzE2ODliOCIgZD0iTTEyIDIgMyA2djZjMCA1IDQgOSA5IDEwIDUtMSA5LTUgOS0xMFY2eiIvPjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMiIgZD0ibTcgMTIgMyAzIDctNyIvPjwvc3ZnPg==",
+  "shortDescription": "Control Android AdMob consent before requesting ads.",
+  "version": "1.0.4",
+  "description": "Android only. Requires built-in AdMob and a published consent message. Disable AdMob auto initialization before starting consent once per app launch. Only request ads after CanRequestAds is true; this does not imply personalized ad consent. Provide a privacy options entry point when required. Pause ad requests and display during privacy changes and recheck permission afterwards. Diagnostics & Testing includes test-only reset. Privacy requirement status depends on the native plugin; unknown status is not proof that options are unnecessary.",
+  "tags": [
+    "admob",
+    "consent",
+    "android",
+    "ump",
+    "privacy"
+  ],
+  "searchPhrases": [
+    "Manage AdMob consent",
+    "Show GDPR consent form",
+    "Manage Android privacy options",
+    "Check if ads can be requested",
+    "Google UMP consent management",
+    "Reset advertising consent for testing",
+    "Handle stored consent when offline",
+    "Manage personalized advertising consent"
+  ],
+  "authorIds": [
+    "EVxYV8qSO7PsoJUdAzsNthUpL073"
+  ],
+  "dependencies": [],
+  "globalVariables": [],
+  "sceneVariables": [],
+  "eventsFunctions": [
+    {
+      "description": "Refresh Google consent information and show the form if required. Call once per app launch before requesting ads.",
+      "fullName": "Start consent process",
+      "functionType": "Action",
+      "group": "Consent & Privacy",
+      "name": "StartConsent",
+      "sentence": "Start consent process",
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const game = runtimeScene.getGame();",
+            "const s = game._pixelHouseConsent || (game._pixelHouseConsent = {busy:false, done:false, allowed:false, error:\"\", status:-1, form:-1});",
+            "if (s.busy) return;",
+            "s.busy=true; s.done=false; s.allowed=false; s.error=\"\"; s.status=-1; s.form=-1;",
+            "s.privacyRequirement=-1;",
+            "(async()=>{",
+            " const c=globalThis.consent;",
+            " const recordError=(e)=>{if(!s.error) s.error=String(e?.message || e);};",
+            " try {",
+            "  if(globalThis.cordova?.platformId !== 'android' || !c) throw new Error('Android consent plugin unavailable');",
+            "  try {",
+            "   await c.requestInfoUpdate();",
+            "   await c.loadAndShowIfRequired();",
+            "  } catch(e) { recordError(e); }",
+            "  // Read each native status independently, including after a failed update.",
+            "  try { s.allowed=(await c.canRequestAds()) === true; } catch(e) { s.allowed=false; recordError(e); }",
+            "  try { s.status=await c.getConsentStatus(); } catch(e) { recordError(e); }",
+            "  try { s.form=await c.getFormStatus(); } catch(e) { recordError(e); }",
+            "  try {",
+            "   const value=typeof c.privacyOptionsRequirementStatus === \"function\" ? await c.privacyOptionsRequirementStatus() : await c.privacyOptionsRequirementStatus;",
+            "   if(value===0 || value===1 || value===2) s.privacyRequirement=value;",
+            "  } catch(e) { s.privacyRequirement=-1; }",
+            " } catch(e) { s.allowed=false; recordError(e); }",
+            " finally { s.busy=false; s.done=true; }",
+            "})();"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ],
+      "parameters": [],
+      "objectGroups": []
+    },
+    {
+      "description": "Open the native privacy options form when required. Android support tested; do not request or display ads during this operation. Recheck ad permission afterwards.",
+      "fullName": "Show privacy options",
+      "functionType": "Action",
+      "group": "Consent & Privacy",
+      "name": "ShowPrivacyOptions",
+      "sentence": "Show privacy options",
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const game = runtimeScene.getGame();",
+            "const s = game._pixelHouseConsent || (game._pixelHouseConsent = {busy:false, done:false, allowed:false, error:\"\", status:-1, form:-1});",
+            "if(s.busy) return;",
+            "s.busy=true; s.done=false; s.allowed=false; s.error=\"\"; s.status=-1; s.form=-1;",
+            "s.privacyRequirement=-1;",
+            "(async()=>{",
+            " const c=globalThis.consent;",
+            " const recordError=(e)=>{if(!s.error) s.error=String(e?.message || e);};",
+            " try {",
+            "  if(globalThis.cordova?.platformId !== 'android' || !c) throw new Error('Android consent plugin unavailable');",
+            "  try {",
+            "   await c.requestInfoUpdate();",
+            "   await c.showPrivacyOptionsForm();",
+            "  } catch(e) { recordError(e); }",
+            "  // Read each native status independently, including after a failed update.",
+            "  try { s.allowed=(await c.canRequestAds()) === true; } catch(e) { s.allowed=false; recordError(e); }",
+            "  try { s.status=await c.getConsentStatus(); } catch(e) { recordError(e); }",
+            "  try { s.form=await c.getFormStatus(); } catch(e) { recordError(e); }",
+            "  try {",
+            "   const value=typeof c.privacyOptionsRequirementStatus === \"function\" ? await c.privacyOptionsRequirementStatus() : await c.privacyOptionsRequirementStatus;",
+            "   if(value===0 || value===1 || value===2) s.privacyRequirement=value;",
+            "  } catch(e) { s.privacyRequirement=-1; }",
+            " } catch(e) { s.allowed=false; recordError(e); }",
+            " finally { s.busy=false; s.done=true; }",
+            "})();"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ],
+      "parameters": [],
+      "objectGroups": []
+    },
+    {
+      "description": "The process ended, including on error.",
+      "fullName": "Consent process is completed",
+      "functionType": "Condition",
+      "group": "Consent & Privacy",
+      "name": "IsCompleted",
+      "sentence": "Consent process is completed",
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const game = runtimeScene.getGame();",
+            "const s = game._pixelHouseConsent || (game._pixelHouseConsent = {busy:false, done:false, allowed:false, error:\"\", status:-1, form:-1});",
+            "eventsFunctionContext.returnValue = s.done;"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ],
+      "parameters": [],
+      "objectGroups": []
+    },
+    {
+      "description": "True when the consent process is completed and native UMP allows ad requests, including previously stored permission after an update error. Not proof of personalized ad consent.",
+      "fullName": "Ad requests are allowed",
+      "functionType": "Condition",
+      "group": "Consent & Privacy",
+      "name": "CanRequestAds",
+      "sentence": "Ad requests are allowed",
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const game = runtimeScene.getGame();",
+            "const s = game._pixelHouseConsent || (game._pixelHouseConsent = {busy:false, done:false, allowed:false, error:\"\", status:-1, form:-1});",
+            "eventsFunctionContext.returnValue = s.done && !s.busy && s.allowed;"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ],
+      "parameters": [],
+      "objectGroups": []
+    },
+    {
+      "description": "True when UMP reports that a privacy options entry point is required (Android status 2).",
+      "fullName": "Privacy options are required",
+      "functionType": "Condition",
+      "group": "Consent & Privacy",
+      "name": "IsPrivacyOptionsRequired",
+      "sentence": "Privacy options are required",
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const game = runtimeScene.getGame();",
+            "const s = game._pixelHouseConsent || (game._pixelHouseConsent = {busy:false, done:false, allowed:false, error:\"\", status:-1, form:-1});",
+            "eventsFunctionContext.returnValue = s.done && !s.busy && s.privacyRequirement === 2;"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ],
+      "parameters": [],
+      "objectGroups": []
+    },
+    {
+      "description": "An error was recorded.",
+      "fullName": "Consent operation has an error",
+      "functionType": "Condition",
+      "group": "Consent & Privacy",
+      "name": "HasError",
+      "sentence": "Consent operation has an error",
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const game = runtimeScene.getGame();",
+            "const s = game._pixelHouseConsent || (game._pixelHouseConsent = {busy:false, done:false, allowed:false, error:\"\", status:-1, form:-1});",
+            "eventsFunctionContext.returnValue = s.error !== \"\";"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ],
+      "parameters": [],
+      "objectGroups": []
+    },
+    {
+      "description": "Last recorded error message.",
+      "fullName": "Last error",
+      "functionType": "StringExpression",
+      "group": "Consent & Privacy",
+      "name": "LastError",
+      "sentence": "",
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const game = runtimeScene.getGame();",
+            "const s = game._pixelHouseConsent || (game._pixelHouseConsent = {busy:false, done:false, allowed:false, error:\"\", status:-1, form:-1});",
+            "eventsFunctionContext.returnValue = s.error;"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ],
+      "expressionType": {
+        "type": "string"
+      },
+      "parameters": [],
+      "objectGroups": []
+    },
+    {
+      "description": "An asynchronous operation is pending.",
+      "fullName": "Consent operation is running",
+      "functionType": "Condition",
+      "group": "Consent & Privacy",
+      "name": "IsRunning",
+      "sentence": "Consent operation is running",
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const game = runtimeScene.getGame();",
+            "const s = game._pixelHouseConsent || (game._pixelHouseConsent = {busy:false, done:false, allowed:false, error:\"\", status:-1, form:-1});",
+            "eventsFunctionContext.returnValue = s.busy;"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ],
+      "parameters": [],
+      "objectGroups": []
+    },
+    {
+      "description": "Checks the native plugin.",
+      "fullName": "Android consent plugin is available",
+      "functionType": "Condition",
+      "group": "Diagnostics & Testing",
+      "name": "IsSupported",
+      "sentence": "Android consent plugin is available",
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const game = runtimeScene.getGame();",
+            "const s = game._pixelHouseConsent || (game._pixelHouseConsent = {busy:false, done:false, allowed:false, error:\"\", status:-1, form:-1});",
+            "eventsFunctionContext.returnValue = globalThis.cordova?.platformId === \"android\" && typeof globalThis.consent?.requestInfoUpdate === \"function\";"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ],
+      "parameters": [],
+      "objectGroups": []
+    },
+    {
+      "description": "Checks for the native privacy options form method; does not guarantee that a form is required.",
+      "fullName": "Privacy options API is available",
+      "functionType": "Condition",
+      "group": "Diagnostics & Testing",
+      "name": "IsPrivacyOptionsSupported",
+      "sentence": "Privacy options API is available",
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const game = runtimeScene.getGame();",
+            "const s = game._pixelHouseConsent || (game._pixelHouseConsent = {busy:false, done:false, allowed:false, error:\"\", status:-1, form:-1});",
+            "eventsFunctionContext.returnValue=globalThis.cordova?.platformId==='android' && typeof globalThis.consent?.showPrivacyOptionsForm==='function';"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ],
+      "parameters": [],
+      "objectGroups": []
+    },
+    {
+      "description": "Last reported form status is available.",
+      "fullName": "Consent form is available",
+      "functionType": "Condition",
+      "group": "Diagnostics & Testing",
+      "name": "IsFormAvailable",
+      "sentence": "Consent form is available",
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const game = runtimeScene.getGame();",
+            "const s = game._pixelHouseConsent || (game._pixelHouseConsent = {busy:false, done:false, allowed:false, error:\"\", status:-1, form:-1});",
+            "eventsFunctionContext.returnValue = s.form === 1;"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ],
+      "parameters": [],
+      "objectGroups": []
+    },
+    {
+      "description": "-1 unknown to extension; 0 unknown, 1 required, 2 not required, 3 obtained.",
+      "fullName": "Consent status",
+      "functionType": "Expression",
+      "group": "Diagnostics & Testing",
+      "name": "ConsentStatus",
+      "sentence": "",
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const game = runtimeScene.getGame();",
+            "const s = game._pixelHouseConsent || (game._pixelHouseConsent = {busy:false, done:false, allowed:false, error:\"\", status:-1, form:-1});",
+            "eventsFunctionContext.returnValue = s.status;"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ],
+      "expressionType": {
+        "type": "number"
+      },
+      "parameters": [],
+      "objectGroups": []
+    },
+    {
+      "description": "-1 not read; 0 unknown, 1 available, 2 unavailable.",
+      "fullName": "Form status",
+      "functionType": "Expression",
+      "group": "Diagnostics & Testing",
+      "name": "FormStatus",
+      "sentence": "",
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const game = runtimeScene.getGame();",
+            "const s = game._pixelHouseConsent || (game._pixelHouseConsent = {busy:false, done:false, allowed:false, error:\"\", status:-1, form:-1});",
+            "eventsFunctionContext.returnValue = s.form;"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ],
+      "expressionType": {
+        "type": "number"
+      },
+      "parameters": [],
+      "objectGroups": []
+    },
+    {
+      "description": "-1 unavailable or not read; 0 unknown, 1 not required, 2 required (Android).",
+      "fullName": "Privacy options requirement status",
+      "functionType": "Expression",
+      "group": "Diagnostics & Testing",
+      "name": "PrivacyOptionsStatus",
+      "sentence": "",
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const game = runtimeScene.getGame();",
+            "const s = game._pixelHouseConsent || (game._pixelHouseConsent = {busy:false, done:false, allowed:false, error:\"\", status:-1, form:-1});",
+            "eventsFunctionContext.returnValue = s.privacyRequirement ?? -1;"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ],
+      "expressionType": {
+        "type": "number"
+      },
+      "parameters": [],
+      "objectGroups": []
+    },
+    {
+      "description": "List available consent plugin methods for diagnostics.",
+      "fullName": "Privacy API diagnostics",
+      "functionType": "StringExpression",
+      "group": "Diagnostics & Testing",
+      "name": "PrivacyApiInfo",
+      "sentence": "Privacy API diagnostics",
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const game = runtimeScene.getGame();",
+            "const s = game._pixelHouseConsent || (game._pixelHouseConsent = {busy:false, done:false, allowed:false, error:\"\", status:-1, form:-1});",
+            "const c=globalThis.consent;",
+            "const names=new Set();",
+            "for(let o=c;o && o!==Object.prototype;o=Object.getPrototypeOf(o)) {",
+            " for(const k of Object.getOwnPropertyNames(o)) {try {if(typeof c[k]==='function' && k!=='constructor') names.add(k);} catch(e) {}}",
+            "}",
+            "eventsFunctionContext.returnValue=c?Array.from(names).sort().join(\"\\n\"):\"Consent plugin unavailable\";"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ],
+      "expressionType": {
+        "type": "string"
+      },
+      "parameters": [],
+      "objectGroups": []
+    },
+    {
+      "description": "Reset stored consent on a test device. Never use in production.",
+      "fullName": "Reset consent (testing only)",
+      "functionType": "Action",
+      "group": "Diagnostics & Testing",
+      "name": "ResetForTesting",
+      "sentence": "Reset consent (testing only)",
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const game = runtimeScene.getGame();",
+            "const s = game._pixelHouseConsent || (game._pixelHouseConsent = {busy:false, done:false, allowed:false, error:\"\", status:-1, form:-1});",
+            "if(s.busy) return;",
+            "s.busy=true; s.done=false; s.allowed=false; s.error=\"\"; s.status=-1; s.form=-1;",
+            "s.privacyRequirement=-1;",
+            "(async()=>{try {const c=globalThis.consent; if(globalThis.cordova?.platformId !== 'android' || !c) throw new Error('Android consent plugin unavailable'); await c.reset(); s.status=await c.getConsentStatus(); s.form=await c.getFormStatus();} catch(e){s.error=String(e?.message || e);} finally{s.busy=false;}})();"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ],
+      "parameters": [],
+      "objectGroups": []
+    }
+  ],
+  "eventsFunctionsFolderStructure": {
+    "folderName": "__ROOT",
+    "children": [
+      {
+        "folderName": "Consent & Privacy",
+        "children": [
+          {
+            "functionName": "StartConsent"
+          },
+          {
+            "functionName": "ShowPrivacyOptions"
+          },
+          {
+            "functionName": "IsCompleted"
+          },
+          {
+            "functionName": "CanRequestAds"
+          },
+          {
+            "functionName": "IsPrivacyOptionsRequired"
+          },
+          {
+            "functionName": "HasError"
+          },
+          {
+            "functionName": "LastError"
+          },
+          {
+            "functionName": "IsRunning"
+          }
+        ]
+      },
+      {
+        "folderName": "Diagnostics & Testing",
+        "children": [
+          {
+            "functionName": "IsSupported"
+          },
+          {
+            "functionName": "IsPrivacyOptionsSupported"
+          },
+          {
+            "functionName": "IsFormAvailable"
+          },
+          {
+            "functionName": "ConsentStatus"
+          },
+          {
+            "functionName": "FormStatus"
+          },
+          {
+            "functionName": "PrivacyOptionsStatus"
+          },
+          {
+            "functionName": "PrivacyApiInfo"
+          },
+          {
+            "functionName": "ResetForTesting"
+          }
+        ]
+      }
+    ]
+  },
+  "eventsBasedBehaviors": [],
+  "eventsBasedObjects": []
+}
