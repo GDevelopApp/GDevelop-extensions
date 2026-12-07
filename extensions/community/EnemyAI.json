@@ -35870,7 +35870,7 @@
                         "textG": 0,
                         "textR": 0
                       },
-                      "comment": "Lifting the foot: how fast the car slows down by itself (engine braking, friction)."
+                      "comment": "Lifting the foot: how fast the car slows down by itself (engine braking, friction). Never 0: the pedals only press when the wanted slow-down is below it, so at 0 the foot would stay up."
                     },
                     {
                       "type": "BuiltinCommonInstructions::Standard",
@@ -35914,7 +35914,7 @@
                           "parameters": [
                             "CoastDeceleration",
                             "=",
-                            "clamp(lerp(CoastDeceleration, (LastForwardSpeed - ForwardSpeed) / max(0.001, TimeDelta()), 0.05), 0, 400)"
+                            "clamp(lerp(CoastDeceleration, (LastForwardSpeed - ForwardSpeed) / max(0.001, TimeDelta()), 0.05), 20, 400)"
                           ]
                         }
                       ]
@@ -37739,6 +37739,112 @@
                               ]
                             },
                             {
+                              "type": "BuiltinCommonInstructions::Comment",
+                              "color": {
+                                "b": 109,
+                                "g": 230,
+                                "r": 255,
+                                "textB": 0,
+                                "textG": 0,
+                                "textR": 0
+                              },
+                              "comment": "Where it goes is clearly on the other side, which has about as much room (a wall ahead at a junction, just after going around something on the other side): it turns toward where it goes."
+                            },
+                            {
+                              "type": "BuiltinCommonInstructions::Standard",
+                              "conditions": [
+                                {
+                                  "type": {
+                                    "value": "NumberVariable"
+                                  },
+                                  "parameters": [
+                                    "ObstacleSide",
+                                    "<",
+                                    "0"
+                                  ]
+                                },
+                                {
+                                  "type": {
+                                    "value": "NumberVariable"
+                                  },
+                                  "parameters": [
+                                    "Alpha",
+                                    ">",
+                                    "45"
+                                  ]
+                                },
+                                {
+                                  "type": {
+                                    "value": "BuiltinCommonInstructions::CompareNumbers"
+                                  },
+                                  "parameters": [
+                                    "RightClearance",
+                                    ">=",
+                                    "LeftClearance - CarLength * 0.5"
+                                  ]
+                                }
+                              ],
+                              "actions": [
+                                {
+                                  "type": {
+                                    "value": "SetNumberVariable"
+                                  },
+                                  "parameters": [
+                                    "ObstacleSide",
+                                    "=",
+                                    "1"
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "BuiltinCommonInstructions::Standard",
+                              "conditions": [
+                                {
+                                  "type": {
+                                    "value": "NumberVariable"
+                                  },
+                                  "parameters": [
+                                    "ObstacleSide",
+                                    ">",
+                                    "0"
+                                  ]
+                                },
+                                {
+                                  "type": {
+                                    "value": "NumberVariable"
+                                  },
+                                  "parameters": [
+                                    "Alpha",
+                                    "<",
+                                    "-45"
+                                  ]
+                                },
+                                {
+                                  "type": {
+                                    "value": "BuiltinCommonInstructions::CompareNumbers"
+                                  },
+                                  "parameters": [
+                                    "LeftClearance",
+                                    ">=",
+                                    "RightClearance - CarLength * 0.5"
+                                  ]
+                                }
+                              ],
+                              "actions": [
+                                {
+                                  "type": {
+                                    "value": "SetNumberVariable"
+                                  },
+                                  "parameters": [
+                                    "ObstacleSide",
+                                    "=",
+                                    "-1"
+                                  ]
+                                }
+                              ]
+                            },
+                            {
                               "type": "BuiltinCommonInstructions::Standard",
                               "conditions": [],
                               "actions": [
@@ -38538,6 +38644,187 @@
           "name": "Drive",
           "sentence": "_PARAM0_ drives",
           "events": [
+            {
+              "type": "BuiltinCommonInstructions::Comment",
+              "color": {
+                "b": 109,
+                "g": 230,
+                "r": 255,
+                "textB": 0,
+                "textG": 0,
+                "textR": 0
+              },
+              "comment": "Crawling: it wants to go but hardly moves (pushing along something beside it that the rays ahead do not see, like a street light at its front corner): it backs up like when blocked."
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "NumberVariable"
+                  },
+                  "parameters": [
+                    "ReverseLeft",
+                    "<=",
+                    "0"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "NumberVariable"
+                  },
+                  "parameters": [
+                    "EscapeLeft",
+                    "<=",
+                    "0"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "NumberVariable"
+                  },
+                  "parameters": [
+                    "WantedSpeed",
+                    ">",
+                    "150"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "NumberVariable"
+                  },
+                  "parameters": [
+                    "ForwardSpeed",
+                    "<",
+                    "40"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "NumberVariable"
+                  },
+                  "parameters": [
+                    "ForwardTime",
+                    ">=",
+                    "0.5"
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "CrawlTime",
+                    "+",
+                    "TimeDelta()"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "BuiltinCommonInstructions::Or"
+                  },
+                  "parameters": [],
+                  "subInstructions": [
+                    {
+                      "type": {
+                        "value": "NumberVariable"
+                      },
+                      "parameters": [
+                        "ReverseLeft",
+                        ">",
+                        "0"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "NumberVariable"
+                      },
+                      "parameters": [
+                        "EscapeLeft",
+                        ">",
+                        "0"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "NumberVariable"
+                      },
+                      "parameters": [
+                        "WantedSpeed",
+                        "<=",
+                        "150"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "NumberVariable"
+                      },
+                      "parameters": [
+                        "ForwardSpeed",
+                        ">=",
+                        "40"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "CrawlTime",
+                    "=",
+                    "0"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "NumberVariable"
+                  },
+                  "parameters": [
+                    "CrawlTime",
+                    ">",
+                    "1.5"
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "StuckTime",
+                    "=",
+                    "max(StuckTime, 0.9)"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "CrawlTime",
+                    "=",
+                    "0"
+                  ]
+                }
+              ]
+            },
             {
               "type": "BuiltinCommonInstructions::Standard",
               "conditions": [],
@@ -41601,6 +41888,45 @@
               ]
             },
             {
+              "type": "BuiltinCommonInstructions::Comment",
+              "color": {
+                "b": 109,
+                "g": 230,
+                "r": 255,
+                "textB": 0,
+                "textG": 0,
+                "textR": 0
+              },
+              "comment": "The pedals lift the foot while the wanted speed drops faster than the car slows down by itself. Learned at 0 (coasting downhill, or pushed), that would hold the foot up for good, for the tiny rest of an earlier drop: a car slows down by itself at least this much."
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "NumberVariable"
+                  },
+                  "parameters": [
+                    "CoastDeceleration",
+                    "<",
+                    "20"
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "CoastDeceleration",
+                    "=",
+                    "20"
+                  ]
+                }
+              ]
+            },
+            {
               "type": "BuiltinCommonInstructions::Standard",
               "conditions": [],
               "actions": [
@@ -42443,6 +42769,260 @@
                         }
                       ]
                     }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Comment",
+              "color": {
+                "b": 109,
+                "g": 230,
+                "r": 255,
+                "textB": 0,
+                "textG": 0,
+                "textR": 0
+              },
+              "comment": "Wheel spin: pressing the accelerator to go faster at a low speed, the car slows down (the driven wheels spin, after a sharp turn or on a slippery spot): the driver lifts the foot a moment for the wheels to grip again."
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "NumberVariable"
+                  },
+                  "parameters": [
+                    "ReverseLeft",
+                    "<=",
+                    "0"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "BuiltinCommonInstructions::CompareNumbers"
+                  },
+                  "parameters": [
+                    "WantedSpeed - ForwardSpeed",
+                    ">",
+                    "100"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "NumberVariable"
+                  },
+                  "parameters": [
+                    "ForwardSpeed",
+                    ">",
+                    "0"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "NumberVariable"
+                  },
+                  "parameters": [
+                    "ForwardSpeed",
+                    "<",
+                    "250"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "BuiltinCommonInstructions::CompareNumbers"
+                  },
+                  "parameters": [
+                    "ForwardSpeed",
+                    "<",
+                    "SpinLastSpeed - 60 * TimeDelta()"
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "SpinTime",
+                    "+",
+                    "TimeDelta()"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "BuiltinCommonInstructions::Or"
+                  },
+                  "parameters": [],
+                  "subInstructions": [
+                    {
+                      "type": {
+                        "value": "NumberVariable"
+                      },
+                      "parameters": [
+                        "ReverseLeft",
+                        ">",
+                        "0"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "BuiltinCommonInstructions::CompareNumbers"
+                      },
+                      "parameters": [
+                        "WantedSpeed - ForwardSpeed",
+                        "<=",
+                        "100"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "NumberVariable"
+                      },
+                      "parameters": [
+                        "ForwardSpeed",
+                        "<=",
+                        "0"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "NumberVariable"
+                      },
+                      "parameters": [
+                        "ForwardSpeed",
+                        ">=",
+                        "250"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "BuiltinCommonInstructions::CompareNumbers"
+                      },
+                      "parameters": [
+                        "ForwardSpeed",
+                        ">=",
+                        "SpinLastSpeed - 60 * TimeDelta()"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "SpinTime",
+                    "=",
+                    "0"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "NumberVariable"
+                  },
+                  "parameters": [
+                    "SpinTime",
+                    ">",
+                    "0.2"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "NumberVariable"
+                  },
+                  "parameters": [
+                    "GripLeft",
+                    "<=",
+                    "0"
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "GripLeft",
+                    "=",
+                    "0.3"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "SpinTime",
+                    "=",
+                    "0"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "NumberVariable"
+                  },
+                  "parameters": [
+                    "GripLeft",
+                    ">",
+                    "0"
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "GripLeft",
+                    "-",
+                    "TimeDelta()"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "Physics3D::PhysicsCar3D::SimulateAcceleratorStick"
+                  },
+                  "parameters": [
+                    "Object",
+                    "PhysicsCar3D",
+                    "0"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "SpinLastSpeed",
+                    "=",
+                    "ForwardSpeed"
                   ]
                 }
               ]
@@ -46750,7 +47330,7 @@
                             "textG": 0,
                             "textR": 0
                           },
-                          "comment": "Straight to the goal from the end of its route: it stays so while the goal is near the same link."
+                          "comment": "Straight to the goal from the end of its route: it stays so while the goal is near the same link, and while the car is on that link or sees the goal (when the goal is close enough to look). Else the goal moved along the link away from where the route ended (a target turning at a corner): the line to it would cut across a block, it takes the roads again."
                         },
                         {
                           "type": "BuiltinCommonInstructions::Standard",
@@ -46835,6 +47415,44 @@
                                         "RoadGoalA"
                                       ]
                                     }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": {
+                                "value": "BuiltinCommonInstructions::Or"
+                              },
+                              "parameters": [],
+                              "subInstructions": [
+                                {
+                                  "type": {
+                                    "value": "BuiltinCommonInstructions::CompareNumbers"
+                                  },
+                                  "parameters": [
+                                    "DistanceBetweenPositions(Object.CenterX(), Object.CenterY(), (RoadX[RoadDirectA]) + ((RoadX[RoadDirectB]) - (RoadX[RoadDirectA])) * clamp(((Object.CenterX()) - (RoadX[RoadDirectA])) * ((RoadX[RoadDirectB]) - (RoadX[RoadDirectA])) + ((Object.CenterY()) - (RoadY[RoadDirectA])) * ((RoadY[RoadDirectB]) - (RoadY[RoadDirectA])), 0, pow((RoadX[RoadDirectB]) - (RoadX[RoadDirectA]), 2) + pow((RoadY[RoadDirectB]) - (RoadY[RoadDirectA]), 2)) / max(1, pow((RoadX[RoadDirectB]) - (RoadX[RoadDirectA]), 2) + pow((RoadY[RoadDirectB]) - (RoadY[RoadDirectA]), 2)), (RoadY[RoadDirectA]) + ((RoadY[RoadDirectB]) - (RoadY[RoadDirectA])) * clamp(((Object.CenterX()) - (RoadX[RoadDirectA])) * ((RoadX[RoadDirectB]) - (RoadX[RoadDirectA])) + ((Object.CenterY()) - (RoadY[RoadDirectA])) * ((RoadY[RoadDirectB]) - (RoadY[RoadDirectA])), 0, pow((RoadX[RoadDirectB]) - (RoadX[RoadDirectA]), 2) + pow((RoadY[RoadDirectB]) - (RoadY[RoadDirectA]), 2)) / max(1, pow((RoadX[RoadDirectB]) - (RoadX[RoadDirectA]), 2) + pow((RoadY[RoadDirectB]) - (RoadY[RoadDirectA]), 2)))",
+                                    "<",
+                                    "CarLength * 1.5"
+                                  ]
+                                },
+                                {
+                                  "type": {
+                                    "value": "NumberVariable"
+                                  },
+                                  "parameters": [
+                                    "RoadSightTime",
+                                    "<",
+                                    "0.6"
+                                  ]
+                                },
+                                {
+                                  "type": {
+                                    "value": "BuiltinCommonInstructions::CompareNumbers"
+                                  },
+                                  "parameters": [
+                                    "DistanceBetweenPositions(Object.CenterX(), Object.CenterY(), RoadGoalX, RoadGoalY)",
+                                    ">=",
+                                    "DirectChaseDistance"
                                   ]
                                 }
                               ]
@@ -54264,6 +54882,38 @@
           "type": "Number",
           "label": "",
           "name": "TailgateTime",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "CrawlTime",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "SpinTime",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "SpinLastSpeed",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "GripLeft",
           "hidden": true,
           "unit": "Dimensionless"
         },
