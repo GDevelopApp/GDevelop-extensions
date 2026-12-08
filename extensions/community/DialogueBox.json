@@ -9,13 +9,14 @@
   "name": "DialogueBox",
   "previewIconUrl": "https://resources.gdevelop-app.com/assets/Icons/message-text.svg",
   "shortDescription": "An RPG and visual novel dialogue box with speaker name plate, optional portrait, typewriter text, and branching choices.",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": [
     "Add RPG and visual novel conversations to your game with a few actions:",
     "- **Speaker name plate**: floats cleanly above the box and hides automatically for narration (empty speaker).",
     "- **Optional portrait**: shows a framed character portrait and automatically expands the text when empty or disabled.",
     "- **Typewriter reveal**: smooth character-by-character typing (works even when the game is paused) with a voice-blip condition (`Typed a character`).",
     "- **Multi-line queue & branching choices**: queue multiple lines with `Add a dialogue line`, attach up to 6 branching choices with `Add a choice`, and branch seamlessly with zero flicker.",
+    "- **Choices**: on the left, the center or the right of the box, as wide as in the variant, as the longest label or a custom width, and appearing with a fade or a slide.",
     "- Works with mouse, touch, keyboard and gamepad. Default controls: up and down arrows or W, S (D-pad or left stick) to choose a choice, Enter or Space (A) to continue or pick the choice, Escape (B) to close (with \"Close with Escape or B\"). To use other keys or buttons, uncheck \"Default controls\" and use the action \"Simulate a dialogue box input\". The condition \"Selection moved\" tells when the player chooses another choice (like to play a sound).",
     "",
     "Ready-to-use dialogue boxes in 14 styles are in the asset store [dialogue boxes pack](https://editor.gdevelop.io/?initial-dialog=asset-store&asset-pack=dialogue-boxes-dialogue-boxes)."
@@ -589,7 +590,14 @@
           "type": "Boolean",
           "label": "Click anywhere to continue",
           "name": "ShouldClickAnywhereToAdvance",
-          "description": "Let the player click or tap anywhere on the screen to finish typing or advance to the next line (not on another interface element covering the box, and not while a modal dialog shown above it has the focus)."
+          "description": "Let the player click or tap anywhere on the screen to finish typing or advance to the next line (not on another interface element covering the box, and not while a modal dialog shown above it has the focus). Unchecked, only a click on the box continues. Only with \"Default controls\"."
+        },
+        {
+          "value": "true",
+          "type": "Boolean",
+          "label": "Close after the last line",
+          "name": "ShouldCloseAfterLastLine",
+          "description": "Close the box when the player continues after the last line, or picks a choice that adds no line. Unchecked, the last line stays shown until a new line is added (the condition \"Dialogue finished\" still tells when the player continued after it)."
         },
         {
           "value": "",
@@ -610,7 +618,7 @@
           "type": "Boolean",
           "label": "Default controls",
           "name": "ShouldUseDefaultControls",
-          "description": "Keyboard and first gamepad: up and down arrows or W, S (D-pad or left stick) to choose a choice, Enter or Space (A) to continue or pick the choice, Escape (B) to close (with \"Close with Escape or B\"). Uncheck it to use only the action \"Simulate a dialogue box input\" (to choose other keys or buttons). Only the menu having the focus reacts to the keys, the gamepad and the clicks: a modal dialog shown above it (with the \"Interface element\" behavior) takes it.",
+          "description": "Keyboard and first gamepad: up and down arrows or W, S (D-pad or left stick) to choose a choice, Enter or Space (A) to continue or pick the choice, Escape (B) to close (with \"Close with Escape or B\"). A click or a tap continues to the next line (the choice buttons can always be clicked). Uncheck it to use only the action \"Simulate a dialogue box input\" (to choose other keys or buttons). Only the menu having the focus reacts to the keys, the gamepad and the clicks: a modal dialog shown above it (with the \"Interface element\" behavior) takes it.",
           "group": "Controls"
         },
         {
@@ -667,16 +675,127 @@
           "type": "Boolean",
           "label": "Show portrait slot",
           "name": "ShouldShowPortrait",
-          "description": "Display the portrait frame when a line specifies a portrait animation. Uncheck for a portrait-free box."
+          "description": "Display the portrait frame when a line specifies a portrait animation (only in the variants with a portrait). Uncheck for a portrait-free box."
+        },
+        {
+          "value": "Left",
+          "type": "Choice",
+          "label": "Text alignment",
+          "name": "BodyTextAlignment",
+          "choices": [
+            {
+              "label": "Left",
+              "value": "Left"
+            },
+            {
+              "label": "Center",
+              "value": "Center"
+            },
+            {
+              "label": "Right",
+              "value": "Right"
+            }
+          ]
+        },
+        {
+          "value": "Right",
+          "type": "Choice",
+          "label": "Choices alignment",
+          "name": "ChoiceAlignment",
+          "description": "The side of the box where the choices are shown.",
+          "group": "Choices",
+          "choices": [
+            {
+              "label": "Left",
+              "value": "Left"
+            },
+            {
+              "label": "Center",
+              "value": "Center"
+            },
+            {
+              "label": "Right",
+              "value": "Right"
+            }
+          ]
         },
         {
           "value": "10",
           "type": "Number",
           "label": "Choice spacing",
           "name": "ChoiceSpacing",
-          "description": "Vertical space between branching choice buttons (in pixels).",
+          "description": "Vertical space between branching choice buttons.",
           "group": "Choices",
-          "unit": "Dimensionless"
+          "unit": "Pixel"
+        },
+        {
+          "value": "12",
+          "type": "Number",
+          "label": "Space between the choices and the box",
+          "name": "ChoiceBoxSpacing",
+          "group": "Choices",
+          "unit": "Pixel"
+        },
+        {
+          "value": "Same as the variant",
+          "type": "Choice",
+          "label": "Choice width",
+          "name": "ChoiceWidthMode",
+          "description": "Same as the variant: the width of the choice button in the variant. Fit to the labels: all the choices take the width of the longest label. Custom: \"Custom choice width\".",
+          "group": "Choices",
+          "choices": [
+            {
+              "label": "Same as the variant",
+              "value": "Same as the variant"
+            },
+            {
+              "label": "Fit to the labels",
+              "value": "Fit to the labels"
+            },
+            {
+              "label": "Custom",
+              "value": "Custom"
+            }
+          ]
+        },
+        {
+          "value": "240",
+          "type": "Number",
+          "label": "Custom choice width",
+          "name": "ChoiceWidth",
+          "description": "With \"Fit to the labels\", the smallest width of the choices.",
+          "group": "Choices",
+          "unit": "Pixel"
+        },
+        {
+          "value": "Slide",
+          "type": "Choice",
+          "label": "Choice animation",
+          "name": "ChoiceAnimation",
+          "description": "How the choices appear, one after the other.",
+          "group": "Choices",
+          "choices": [
+            {
+              "label": "None",
+              "value": "None"
+            },
+            {
+              "label": "Fade",
+              "value": "Fade"
+            },
+            {
+              "label": "Slide",
+              "value": "Slide"
+            }
+          ]
+        },
+        {
+          "value": "0.2",
+          "type": "Number",
+          "label": "Choice animation duration",
+          "name": "ChoiceAnimationDuration",
+          "group": "Choices",
+          "unit": "Second"
         },
         {
           "value": "0",
@@ -866,7 +985,7 @@
           "value": "0",
           "type": "Number",
           "label": "",
-          "name": "ChoiceRightMargin",
+          "name": "ChoiceSideMargin",
           "hidden": true,
           "unit": "Dimensionless"
         },
@@ -891,6 +1010,70 @@
           "type": "Number",
           "label": "",
           "name": "SelectorMargin",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "BodyWrapW",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "WrappedWidth",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "ChoiceLabelsW",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "ChoiceDisplayW",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "ChoiceX",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "ChoiceSlideDirection",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "ChoicesShownTime",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "ChoiceAppearProgress",
           "hidden": true,
           "unit": "Dimensionless"
         },
@@ -941,6 +1124,20 @@
           "type": "String",
           "label": "",
           "name": "LastChar",
+          "hidden": true
+        },
+        {
+          "value": "",
+          "type": "String",
+          "label": "",
+          "name": "SourceText",
+          "hidden": true
+        },
+        {
+          "value": "",
+          "type": "String",
+          "label": "",
+          "name": "WrappedSourceText",
           "hidden": true
         },
         {
@@ -1039,6 +1236,13 @@
           "type": "Boolean",
           "label": "",
           "name": "AdvanceWasTyping",
+          "hidden": true
+        },
+        {
+          "value": "",
+          "type": "Boolean",
+          "label": "",
+          "name": "IsQueueFinished",
           "hidden": true
         }
       ],
@@ -1213,7 +1417,7 @@
                     "value": "SetNumberVariable"
                   },
                   "parameters": [
-                    "ChoiceRightMargin",
+                    "ChoiceSideMargin",
                     "=",
                     "max(20, Object.Width() - BodyText.X() - BodyText.Width())"
                   ]
@@ -1319,7 +1523,7 @@
                     "value": "SetNumberVariable"
                   },
                   "parameters": [
-                    "ChoiceRightMargin",
+                    "ChoiceSideMargin",
                     "=",
                     "max(16, Object.Width() - ChoiceButton.X() - ChoiceButton.Width())"
                   ]
@@ -1361,6 +1565,84 @@
                     "SelectorMargin",
                     "=",
                     "max(3, ChoiceButton.X() - ChoiceSelector.X())"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "StringVariable"
+                  },
+                  "parameters": [
+                    "BodyTextAlignment",
+                    "=",
+                    "\"Left\""
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "TextObject::SetTextAlignment"
+                  },
+                  "parameters": [
+                    "BodyText",
+                    "\"left\""
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "StringVariable"
+                  },
+                  "parameters": [
+                    "BodyTextAlignment",
+                    "=",
+                    "\"Center\""
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "TextObject::SetTextAlignment"
+                  },
+                  "parameters": [
+                    "BodyText",
+                    "\"center\""
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "StringVariable"
+                  },
+                  "parameters": [
+                    "BodyTextAlignment",
+                    "=",
+                    "\"Right\""
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "TextObject::SetTextAlignment"
+                  },
+                  "parameters": [
+                    "BodyText",
+                    "\"right\""
                   ]
                 }
               ]
@@ -2203,6 +2485,33 @@
                   ]
                 },
                 {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "BooleanVariable"
+                      },
+                      "parameters": [
+                        "ChoicesVisible",
+                        "True",
+                        ""
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "ChoicesShownTime",
+                        "+",
+                        "FrameDt"
+                      ]
+                    }
+                  ]
+                },
+                {
                   "type": "BuiltinCommonInstructions::Comment",
                   "color": {
                     "b": 109,
@@ -2308,6 +2617,16 @@
                               "parameters": [
                                 "LastChar",
                                 "!=",
+                                "NewLine()"
+                              ]
+                            },
+                            {
+                              "type": {
+                                "value": "BuiltinCommonInstructions::CompareStrings"
+                              },
+                              "parameters": [
+                                "LastChar",
+                                "!=",
                                 "\"\""
                               ]
                             }
@@ -2386,7 +2705,7 @@
                     "textG": 0,
                     "textR": 0
                   },
-                  "comment": "Edge-detect left mouse button / touch tap so holding does not skip multiple lines. A click on a dialog shown above the box (or while such a dialog has the keyboard and gamepad focus) does not count."
+                  "comment": "Edge-detect left mouse button / touch tap so holding does not skip multiple lines. A click on a dialog shown above the box (or while such a dialog has the keyboard and gamepad focus) does not count, and only \"Default controls\" continue with a click."
                 },
                 {
                   "type": "BuiltinCommonInstructions::Standard",
@@ -2433,6 +2752,16 @@
                         {
                           "type": "BuiltinCommonInstructions::Standard",
                           "conditions": [
+                            {
+                              "type": {
+                                "value": "BooleanVariable"
+                              },
+                              "parameters": [
+                                "ShouldUseDefaultControls",
+                                "True",
+                                ""
+                              ]
+                            },
                             {
                               "type": {
                                 "value": "HasInputFocus"
@@ -2855,6 +3184,16 @@
                                 "value": "SetBooleanVariable"
                               },
                               "parameters": [
+                                "IsQueueFinished",
+                                "True",
+                                ""
+                              ]
+                            },
+                            {
+                              "type": {
+                                "value": "SetBooleanVariable"
+                              },
+                              "parameters": [
                                 "PendingAutoClose",
                                 "True",
                                 ""
@@ -3095,6 +3434,16 @@
                     "True",
                     ""
                   ]
+                },
+                {
+                  "type": {
+                    "value": "BooleanVariable"
+                  },
+                  "parameters": [
+                    "ShouldCloseAfterLastLine",
+                    "True",
+                    ""
+                  ]
                 }
               ],
               "actions": [
@@ -3104,6 +3453,33 @@
                   },
                   "parameters": [
                     "Object",
+                    ""
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "BooleanVariable"
+                  },
+                  "parameters": [
+                    "PendingAutoClose",
+                    "True",
+                    ""
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetBooleanVariable"
+                  },
+                  "parameters": [
+                    "PendingAutoClose",
+                    "False",
                     ""
                   ]
                 }
@@ -3517,7 +3893,7 @@
                     "value": "SetStringVariable"
                   },
                   "parameters": [
-                    "CurrentText",
+                    "SourceText",
                     "=",
                     "DialogueLines[InstanceKey][\"t\" + ToString(CurrentIndex)]"
                   ]
@@ -3589,6 +3965,25 @@
                   "parameters": [
                     "IsChoiceFocusVisible",
                     "False",
+                    ""
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetBooleanVariable"
+                  },
+                  "parameters": [
+                    "IsQueueFinished",
+                    "False",
+                    ""
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "DialogueBox::DialogueBox::LayoutBodyText"
+                  },
+                  "parameters": [
+                    "Object",
                     ""
                   ]
                 }
@@ -3706,6 +4101,374 @@
           ],
           "objectGroups": [],
           "description": "Load the current queued line into the dialogue box.",
+          "private": true
+        },
+        {
+          "fullName": "Layout body text",
+          "functionType": "Action",
+          "name": "LayoutBodyText",
+          "sentence": "Layout the body text of _PARAM0_",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Comment",
+              "color": {
+                "b": 109,
+                "g": 230,
+                "r": 255,
+                "textB": 0,
+                "textG": 0,
+                "textR": 0
+              },
+              "comment": "Show or hide the portrait frame; when hidden, expand BodyText left to use the full width."
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "BooleanVariable"
+                  },
+                  "parameters": [
+                    "ShouldShowPortrait",
+                    "True",
+                    ""
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "BooleanVariable"
+                  },
+                  "parameters": [
+                    "HasPortraitSlot",
+                    "True",
+                    ""
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "BuiltinCommonInstructions::CompareStrings"
+                  },
+                  "parameters": [
+                    "CurrentPortrait",
+                    "!=",
+                    "\"\""
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "Show"
+                  },
+                  "parameters": [
+                    "PortraitFrame"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "Show"
+                  },
+                  "parameters": [
+                    "Portrait"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "AnimatableCapability::AnimatableBehavior::SetName"
+                  },
+                  "parameters": [
+                    "Portrait",
+                    "Animation",
+                    "=",
+                    "CurrentPortrait"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "MettreXY"
+                  },
+                  "parameters": [
+                    "BodyText",
+                    "=",
+                    "PortraitBodyX",
+                    "=",
+                    "BodyY"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "BodyWrapW",
+                    "=",
+                    "PortraitBodyW"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "BuiltinCommonInstructions::Or"
+                  },
+                  "parameters": [],
+                  "subInstructions": [
+                    {
+                      "type": {
+                        "value": "BooleanVariable"
+                      },
+                      "parameters": [
+                        "ShouldShowPortrait",
+                        "False",
+                        ""
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "BooleanVariable"
+                      },
+                      "parameters": [
+                        "HasPortraitSlot",
+                        "False",
+                        ""
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "BuiltinCommonInstructions::CompareStrings"
+                      },
+                      "parameters": [
+                        "CurrentPortrait",
+                        "=",
+                        "\"\""
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "Hide"
+                  },
+                  "parameters": [
+                    "PortraitFrame"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "Hide"
+                  },
+                  "parameters": [
+                    "Portrait"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "MettreXY"
+                  },
+                  "parameters": [
+                    "BodyText",
+                    "=",
+                    "FullBodyX",
+                    "=",
+                    "BodyY"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "BodyWrapW",
+                    "=",
+                    "FullBodyW"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "TextObject::WrappingWidth"
+                  },
+                  "parameters": [
+                    "BodyText",
+                    "=",
+                    "BodyWrapW"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Comment",
+              "color": {
+                "b": 109,
+                "g": 230,
+                "r": 255,
+                "textB": 0,
+                "textG": 0,
+                "textR": 0
+              },
+              "comment": "Wrap the line again only when its text or the width changed. The typewriter reveals the wrapped text, so a word does not jump to the next line while it is typed."
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "BuiltinCommonInstructions::Or"
+                  },
+                  "parameters": [],
+                  "subInstructions": [
+                    {
+                      "type": {
+                        "value": "BuiltinCommonInstructions::CompareStrings"
+                      },
+                      "parameters": [
+                        "SourceText",
+                        "!=",
+                        "WrappedSourceText"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "BuiltinCommonInstructions::CompareNumbers"
+                      },
+                      "parameters": [
+                        "BodyWrapW",
+                        "!=",
+                        "WrappedWidth"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetStringVariable"
+                  },
+                  "parameters": [
+                    "WrappedSourceText",
+                    "=",
+                    "SourceText"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "WrappedWidth",
+                    "=",
+                    "BodyWrapW"
+                  ]
+                }
+              ],
+              "events": [
+                {
+                  "type": "BuiltinCommonInstructions::JsCode",
+                  "inlineCode": [
+                    "const dialogueBox = objects[0];",
+                    "const bodyText = eventsFunctionContext.getObjects(\"BodyText\")[0];",
+                    "const sourceText = dialogueBox._getSourceText();",
+                    "const pixiText = bodyText && bodyText.getRendererObject();",
+                    "if (!pixiText || !pixiText.style || typeof PIXI === \"undefined\" || !PIXI.TextMetrics || !bodyText.isWrapping()) {",
+                    "  dialogueBox._setCurrentText(sourceText);",
+                    "  return;",
+                    "}",
+                    "const style = pixiText.style.clone();",
+                    "style.wordWrap = true;",
+                    "style.wordWrapWidth = bodyText.getWrappingWidth();",
+                    "dialogueBox._setCurrentText(PIXI.TextMetrics.measureText(sourceText, style, true).lines.join(\"\\n\"));"
+                  ],
+                  "parameterObjects": "Object",
+                  "useStrict": true,
+                  "eventsSheetExpanded": false
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "RevealedChars",
+                        "=",
+                        "min(RevealedChars, StrLength(CurrentText))"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "LastWholeChars",
+                        "=",
+                        "min(LastWholeChars, StrLength(CurrentText))"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "BooleanVariable"
+                      },
+                      "parameters": [
+                        "IsLineFinished",
+                        "True",
+                        ""
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "RevealedChars",
+                        "=",
+                        "StrLength(CurrentText)"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "LastWholeChars",
+                        "=",
+                        "StrLength(CurrentText)"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "DialogueBox::DialogueBox",
+              "type": "object"
+            }
+          ],
+          "objectGroups": [],
+          "description": "Show the portrait or not, place the body text next to it and wrap the current line.",
           "private": true
         },
         {
@@ -3835,182 +4598,16 @@
               ]
             },
             {
-              "type": "BuiltinCommonInstructions::Comment",
-              "color": {
-                "b": 109,
-                "g": 230,
-                "r": 255,
-                "textB": 0,
-                "textG": 0,
-                "textR": 0
-              },
-              "comment": "Show or hide the portrait frame; when hidden, expand BodyText left to use the full width."
-            },
-            {
               "type": "BuiltinCommonInstructions::Standard",
-              "conditions": [
-                {
-                  "type": {
-                    "value": "BooleanVariable"
-                  },
-                  "parameters": [
-                    "ShouldShowPortrait",
-                    "True",
-                    ""
-                  ]
-                },
-                {
-                  "type": {
-                    "value": "BooleanVariable"
-                  },
-                  "parameters": [
-                    "HasPortraitSlot",
-                    "True",
-                    ""
-                  ]
-                },
-                {
-                  "type": {
-                    "value": "BuiltinCommonInstructions::CompareStrings"
-                  },
-                  "parameters": [
-                    "CurrentPortrait",
-                    "!=",
-                    "\"\""
-                  ]
-                }
-              ],
+              "conditions": [],
               "actions": [
                 {
                   "type": {
-                    "value": "Show"
+                    "value": "DialogueBox::DialogueBox::LayoutBodyText"
                   },
                   "parameters": [
-                    "PortraitFrame"
-                  ]
-                },
-                {
-                  "type": {
-                    "value": "Show"
-                  },
-                  "parameters": [
-                    "Portrait"
-                  ]
-                },
-                {
-                  "type": {
-                    "value": "AnimatableCapability::AnimatableBehavior::SetName"
-                  },
-                  "parameters": [
-                    "Portrait",
-                    "Animation",
-                    "=",
-                    "CurrentPortrait"
-                  ]
-                },
-                {
-                  "type": {
-                    "value": "MettreXY"
-                  },
-                  "parameters": [
-                    "BodyText",
-                    "=",
-                    "PortraitBodyX",
-                    "=",
-                    "BodyY"
-                  ]
-                },
-                {
-                  "type": {
-                    "value": "TextObject::WrappingWidth"
-                  },
-                  "parameters": [
-                    "BodyText",
-                    "=",
-                    "PortraitBodyW"
-                  ]
-                }
-              ]
-            },
-            {
-              "type": "BuiltinCommonInstructions::Standard",
-              "conditions": [
-                {
-                  "type": {
-                    "value": "BuiltinCommonInstructions::Or"
-                  },
-                  "parameters": [],
-                  "subInstructions": [
-                    {
-                      "type": {
-                        "value": "BooleanVariable"
-                      },
-                      "parameters": [
-                        "ShouldShowPortrait",
-                        "False",
-                        ""
-                      ]
-                    },
-                    {
-                      "type": {
-                        "value": "BooleanVariable"
-                      },
-                      "parameters": [
-                        "HasPortraitSlot",
-                        "False",
-                        ""
-                      ]
-                    },
-                    {
-                      "type": {
-                        "value": "BuiltinCommonInstructions::CompareStrings"
-                      },
-                      "parameters": [
-                        "CurrentPortrait",
-                        "=",
-                        "\"\""
-                      ]
-                    }
-                  ]
-                }
-              ],
-              "actions": [
-                {
-                  "type": {
-                    "value": "Hide"
-                  },
-                  "parameters": [
-                    "PortraitFrame"
-                  ]
-                },
-                {
-                  "type": {
-                    "value": "Hide"
-                  },
-                  "parameters": [
-                    "Portrait"
-                  ]
-                },
-                {
-                  "type": {
-                    "value": "MettreXY"
-                  },
-                  "parameters": [
-                    "BodyText",
-                    "=",
-                    "FullBodyX",
-                    "=",
-                    "BodyY"
-                  ]
-                },
-                {
-                  "type": {
-                    "value": "TextObject::WrappingWidth"
-                  },
-                  "parameters": [
-                    "BodyText",
-                    "=",
-                    "FullBodyW"
+                    "Object",
+                    ""
                   ]
                 }
               ]
@@ -4168,7 +4765,7 @@
                 "textG": 0,
                 "textR": 0
               },
-              "comment": "Position choice buttons above the right edge of the box (or below it if the box is near the top of the screen)."
+              "comment": "Position choice buttons above the box (or below it if the box is near the top of the screen), on the side of \"Choices alignment\"."
             },
             {
               "type": "BuiltinCommonInstructions::Standard",
@@ -4210,6 +4807,16 @@
                   "parameters": [
                     "ChoiceSelector"
                   ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "ChoicesShownTime",
+                    "=",
+                    "0"
+                  ]
                 }
               ]
             },
@@ -4245,7 +4852,27 @@
                   "parameters": [
                     "ChoiceStartY",
                     "=",
-                    "-ChoiceStackH - 12"
+                    "-ChoiceStackH - ChoiceBoxSpacing"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "ChoiceSlideDirection",
+                    "=",
+                    "1"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "ChoiceDisplayW",
+                    "=",
+                    "ChoiceW"
                   ]
                 }
               ],
@@ -4260,7 +4887,7 @@
                       "parameters": [
                         "Object.Y()",
                         "<",
-                        "ChoiceStackH + 20"
+                        "ChoiceStackH + ChoiceBoxSpacing + 8"
                       ]
                     }
                   ],
@@ -4272,7 +4899,141 @@
                       "parameters": [
                         "ChoiceStartY",
                         "=",
-                        "Object.Height() + 10"
+                        "Object.Height() + ChoiceBoxSpacing"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "ChoiceSlideDirection",
+                        "=",
+                        "-1"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "StringVariable"
+                      },
+                      "parameters": [
+                        "ChoiceWidthMode",
+                        "=",
+                        "\"Custom\""
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "ChoiceDisplayW",
+                        "=",
+                        "ChoiceWidth"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "StringVariable"
+                      },
+                      "parameters": [
+                        "ChoiceWidthMode",
+                        "=",
+                        "\"Fit to the labels\""
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "ChoiceDisplayW",
+                        "=",
+                        "clamp(ChoiceLabelsW + ChoiceH, min(ChoiceWidth, Object.Width() - 2 * ChoiceSideMargin), Object.Width() - 2 * ChoiceSideMargin)"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "ChoiceX",
+                        "=",
+                        "Object.Width() - ChoiceSideMargin - ChoiceDisplayW"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "StringVariable"
+                      },
+                      "parameters": [
+                        "ChoiceAlignment",
+                        "=",
+                        "\"Left\""
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "ChoiceX",
+                        "=",
+                        "ChoiceSideMargin"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "StringVariable"
+                      },
+                      "parameters": [
+                        "ChoiceAlignment",
+                        "=",
+                        "\"Center\""
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "ChoiceX",
+                        "=",
+                        "(Object.Width() - ChoiceDisplayW) / 2"
                       ]
                     }
                   ]
@@ -4302,24 +5063,12 @@
                     },
                     {
                       "type": {
-                        "value": "MettreXY"
-                      },
-                      "parameters": [
-                        "ChoiceButton",
-                        "=",
-                        "Object.Width() - ChoiceRightMargin - ChoiceW",
-                        "=",
-                        "ChoiceStartY + ChoiceButton.Variable(ChoiceIndex) * (ChoiceH + ChoiceSpacing)"
-                      ]
-                    },
-                    {
-                      "type": {
                         "value": "ResizableCapability::ResizableBehavior::SetSize"
                       },
                       "parameters": [
                         "ChoiceButton",
                         "Resizable",
-                        "ChoiceW",
+                        "ChoiceDisplayW",
                         "ChoiceH"
                       ]
                     },
@@ -4331,6 +5080,123 @@
                         "ChoiceButton",
                         "ChoiceButton.VariableString(ChoiceLabel)",
                         ""
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "ChoiceAppearProgress",
+                        "=",
+                        "1"
+                      ]
+                    }
+                  ],
+                  "events": [
+                    {
+                      "type": "BuiltinCommonInstructions::Comment",
+                      "color": {
+                        "b": 109,
+                        "g": 230,
+                        "r": 255,
+                        "textB": 0,
+                        "textG": 0,
+                        "textR": 0
+                      },
+                      "comment": "Each choice appears a bit after the previous one, easing out."
+                    },
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [
+                        {
+                          "type": {
+                            "value": "StringVariable"
+                          },
+                          "parameters": [
+                            "ChoiceAnimation",
+                            "!=",
+                            "\"None\""
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "BuiltinCommonInstructions::CompareNumbers"
+                          },
+                          "parameters": [
+                            "ChoiceAnimationDuration",
+                            ">",
+                            "0"
+                          ]
+                        }
+                      ],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "ChoiceAppearProgress",
+                            "=",
+                            "1 - pow(1 - clamp((ChoicesShownTime - ChoiceButton.Variable(ChoiceIndex) * ChoiceAnimationDuration * 0.35) / ChoiceAnimationDuration, 0, 1), 3)"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "OpacityCapability::OpacityBehavior::SetValue"
+                          },
+                          "parameters": [
+                            "ChoiceButton",
+                            "Opacity",
+                            "=",
+                            "255 * ChoiceAppearProgress"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "MettreXY"
+                          },
+                          "parameters": [
+                            "ChoiceButton",
+                            "=",
+                            "ChoiceX",
+                            "=",
+                            "ChoiceStartY + ChoiceButton.Variable(ChoiceIndex) * (ChoiceH + ChoiceSpacing)"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [
+                        {
+                          "type": {
+                            "value": "StringVariable"
+                          },
+                          "parameters": [
+                            "ChoiceAnimation",
+                            "=",
+                            "\"Slide\""
+                          ]
+                        }
+                      ],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "SetY"
+                          },
+                          "parameters": [
+                            "ChoiceButton",
+                            "+",
+                            "(1 - ChoiceAppearProgress) * 16 * ChoiceSlideDirection"
+                          ]
+                        }
                       ]
                     }
                   ]
@@ -4500,6 +5366,16 @@
                     "False",
                     ""
                   ]
+                },
+                {
+                  "type": {
+                    "value": "BooleanVariable"
+                  },
+                  "parameters": [
+                    "IsQueueFinished",
+                    "False",
+                    ""
+                  ]
                 }
               ],
               "actions": [
@@ -4548,6 +5424,16 @@
                       },
                       "parameters": [
                         "ChoicesVisible",
+                        "True",
+                        ""
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "BooleanVariable"
+                      },
+                      "parameters": [
+                        "IsQueueFinished",
                         "True",
                         ""
                       ]
@@ -5054,6 +5940,38 @@
               ]
             },
             {
+              "type": "BuiltinCommonInstructions::Comment",
+              "color": {
+                "b": 109,
+                "g": 230,
+                "r": 255,
+                "textB": 0,
+                "textG": 0,
+                "textR": 0
+              },
+              "comment": "Measure the label, for \"Fit to the labels\"."
+            },
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const dialogueBox = eventsFunctionContext.getObjects(\"Object\")[0];",
+                "const choiceButton = objects[0];",
+                "const labelText = eventsFunctionContext.getArgument(\"TheLabel\");",
+                "const label = choiceButton && choiceButton.getChildrenContainer().getObjects(\"Label\")[0];",
+                "const pixiText = label && label.getRendererObject();",
+                "let labelWidth = labelText.length * 12;",
+                "if (pixiText && pixiText.style && typeof PIXI !== \"undefined\" && PIXI.TextMetrics) {",
+                "  const style = pixiText.style.clone();",
+                "  style.wordWrap = false;",
+                "  labelWidth = PIXI.TextMetrics.measureText(labelText, style).width;",
+                "}",
+                "dialogueBox._setChoiceLabelsW(Math.max(dialogueBox._getChoiceLabelsW(), labelWidth));"
+              ],
+              "parameterObjects": "ChoiceButton",
+              "useStrict": true,
+              "eventsSheetExpanded": false
+            },
+            {
               "type": "BuiltinCommonInstructions::Standard",
               "conditions": [
                 {
@@ -5451,6 +6369,16 @@
                 },
                 {
                   "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "ChoiceLabelsW",
+                    "=",
+                    "0"
+                  ]
+                },
+                {
+                  "type": {
                     "value": "SetBooleanVariable"
                   },
                   "parameters": [
@@ -5515,6 +6443,16 @@
                   },
                   "parameters": [
                     "ChoicesVisible",
+                    "False",
+                    ""
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "BooleanVariable"
+                  },
+                  "parameters": [
+                    "IsQueueFinished",
                     "False",
                     ""
                   ]
@@ -5701,21 +6639,79 @@
                     },
                     {
                       "type": {
-                        "value": "DialogueBox::DialogueBox::Close"
-                      },
-                      "parameters": [
-                        "Object",
-                        ""
-                      ]
-                    },
-                    {
-                      "type": {
                         "value": "SetBooleanVariable"
                       },
                       "parameters": [
                         "WasFinished",
                         "True",
                         ""
+                      ]
+                    }
+                  ],
+                  "events": [
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [
+                        {
+                          "type": {
+                            "value": "BooleanVariable"
+                          },
+                          "parameters": [
+                            "ShouldCloseAfterLastLine",
+                            "True",
+                            ""
+                          ]
+                        }
+                      ],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "DialogueBox::DialogueBox::Close"
+                          },
+                          "parameters": [
+                            "Object",
+                            ""
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "BuiltinCommonInstructions::Comment",
+                      "color": {
+                        "b": 109,
+                        "g": 230,
+                        "r": 255,
+                        "textB": 0,
+                        "textG": 0,
+                        "textR": 0
+                      },
+                      "comment": "The last line stays shown until a new line is added."
+                    },
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [
+                        {
+                          "type": {
+                            "value": "BooleanVariable"
+                          },
+                          "parameters": [
+                            "ShouldCloseAfterLastLine",
+                            "False",
+                            ""
+                          ]
+                        }
+                      ],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "SetBooleanVariable"
+                          },
+                          "parameters": [
+                            "IsQueueFinished",
+                            "True",
+                            ""
+                          ]
+                        }
                       ]
                     }
                   ]
@@ -5732,7 +6728,7 @@
             }
           ],
           "objectGroups": [],
-          "description": "Finish revealing the current line if it is still typing, otherwise move to the next line (or close if finished).",
+          "description": "Finish revealing the current line if it is still typing, otherwise move to the next line. After the last line, close the box (unless \"Close after the last line\" is unchecked).",
           "group": "Dialogue"
         },
         {
@@ -6033,7 +7029,7 @@
             }
           ],
           "objectGroups": [],
-          "description": "Show or hide the portrait slot when lines provide a portrait animation.",
+          "description": "Show or hide the portrait slot when lines provide a portrait animation (only in the variants with a portrait).",
           "group": "Dialogue"
         },
         {
@@ -6492,7 +7488,7 @@
             }
           ],
           "objectGroups": [],
-          "description": "Check if the player finished the last line and closed the dialogue during this frame.",
+          "description": "Check if the player finished the last line during this frame. The box is closed, unless \"Close after the last line\" is unchecked.",
           "group": "Events"
         },
         {
@@ -6598,6 +7594,42 @@
           ],
           "objectGroups": [],
           "description": "the name of the current speaker.",
+          "group": "State",
+          "expressionType": {
+            "type": "string"
+          }
+        },
+        {
+          "fullName": "Current portrait",
+          "functionType": "ExpressionAndCondition",
+          "name": "Portrait",
+          "sentence": "the portrait animation of the current line",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetReturnString"
+                  },
+                  "parameters": [
+                    "CurrentPortrait"
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "DialogueBox::DialogueBox",
+              "type": "object"
+            }
+          ],
+          "objectGroups": [],
+          "description": "the portrait animation of the current line.",
           "group": "State",
           "expressionType": {
             "type": "string"
