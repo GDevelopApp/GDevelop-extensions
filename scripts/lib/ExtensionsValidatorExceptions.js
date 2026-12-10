@@ -260,6 +260,12 @@ const extensionsAllowedProperties = {
       runtimeSceneAllowedProperties: [],
       javaScriptObjectAllowedProperties: [],
     },
+    GdGames: {
+      gdjsAllowedProperties: ['_gdGamesExtension'],
+      gdjsEvtToolsAllowedProperties: [],
+      runtimeSceneAllowedProperties: [],
+      javaScriptObjectAllowedProperties: [],
+    },
     PhysicsAirplane3D: {
       gdjsAllowedProperties: ['RuntimeObject3D'],
       gdjsEvtToolsAllowedProperties: [],
