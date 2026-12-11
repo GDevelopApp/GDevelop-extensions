@@ -10,7 +10,7 @@
   "name": "RectangleMovement",
   "previewIconUrl": "https://resources.gdevelop-app.com/assets/Icons/shape-rectangle-plus.svg",
   "shortDescription": "Move objects in a rectangular pattern.",
-  "version": "1.3.2",
+  "version": "1.4.0",
   "description": [
     "Move objects in a rectangular pattern with easing functions from the Tween extension.",
     "",
@@ -1014,11 +1014,836 @@
         }
       ],
       "objectGroups": []
+    },
+    {
+      "description": "Check if the events are running for the editor.",
+      "fullName": "Editor is running",
+      "functionType": "Condition",
+      "name": "IsInGameEdition",
+      "private": true,
+      "sentence": "Events are running for the editor",
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const game = runtimeScene.getGame();\r",
+            "eventsFunctionContext.returnValue = game.isInGameEdition && game.isInGameEdition();"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ],
+      "parameters": [],
+      "objectGroups": []
+    },
+    {
+      "description": "Define helper classes JavaScript code.",
+      "fullName": "Define helper classes",
+      "functionType": "Action",
+      "name": "DefineHelperClasses",
+      "private": true,
+      "sentence": "Define helper classes JavaScript code",
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "//@ts-ignore",
+            "if (gdjs.__rectangleMovementExtension) {",
+            "  //@ts-ignore",
+            "  return;",
+            "}",
+            "",
+            "class RectangleMovementEditor extends THREE.Object3D {",
+            "  /** @type {ThreeSquare} */",
+            "  trajectory;",
+            "  /** @type {ThreeArrowHead} */",
+            "  startArrow;",
+            "  /** @type {ThreeArrowHead} */",
+            "  endArrow;",
+            "  /** @type {gdjs.RuntimeBehavior} */",
+            "  behavior;",
+            "  /** @type {ThreeButton2D} */",
+            "  button;",
+            "  /** @type {(editor: gdjs.InGameEditor) => void} */",
+            "  postStepCallback;",
+            "",
+            "  initialWidth = 0;",
+            "  initialHeight = 0;",
+            "  initialInitialPosition = \"\";",
+            "  initialClockwise = false;",
+            "",
+            "  /**",
+            "   * @param behavior {gdjs.RuntimeBehavior}",
+            "   */",
+            "  constructor(behavior) {",
+            "    super();",
+            "    this.behavior = behavior;",
+            "    const editor = this.behavior.owner.getInstanceContainer().getGame().getInGameEditor();",
+            "    this.trajectory = new ThreeSquare(",
+            "      null,",
+            "      1,",
+            "      0x777777,",
+            "      1",
+            "    );",
+            "    this.startArrow = new ThreeArrowHead(",
+            "      0x777777,",
+            "      1",
+            "    );",
+            "    this.endArrow = new ThreeArrowHead(",
+            "      0x777777,",
+            "      1",
+            "    );",
+            "    this.startArrow.scale.set(16, 16, 1);",
+            "    this.endArrow.scale.set(16, 16, 1);",
+            "    this.add(this.trajectory);",
+            "    this.add(this.startArrow);",
+            "    this.add(this.endArrow);",
+            "",
+            "    this.button = new ThreeButton2D(editor, new ThreeSquare(",
+            "      0xffffff,",
+            "      1,",
+            "      0x6868e8,",
+            "      1",
+            "    ));",
+            "    const buttonSize = checkHasTouchScreen() ? 16 : 12;",
+            "    this.button.setSize(buttonSize);",
+            "",
+            "    this.postStepCallback = (editor) =>",
+            "      this.update(editor);",
+            "    //@ts-ignore",
+            "    if (gdjs.registerInGameEditorPostStepCallback) {",
+            "      //@ts-ignore",
+            "      gdjs.registerInGameEditorPostStepCallback(this.postStepCallback);",
+            "    }",
+            "  }",
+            "",
+            "  /**",
+            "   * @param editor {gdjs.InGameEditor}",
+            "   */",
+            "  update(editor) {",
+            "    const object = this.behavior.owner;",
+            "",
+            "    const currentScene = editor.getCurrentScene();",
+            "    if (!currentScene) return;",
+            "",
+            "    const topVisibleLayer = editor.getTopVisibleLayer();",
+            "    if (!topVisibleLayer) return;",
+            "",
+            "    const threeGroup = topVisibleLayer.getRenderer().getThreeGroup();",
+            "    if (!threeGroup) return;",
+            "",
+            "    if (this.parent !== threeGroup) {",
+            "      this.removeFromParent();",
+            "      threeGroup.add(this);",
+            "    }",
+            "",
+            "    const selectedObjects = editor.getSelectedObjects();",
+            "    if (selectedObjects[0] === object) {",
+            "      if (!this.button.parent) {",
+            "        this.add(this.button);",
+            "      }",
+            "",
+            "      const inputManager = editor.getRuntimeGame().getInputManager();",
+            "      if (",
+            "        inputManager.wasKeyJustPressed(",
+            "          gdjs.evtTools.input.keysNameToCode.Escape",
+            "        )) {",
+            "        this.button.cancelDragging();",
+            "        //@ts-ignore",
+            "        this.behavior._setWidth(this.initialWidth);",
+            "        //@ts-ignore",
+            "        this.behavior._setHeight(this.initialHeight);",
+            "        //@ts-ignore",
+            "        this.behavior._setInitialPosition(this.initialInitialPosition);",
+            "        //@ts-ignore",
+            "        this.behavior._setClockwise(this.initialClockwise);",
+            "      }",
+            "",
+            "      this.button.handleInputs();",
+            "      this.button.updateBeforeRendering();",
+            "",
+            "      if (this.button.hasJustBeenPressed()) {",
+            "        //@ts-ignore",
+            "        this.initialWidth = this.behavior._getWidth();",
+            "        //@ts-ignore",
+            "        this.initialHeight = this.behavior._getHeight();",
+            "        //@ts-ignore",
+            "        this.initialInitialPosition = this.behavior._getInitialPosition();",
+            "        //@ts-ignore",
+            "        this.initialClockwise = this.behavior._getClockwise();",
+            "      }",
+            "      if (this.button.isPressed()) {",
+            "        let width = Math.round(this.button.position.x - object.getX());",
+            "        let height = Math.round(this.button.position.y - object.getY());",
+            "        if (Math.abs(width) < 10) {",
+            "          width = 0;",
+            "        }",
+            "        else if (Math.abs(height) < 10) {",
+            "          height = 0;",
+            "        }",
+            "        //@ts-ignore",
+            "        this.behavior._setWidth(Math.abs(width));",
+            "        //@ts-ignore",
+            "        this.behavior._setHeight(Math.abs(height));",
+            "",
+            "        const intitialPosition = height < 0 ?",
+            "          width < 0 ? 'Bottom-right corner' : 'Bottom-left corner' :",
+            "          width < 0 ? 'Top-right corner' : 'Top-left corner';",
+            "        //@ts-ignore",
+            "        this.behavior._setInitialPosition(intitialPosition);",
+            "      }",
+            "      else if (this.button.hasJustBeenReleased()) {",
+            "        editor._sendSelectionUpdate({",
+            "          hasSelectedObjectBeenModified: true,",
+            "        });",
+            "      }",
+            "    }",
+            "    else {",
+            "      this.button.removeFromParent();",
+            "    }",
+            "",
+            "    this.setTrajectory(",
+            "      //@ts-ignore",
+            "      this.behavior._getWidth(),",
+            "      //@ts-ignore",
+            "      this.behavior._getHeight(),",
+            "      //@ts-ignore",
+            "      this.behavior._getInitialPosition(),",
+            "      //@ts-ignore",
+            "      this.behavior._getClockwise()",
+            "    );",
+            "  }",
+            "",
+            "  dispose() {",
+            "    const index = gdjs.callbacksInGameEditorPostStep.indexOf(this.postStepCallback);",
+            "    if (index >= 0) {",
+            "      gdjs.callbacksInGameEditorPostStep.splice(index, 1);",
+            "    }",
+            "    this.removeFromParent();",
+            "    this.trajectory.removeFromParent();",
+            "    this.startArrow.removeFromParent();",
+            "    this.endArrow.removeFromParent();",
+            "    this.button.removeFromParent();",
+            "    this.trajectory.dispose();",
+            "    this.startArrow.dispose();",
+            "    this.endArrow.dispose();",
+            "    this.button.dispose();",
+            "  }",
+            "",
+            "  /**",
+            "   * @param width {float}",
+            "   * @param height {float}",
+            "   * @param initialPosition {'Top-left corner' | 'Top-right corner' | 'Bottom-left corner' | 'Bottom-left corner'}",
+            "   * @param clockwise {boolean}",
+            "   */",
+            "  setTrajectory(width, height, initialPosition, clockwise) {",
+            "    const object = this.behavior.owner;",
+            "",
+            "    const startsOnTop = !initialPosition || initialPosition.charAt(0) === 'T';",
+            "    const startsOnLeft = !initialPosition || initialPosition.charAt(initialPosition.length - \"left corner\".length) === 'l';",
+            "",
+            "    this.button.position.x = object.getX() + (startsOnLeft ? width : -width);",
+            "    this.button.position.y = object.getY() + (startsOnTop ? height : -height);",
+            "",
+            "    this.trajectory.position.x = object.getX() + (startsOnLeft ? width / 2 : -width / 2);",
+            "    this.trajectory.position.y = object.getY() + (startsOnTop ? height / 2 : -height / 2);",
+            "    this.trajectory.scale.x = width;",
+            "    this.trajectory.scale.y = height;",
+            "",
+            "    const minX = this.trajectory.position.x - width / 2;",
+            "    const minY = this.trajectory.position.y - height / 2;",
+            "    const maxX = this.trajectory.position.x + width / 2;",
+            "    const maxY = this.trajectory.position.y + height / 2;",
+            "",
+            "    const areArrowsOnX = Math.abs(width) > Math.abs(height);",
+            "",
+            "    // They are not actually start and end arrows.",
+            "    // It's easier if we don't try to order them.",
+            "    this.startArrow.position.x = areArrowsOnX === clockwise ? maxX : minX;",
+            "    this.startArrow.position.y = areArrowsOnX === clockwise ? minY : minY;",
+            "    this.endArrow.position.x = areArrowsOnX === clockwise ? minX : maxX;",
+            "    this.endArrow.position.y = areArrowsOnX === clockwise ? maxY : maxY;",
+            "",
+            "    this.startArrow.rotation.z = gdjs.toRad(areArrowsOnX ? clockwise ? 0 : 180 : 270);",
+            "    if (areArrowsOnX ? width < 0 : height < 0) {",
+            "      this.startArrow.rotation.z += Math.PI;",
+            "    }",
+            "    this.endArrow.rotation.z = this.startArrow.rotation.z + Math.PI;",
+            "  }",
+            "}",
+            "",
+            "const idle = 0;",
+            "const hasJustBeenPressed = 1;",
+            "const isPressed = 2;",
+            "const hasJustBeenReleased = 3;",
+            "",
+            "class ThreeButton2D extends THREE.Object3D {",
+            "  /** @type {gdjs.InGameEditor} */",
+            "  editor;",
+            "  /** @type {ThreeSquare} */",
+            "  shape;",
+            "",
+            "  state = idle;",
+            "  initialCursorX = 0;",
+            "  initialCursorY = 0;",
+            "  initialX = 0;",
+            "  initialY = 0;",
+            "  _isHovered = false;",
+            "  wasMouseLeftButtonPressed = false;",
+            "",
+            "  /**",
+            "   * @param editor {gdjs.InGameEditor}",
+            "   * @param shape {ThreeSquare}",
+            "   */",
+            "  constructor(editor, shape) {",
+            "    super();",
+            "    this.editor = editor;",
+            "    this.shape = shape;",
+            "    this.add(shape);",
+            "    this.shape.setInteractive(true);",
+            "  }",
+            "",
+            "  handleInputs() {",
+            "    const currentScene = this.editor.getCurrentScene();",
+            "    if (!currentScene) {",
+            "      return;",
+            "    }",
+            "",
+            "    if (this.state === hasJustBeenPressed) {",
+            "      this.state = isPressed;",
+            "    }",
+            "    else if (this.state === hasJustBeenReleased) {",
+            "      this.state = idle;",
+            "    }",
+            "",
+            "    const inputManager = this.editor.getRuntimeGame().getInputManager();",
+            "    const isMouseLeftButtonPressed =",
+            "      inputManager.isMouseButtonPressed(0) &&",
+            "      !this.editor.isLeftMouseButtonCaptured();",
+            "",
+            "    this._isHovered = false;",
+            "    const intersects = this.editor._raycastFromCursorOnTopLayer(this.children);",
+            "    for (const intersect of intersects) {",
+            "      if (intersect.object.parent === this.shape) {",
+            "        this._isHovered = true;",
+            "        break;",
+            "      }",
+            "    }",
+            "    if (isMouseLeftButtonPressed && !this.wasMouseLeftButtonPressed && this._isHovered) {",
+            "      this.state = hasJustBeenPressed;",
+            "      this.initialCursorX = gdjs.evtTools.input.getCursorX(currentScene, '', 0);",
+            "      this.initialCursorY = gdjs.evtTools.input.getCursorY(currentScene, '', 0);",
+            "      this.initialX = this.position.x;",
+            "      this.initialY = this.position.y;",
+            "    }",
+            "    if (this.isPressed() || this._isHovered) {",
+            "      this.editor.captureInputsForCustomEditor();",
+            "    }",
+            "    if (this.isPressed()) {",
+            "      const cursorX = gdjs.evtTools.input.getCursorX(currentScene, '', 0);",
+            "      const cursorY = gdjs.evtTools.input.getCursorY(currentScene, '', 0);",
+            "",
+            "      this.position.x = this.initialX + cursorX - this.initialCursorX;",
+            "      this.position.y = this.initialY + cursorY - this.initialCursorY;",
+            "",
+            "      if (!isMouseLeftButtonPressed) {",
+            "        this.state = hasJustBeenReleased;",
+            "      }",
+            "    }",
+            "    this.wasMouseLeftButtonPressed = isMouseLeftButtonPressed;",
+            "  }",
+            "",
+            "  updateBeforeRendering() {",
+            "    const currentScene = this.editor.getCurrentScene();",
+            "    if (!currentScene) {",
+            "      return;",
+            "    }",
+            "    const topVisibleLayer = this.editor.getTopVisibleLayer();",
+            "    if (!topVisibleLayer) {",
+            "      return;",
+            "    }",
+            "    const runtimeLayerRender = topVisibleLayer.getRenderer();",
+            "    const threeCamera = runtimeLayerRender.getThreeCamera();",
+            "    if (!threeCamera) {",
+            "      return;",
+            "    }",
+            "",
+            "    /** @type {float} */",
+            "    let cameraFactor;",
+            "    const cameraForward = new THREE.Vector3(0, 0, -1);",
+            "    const cameraToObject = new THREE.Vector3();",
+            "    if (threeCamera instanceof THREE.PerspectiveCamera) {",
+            "      cameraForward.applyQuaternion(threeCamera.quaternion);",
+            "      cameraFactor =",
+            "        (196 * Math.tan((threeCamera.fov * Math.PI) / 360)) /",
+            "        (threeCamera.zoom * this.editor.getRuntimeGame().getGameResolutionHeight());",
+            "    } else {",
+            "      cameraFactor =",
+            "        (threeCamera.top - threeCamera.bottom) / threeCamera.zoom;",
+            "    }",
+            "    let scale = cameraFactor;",
+            "    if (threeCamera instanceof THREE.PerspectiveCamera) {",
+            "      this.getWorldPosition(cameraToObject).sub(threeCamera.position);",
+            "      scale = cameraFactor * cameraToObject.dot(cameraForward);",
+            "    }",
+            "    this.scale.set(scale, scale, 1);",
+            "",
+            "    this.rotation.order = threeCamera.rotation.order;",
+            "    this.rotation.x = -threeCamera.rotation.x;",
+            "    this.rotation.y = threeCamera.rotation.y;",
+            "    this.rotation.z = -threeCamera.rotation.z;",
+            "  }",
+            "",
+            "  cancelDragging() {",
+            "    this.state = idle;",
+            "    this.position.x = this.initialX;",
+            "    this.position.x = this.initialY;",
+            "  }",
+            "",
+            "  getDraggedDeltaX() {",
+            "    return this.isPressed() ? this.position.x - this.initialX : 0;",
+            "  }",
+            "",
+            "  getDraggedDeltaY() {",
+            "    return this.isPressed() ? this.position.y - this.initialY : 0;",
+            "  }",
+            "",
+            "  isHovered() {",
+            "    return this._isHovered;",
+            "  }",
+            "",
+            "  hasJustBeenPressed() {",
+            "    return this.state === hasJustBeenPressed;",
+            "  }",
+            "",
+            "  isPressed() {",
+            "    return this.state === isPressed || this.state === hasJustBeenPressed;",
+            "  }",
+            "",
+            "  hasJustBeenReleased() {",
+            "    return this.state === hasJustBeenReleased;",
+            "  }",
+            "",
+            "  dispose() {",
+            "    this.removeFromParent();",
+            "    this.shape.dispose();",
+            "  }",
+            "",
+            "  /**",
+            "   * @param size {float}",
+            "   */",
+            "  setSize(size) {",
+            "    this.shape.scale.set(size, size, 1);",
+            "  }",
+            "}",
+            "",
+            "class ThreeSquare extends THREE.Object3D {",
+            "  /** @type THREE.LineSegments<THREE.BufferGeometry, THREE.LineBasicMaterial> | null */",
+            "  contourLine = null;",
+            "  /** @type THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial, THREE.Object3DEventMap> | null */",
+            "  fillMesh = null;",
+            "  isInteractive = false;",
+            "",
+            "  /**",
+            "   * @param fillColor THREE.ColorRepresentation | null",
+            "   * @param fillOpacity: number",
+            "   * @param strokeColor THREE.ColorRepresentation | null",
+            "   * @param strokeOpacity: number",
+            "   */",
+            "  constructor(",
+            "    fillColor,",
+            "    fillOpacity,",
+            "    strokeColor,",
+            "    strokeOpacity",
+            "  ) {",
+            "    super();",
+            "",
+            "    if (fillColor) {",
+            "      this.fillMesh = this.getOrCreateFillMesh(fillColor, fillOpacity);",
+            "    }",
+            "    if (strokeColor) {",
+            "      this.contourLine = this.getOrCreateCountourLine(",
+            "        strokeColor,",
+            "        strokeOpacity",
+            "      );",
+            "    }",
+            "  }",
+            "",
+            "  dispose() {",
+            "    if (this.contourLine) {",
+            "      this.contourLine.removeFromParent();",
+            "      this.contourLine.material.dispose();",
+            "    }",
+            "    if (this.fillMesh) {",
+            "      this.fillMesh.removeFromParent();",
+            "      this.fillMesh.material.dispose();",
+            "    }",
+            "  }",
+            "",
+            "  /**",
+            "   * @private",
+            "   * @param fillColor THREE.ColorRepresentation | undefined",
+            "   * @param fillOpacity float | undefined",
+            "   * @return THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial, THREE.Object3DEventMap>",
+            "   */",
+            "  getOrCreateFillMesh(",
+            "    fillColor = null,",
+            "    fillOpacity = 0",
+            "  ) {",
+            "    if (this.fillMesh) {",
+            "      return this.fillMesh;",
+            "    }",
+            "    const fillMesh = new THREE.Mesh(",
+            "      new THREE.PlaneGeometry(),",
+            "      new THREE.MeshBasicMaterial({",
+            "        color: fillColor || new THREE.Color(1, 1, 1),",
+            "        opacity: fillOpacity,",
+            "        toneMapped: false,",
+            "        depthTest: false,",
+            "        transparent: true,",
+            "      })",
+            "    );",
+            "    fillMesh.renderOrder = Number.MAX_SAFE_INTEGER;",
+            "    fillMesh.layers.set(this.isInteractive ? 0 : 1);",
+            "    this.add(fillMesh);",
+            "    return fillMesh;",
+            "  }",
+            "",
+            "  /**",
+            "   * @private",
+            "   * @param strokeColor THREE.ColorRepresentation | undefined",
+            "   * @param strokeOpacity float | undefined",
+            "   * @return THREE.LineSegments<THREE.BufferGeometry, THREE.LineBasicMaterial>",
+            "   */",
+            "  getOrCreateCountourLine(",
+            "    strokeColor = null,",
+            "    strokeOpacity = 0",
+            "  ) {",
+            "    if (this.contourLine) {",
+            "      return this.contourLine;",
+            "    }",
+            "    const indices = new Uint16Array([0, 1, 1, 2, 2, 3, 3, 0]);",
+            "    const positions = new Float32Array([",
+            "      -0.5,",
+            "      -0.5,",
+            "      0, //",
+            "      0.5,",
+            "      -0.5,",
+            "      0, //",
+            "      0.5,",
+            "      0.5,",
+            "      0, //",
+            "      -0.5,",
+            "      0.5,",
+            "      0, //",
+            "    ]);",
+            "",
+            "    const geometry = new THREE.BufferGeometry();",
+            "    geometry.setIndex(new THREE.BufferAttribute(indices, 1));",
+            "    geometry.setAttribute(",
+            "      'position',",
+            "      new THREE.BufferAttribute(positions, 3)",
+            "    );",
+            "",
+            "    /** @type THREE.LineSegments<THREE.BufferGeometry, THREE.LineBasicMaterial> */",
+            "    const contourLine = new THREE.LineSegments(",
+            "      geometry,",
+            "      new THREE.LineBasicMaterial({",
+            "        color: strokeColor || new THREE.Color(1, 1, 1),",
+            "        opacity: strokeOpacity,",
+            "        toneMapped: false,",
+            "        depthTest: false,",
+            "        transparent: true,",
+            "      })",
+            "    );",
+            "",
+            "    contourLine.renderOrder = Number.MAX_SAFE_INTEGER;",
+            "    contourLine.layers.set(this.isInteractive ? 0 : 1);",
+            "    this.add(contourLine);",
+            "    return contourLine;",
+            "  }",
+            "",
+            "  /** @param isInteractive {boolean} */",
+            "  setInteractive(isInteractive) {",
+            "    this.isInteractive = isInteractive;",
+            "    if (this.contourLine) {",
+            "      this.contourLine.layers.set(this.isInteractive ? 0 : 1);",
+            "    }",
+            "    if (this.fillMesh) {",
+            "      this.fillMesh.layers.set(this.isInteractive ? 0 : 1);",
+            "    }",
+            "  }",
+            "",
+            "  /**",
+            "   * @param strokeColor THREE.ColorRepresentation | null",
+            "   */",
+            "  setStrokeColor(strokeColor) {",
+            "    if (!strokeColor) {",
+            "      if (this.contourLine) {",
+            "        this.contourLine.material.dispose();",
+            "        this.contourLine.removeFromParent();",
+            "        this.contourLine = null;",
+            "      }",
+            "      return;",
+            "    }",
+            "    const contourLine = this.getOrCreateCountourLine();",
+            "    contourLine.material.color = new THREE.Color(strokeColor);",
+            "    contourLine.material.needsUpdate = true;",
+            "  }",
+            "",
+            "  /**",
+            "   * @param strokeOpacity float",
+            "   */",
+            "  setStrokeOpacity(strokeOpacity) {",
+            "    const contourLine = this.getOrCreateCountourLine();",
+            "    contourLine.material.opacity = strokeOpacity;",
+            "    contourLine.material.needsUpdate = true;",
+            "  }",
+            "",
+            "  /**",
+            "   * @param fillColor THREE.ColorRepresentation | null",
+            "   */",
+            "  setFillColor(fillColor) {",
+            "    if (!fillColor) {",
+            "      if (this.fillMesh) {",
+            "        this.fillMesh.material.dispose();",
+            "        this.fillMesh.removeFromParent();",
+            "        this.fillMesh = null;",
+            "      }",
+            "      return;",
+            "    }",
+            "    const fillMesh = this.getOrCreateFillMesh();",
+            "    fillMesh.material.color = new THREE.Color(fillColor);",
+            "    fillMesh.material.needsUpdate = true;",
+            "  }",
+            "",
+            "  /**",
+            "   * @param fillOpacity float",
+            "   */",
+            "  setFillOpacity(fillOpacity) {",
+            "    const fillMesh = this.getOrCreateFillMesh();",
+            "    fillMesh.material.opacity = fillOpacity;",
+            "    fillMesh.material.needsUpdate = true;",
+            "  }",
+            "}",
+            "",
+            "class ThreeArrowHead extends THREE.Object3D {",
+            "  /** @type THREE.LineSegments<THREE.BufferGeometry, THREE.LineBasicMaterial> | null */",
+            "  contourLine = null;",
+            "",
+            "  /**",
+            "   * @param strokeColor THREE.ColorRepresentation | null",
+            "   * @param strokeOpacity: number",
+            "   */",
+            "  constructor(",
+            "    strokeColor,",
+            "    strokeOpacity",
+            "  ) {",
+            "    super();",
+            "",
+            "    if (strokeColor) {",
+            "      this.contourLine = this.getOrCreateCountourLine(",
+            "        strokeColor,",
+            "        strokeOpacity",
+            "      );",
+            "    }",
+            "  }",
+            "",
+            "  dispose() {",
+            "    if (this.contourLine) {",
+            "      this.contourLine.removeFromParent();",
+            "      this.contourLine.material.dispose();",
+            "    }",
+            "  }",
+            "",
+            "  /**",
+            "   * @private",
+            "   * @param strokeColor THREE.ColorRepresentation | undefined",
+            "   * @param strokeOpacity float | undefined",
+            "   * @return THREE.LineSegments<THREE.BufferGeometry, THREE.LineBasicMaterial>",
+            "   */",
+            "  getOrCreateCountourLine(",
+            "    strokeColor = null,",
+            "    strokeOpacity = 0",
+            "  ) {",
+            "    if (this.contourLine) {",
+            "      return this.contourLine;",
+            "    }",
+            "    const indices = new Uint16Array([0, 1, 1, 2, 2, 3, 3, 0]);",
+            "    const positions = new Float32Array([",
+            "      -1,",
+            "      -0.5,",
+            "      0, //",
+            "      0,",
+            "      0,",
+            "      0, //",
+            "      -1,",
+            "      0.5,",
+            "      0,",
+            "    ]);",
+            "",
+            "    const geometry = new THREE.BufferGeometry();",
+            "    geometry.setIndex(new THREE.BufferAttribute(indices, 1));",
+            "    geometry.setAttribute(",
+            "      'position',",
+            "      new THREE.BufferAttribute(positions, 3)",
+            "    );",
+            "",
+            "    /** @type THREE.LineSegments<THREE.BufferGeometry, THREE.LineBasicMaterial> */",
+            "    const contourLine = new THREE.LineSegments(",
+            "      geometry,",
+            "      new THREE.LineBasicMaterial({",
+            "        color: strokeColor || new THREE.Color(1, 1, 1),",
+            "        opacity: strokeOpacity,",
+            "        toneMapped: false,",
+            "        depthTest: false,",
+            "        transparent: true,",
+            "      })",
+            "    );",
+            "",
+            "    contourLine.renderOrder = Number.MAX_SAFE_INTEGER;",
+            "    // Disable interactions",
+            "    contourLine.layers.set(1);",
+            "    this.add(contourLine);",
+            "    return contourLine;",
+            "  }",
+            "",
+            "  /**",
+            "   * @param strokeColor THREE.ColorRepresentation | null",
+            "   */",
+            "  setStrokeColor(strokeColor) {",
+            "    if (!strokeColor) {",
+            "      if (this.contourLine) {",
+            "        this.contourLine.material.dispose();",
+            "        this.contourLine.removeFromParent();",
+            "        this.contourLine = null;",
+            "      }",
+            "      return;",
+            "    }",
+            "    const contourLine = this.getOrCreateCountourLine();",
+            "    contourLine.material.color = new THREE.Color(strokeColor);",
+            "    contourLine.material.needsUpdate = true;",
+            "  }",
+            "}",
+            "",
+            "function checkHasTouchScreen() {",
+            "  // First check if the device is mobile, as all mobile devices have a touchscreen",
+            "  // and some older browsers don't have support for `navigator.maxTouchPoints`",
+            "  if (gdjs.evtTools.common.isMobile()) {",
+            "    return true;",
+            "  }",
+            "  return !!navigator.maxTouchPoints && navigator.maxTouchPoints > 2;",
+            "}",
+            "",
+            "//@ts-ignore",
+            "gdjs.__rectangleMovementExtension = {",
+            "  RectangleMovementEditor",
+            "};",
+            "",
+            ""
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": true
+        }
+      ],
+      "parameters": [],
+      "objectGroups": []
+    },
+    {
+      "description": "Check if the object is in the edited container directly.",
+      "fullName": "Inside edited container",
+      "functionType": "Condition",
+      "name": "IsInEditedContainer",
+      "private": true,
+      "sentence": "_PARAM1_ is in the edited container",
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const game = runtimeScene.getGame();\r",
+            "const editor = game.getInGameEditor ? game.getInGameEditor() : null;\r",
+            "\r",
+            "eventsFunctionContext.returnValue = editor && objects.length > 0 && objects[0].getInstanceContainer() === editor.getEditedInstanceContainer();"
+          ],
+          "parameterObjects": "Object",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ],
+      "parameters": [
+        {
+          "description": "Object",
+          "name": "Object",
+          "type": "objectList"
+        }
+      ],
+      "objectGroups": []
+    },
+    {
+      "description": "Check if the engine version is equals or greather than a given version.",
+      "fullName": "Engine version",
+      "functionType": "Condition",
+      "name": "IsEngineVersionGreater",
+      "private": true,
+      "sentence": "Engine version ≥ _PARAM1_._PARAM2_._PARAM3_ ",
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "\r",
+            "const major = eventsFunctionContext.getArgument(\"Major\");\r",
+            "const minor = eventsFunctionContext.getArgument(\"Minor\");\r",
+            "const revision = eventsFunctionContext.getArgument(\"Revision\");\r",
+            "\r",
+            "const version = runtimeScene.getGame().getGameData().gdVersion;\r",
+            "\r",
+            "eventsFunctionContext.returnValue =\r",
+            "    version.major > major || (\r",
+            "        version.major === major && version.minor > minor || (\r",
+            "            version.minor === minor && version.revision >= revision));"
+          ],
+          "parameterObjects": "Version",
+          "useStrict": true,
+          "eventsSheetExpanded": true
+        }
+      ],
+      "parameters": [
+        {
+          "description": "Major",
+          "name": "Major",
+          "type": "expression"
+        },
+        {
+          "description": "Minor",
+          "name": "Minor",
+          "type": "expression"
+        },
+        {
+          "description": "Revision",
+          "name": "Revision",
+          "type": "expression"
+        }
+      ],
+      "objectGroups": []
     }
   ],
   "eventsFunctionsFolderStructure": {
     "folderName": "__ROOT",
     "children": [
+      {
+        "functionName": "DefineHelperClasses"
+      },
+      {
+        "functionName": "IsInGameEdition"
+      },
+      {
+        "functionName": "IsInEditedContainer"
+      },
+      {
+        "functionName": "IsEngineVersionGreater"
+      },
       {
         "functionName": "DistanceToClosestEdge"
       },
@@ -1053,146 +1878,219 @@
           "events": [
             {
               "type": "BuiltinCommonInstructions::Standard",
-              "conditions": [],
-              "actions": [
+              "conditions": [
                 {
                   "type": {
-                    "value": "SetNumberVariable"
+                    "inverted": true,
+                    "value": "RectangleMovement::IsInGameEdition"
                   },
                   "parameters": [
-                    "OldX",
-                    "=",
-                    "Object.X()"
+                    "",
+                    ""
+                  ]
+                }
+              ],
+              "actions": [],
+              "events": [
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "OldX",
+                        "=",
+                        "Object.X()"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "OldY",
+                        "=",
+                        "Object.Y()"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Comment",
+                  "color": {
+                    "b": 109,
+                    "g": 230,
+                    "r": 255,
+                    "textB": 0,
+                    "textG": 0,
+                    "textR": 0
+                  },
+                  "comment": "Set the initial state according to the configuration."
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "StringVariable"
+                      },
+                      "parameters": [
+                        "InitialPosition",
+                        "=",
+                        "\"Top-right corner\""
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "Progress",
+                        "=",
+                        "Object.Behavior::TopRightDuration() / Object.Behavior::LoopDuration()"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "StringVariable"
+                      },
+                      "parameters": [
+                        "InitialPosition",
+                        "=",
+                        "\"Bottom-right corner\""
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "Progress",
+                        "=",
+                        "Object.Behavior::BottomRightDuration() / Object.Behavior::LoopDuration()"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "StringVariable"
+                      },
+                      "parameters": [
+                        "InitialPosition",
+                        "=",
+                        "\"Bottom-left corner\""
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "Progress",
+                        "=",
+                        "Object.Behavior::BottomLeftDuration() / Object.Behavior::LoopDuration()"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "Left",
+                        "=",
+                        "Object.X() - Object.Behavior::DeltaX()"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "Top",
+                        "=",
+                        "Object.Y() - Object.Behavior::DeltaY()"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "RectangleMovement::IsEngineVersionGreater"
+                  },
+                  "parameters": [
+                    "",
+                    "5",
+                    "6",
+                    "290",
+                    ""
                   ]
                 },
                 {
                   "type": {
-                    "value": "SetNumberVariable"
+                    "value": "RectangleMovement::IsInEditedContainer"
                   },
                   "parameters": [
-                    "OldY",
-                    "=",
-                    "Object.Y()"
-                  ]
-                }
-              ]
-            },
-            {
-              "type": "BuiltinCommonInstructions::Comment",
-              "color": {
-                "b": 109,
-                "g": 230,
-                "r": 255,
-                "textB": 0,
-                "textG": 0,
-                "textR": 0
-              },
-              "comment": "Set the initial state according to the configuration."
-            },
-            {
-              "type": "BuiltinCommonInstructions::Standard",
-              "conditions": [
-                {
-                  "type": {
-                    "value": "StringVariable"
-                  },
-                  "parameters": [
-                    "InitialPosition",
-                    "=",
-                    "\"Top-right corner\""
+                    "",
+                    "Object",
+                    ""
                   ]
                 }
               ],
               "actions": [
                 {
                   "type": {
-                    "value": "SetNumberVariable"
+                    "value": "RectangleMovement::DefineHelperClasses"
                   },
                   "parameters": [
-                    "Progress",
-                    "=",
-                    "Object.Behavior::TopRightDuration() / Object.Behavior::LoopDuration()"
-                  ]
-                }
-              ]
-            },
-            {
-              "type": "BuiltinCommonInstructions::Standard",
-              "conditions": [
-                {
-                  "type": {
-                    "value": "StringVariable"
-                  },
-                  "parameters": [
-                    "InitialPosition",
-                    "=",
-                    "\"Bottom-right corner\""
+                    "",
+                    ""
                   ]
                 }
               ],
-              "actions": [
+              "events": [
                 {
-                  "type": {
-                    "value": "SetNumberVariable"
-                  },
-                  "parameters": [
-                    "Progress",
-                    "=",
-                    "Object.Behavior::BottomRightDuration() / Object.Behavior::LoopDuration()"
-                  ]
-                }
-              ]
-            },
-            {
-              "type": "BuiltinCommonInstructions::Standard",
-              "conditions": [
-                {
-                  "type": {
-                    "value": "StringVariable"
-                  },
-                  "parameters": [
-                    "InitialPosition",
-                    "=",
-                    "\"Bottom-left corner\""
-                  ]
-                }
-              ],
-              "actions": [
-                {
-                  "type": {
-                    "value": "SetNumberVariable"
-                  },
-                  "parameters": [
-                    "Progress",
-                    "=",
-                    "Object.Behavior::BottomLeftDuration() / Object.Behavior::LoopDuration()"
-                  ]
-                }
-              ]
-            },
-            {
-              "type": "BuiltinCommonInstructions::Standard",
-              "conditions": [],
-              "actions": [
-                {
-                  "type": {
-                    "value": "SetNumberVariable"
-                  },
-                  "parameters": [
-                    "Left",
-                    "=",
-                    "Object.X() - Object.Behavior::DeltaX()"
-                  ]
-                },
-                {
-                  "type": {
-                    "value": "SetNumberVariable"
-                  },
-                  "parameters": [
-                    "Top",
-                    "=",
-                    "Object.Y() - Object.Behavior::DeltaY()"
-                  ]
+                  "type": "BuiltinCommonInstructions::JsCode",
+                  "inlineCode": [
+                    "const object = objects[0];",
+                    "const behavior = object.getBehavior(eventsFunctionContext.getBehaviorName(\"Behavior\"));",
+                    "",
+                    "//@ts-ignore",
+                    "const { RectangleMovementEditor } = gdjs.__rectangleMovementExtension;",
+                    "//@ts-ignore",
+                    "behavior.__rectangleMovementEditor = new RectangleMovementEditor(behavior);"
+                  ],
+                  "parameterObjects": "Object",
+                  "useStrict": true,
+                  "eventsSheetExpanded": false
                 }
               ]
             }
@@ -3752,19 +4650,86 @@
             }
           ],
           "objectGroups": []
+        },
+        {
+          "fullName": "",
+          "functionType": "Action",
+          "name": "onDestroy",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "RectangleMovement::IsEngineVersionGreater"
+                  },
+                  "parameters": [
+                    "",
+                    "5",
+                    "6",
+                    "290",
+                    ""
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "RectangleMovement::IsInEditedContainer"
+                  },
+                  "parameters": [
+                    "",
+                    "Object",
+                    ""
+                  ]
+                }
+              ],
+              "actions": [],
+              "events": [
+                {
+                  "type": "BuiltinCommonInstructions::JsCode",
+                  "inlineCode": [
+                    "const object = objects[0];",
+                    "const behavior = object.getBehavior(eventsFunctionContext.getBehaviorName(\"Behavior\"));",
+                    "//@ts-ignore",
+                    "behavior.__rectangleMovementEditor.dispose();"
+                  ],
+                  "parameterObjects": "Object",
+                  "useStrict": true,
+                  "eventsSheetExpanded": false
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "supplementaryInformation": "RectangleMovement::RectangleMovement",
+              "type": "behavior"
+            }
+          ],
+          "objectGroups": []
         }
       ],
       "eventsFunctionsFolderStructure": {
         "folderName": "__ROOT",
         "children": [
           {
-            "functionName": "onCreated"
-          },
-          {
             "functionName": "doStepPreEvents"
           },
           {
             "functionName": "doStepPostEvents"
+          },
+          {
+            "functionName": "onCreated"
+          },
+          {
+            "functionName": "onDestroy"
           },
           {
             "functionName": "TeleportToCorner"
@@ -3942,28 +4907,28 @@
           "name": "VerticalEdgeDuration"
         },
         {
-          "value": "",
+          "value": "0",
           "type": "Number",
           "label": "",
           "hidden": true,
           "name": "Left"
         },
         {
-          "value": "",
+          "value": "0",
           "type": "Number",
           "label": "",
           "hidden": true,
           "name": "Top"
         },
         {
-          "value": "",
+          "value": "0",
           "type": "Number",
           "label": "",
           "hidden": true,
           "name": "Progress"
         },
         {
-          "value": "",
+          "value": "0",
           "type": "Number",
           "label": "",
           "hidden": true,
