@@ -10,7 +10,7 @@
   "name": "RectangleMovement",
   "previewIconUrl": "https://resources.gdevelop-app.com/assets/Icons/shape-rectangle-plus.svg",
   "shortDescription": "Move objects in a rectangular pattern.",
-  "version": "1.3.2",
+  "version": "1.4.0",
   "description": [
     "Move objects in a rectangular pattern with easing functions from the Tween extension.",
     "",
@@ -1068,6 +1068,11 @@
             "  /** @type {(editor: gdjs.InGameEditor) => void} */",
             "  postStepCallback;",
             "",
+            "  initialWidth = 0;",
+            "  initialHeight = 0;",
+            "  initialInitialPosition = \"\";",
+            "  initialClockwise = false;",
+            "",
             "  /**",
             "   * @param behavior {gdjs.RuntimeBehavior}",
             "   */",
@@ -1102,7 +1107,7 @@
             "      1",
             "    ));",
             "    const buttonSize = checkHasTouchScreen() ? 16 : 12;",
-            "    this.button.shape.scale.set(buttonSize, buttonSize, 1);",
+            "    this.button.setSize(buttonSize);",
             "",
             "    this.postStepCallback = (editor) =>",
             "      this.update(editor);",
@@ -1138,8 +1143,36 @@
             "      if (!this.button.parent) {",
             "        this.add(this.button);",
             "      }",
-            "      this.button.update();",
             "",
+            "      const inputManager = editor.getRuntimeGame().getInputManager();",
+            "      if (",
+            "        inputManager.wasKeyJustPressed(",
+            "          gdjs.evtTools.input.keysNameToCode.Escape",
+            "        )) {",
+            "        this.button.cancelDragging();",
+            "        //@ts-ignore",
+            "        this.behavior._setWidth(this.initialWidth);",
+            "        //@ts-ignore",
+            "        this.behavior._setHeight(this.initialHeight);",
+            "        //@ts-ignore",
+            "        this.behavior._setInitialPosition(this.initialInitialPosition);",
+            "        //@ts-ignore",
+            "        this.behavior._setClockwise(this.initialClockwise);",
+            "      }",
+            "",
+            "      this.button.handleInputs();",
+            "      this.button.updateBeforeRendering();",
+            "",
+            "      if (this.button.hasJustBeenPressed()) {",
+            "        //@ts-ignore",
+            "        this.initialWidth = this.behavior._getWidth();",
+            "        //@ts-ignore",
+            "        this.initialHeight = this.behavior._getHeight();",
+            "        //@ts-ignore",
+            "        this.initialInitialPosition = this.behavior._getInitialPosition();",
+            "        //@ts-ignore",
+            "        this.initialClockwise = this.behavior._getClockwise();",
+            "      }",
             "      if (this.button.isPressed()) {",
             "        let width = Math.round(this.button.position.x - object.getX());",
             "        let height = Math.round(this.button.position.y - object.getY());",
@@ -1233,6 +1266,9 @@
             "    this.endArrow.position.y = areArrowsOnX === clockwise ? maxY : maxY;",
             "",
             "    this.startArrow.rotation.z = gdjs.toRad(areArrowsOnX ? clockwise ? 0 : 180 : 270);",
+            "    if (areArrowsOnX ? width < 0 : height < 0) {",
+            "      this.startArrow.rotation.z += Math.PI;",
+            "    }",
             "    this.endArrow.rotation.z = this.startArrow.rotation.z + Math.PI;",
             "  }",
             "}",
@@ -1254,6 +1290,7 @@
             "  initialX = 0;",
             "  initialY = 0;",
             "  _isHovered = false;",
+            "  wasMouseLeftButtonPressed = false;",
             "",
             "  /**",
             "   * @param editor {gdjs.InGameEditor}",
@@ -1267,7 +1304,12 @@
             "    this.shape.setInteractive(true);",
             "  }",
             "",
-            "  update() {",
+            "  handleInputs() {",
+            "    const currentScene = this.editor.getCurrentScene();",
+            "    if (!currentScene) {",
+            "      return;",
+            "    }",
+            "",
             "    if (this.state === hasJustBeenPressed) {",
             "      this.state = isPressed;",
             "    }",
@@ -1275,44 +1317,10 @@
             "      this.state = idle;",
             "    }",
             "",
-            "    const currentScene = this.editor.getCurrentScene();",
-            "    if (!currentScene) {",
-            "      return;",
-            "    }",
-            "    const topVisibleLayer = this.editor.getTopVisibleLayer();",
-            "    if (!topVisibleLayer) {",
-            "      return;",
-            "    }",
-            "    const runtimeLayerRender = topVisibleLayer.getRenderer();",
-            "    const threeCamera = runtimeLayerRender.getThreeCamera();",
-            "",
-            "    /** @type {float} */",
-            "    let cameraFactor;",
-            "    const cameraForward = new THREE.Vector3(0, 0, -1);",
-            "    const cameraToObject = new THREE.Vector3();",
-            "    if (threeCamera instanceof THREE.PerspectiveCamera) {",
-            "      cameraForward.applyQuaternion(threeCamera.quaternion);",
-            "      cameraFactor =",
-            "        (196 * Math.tan((threeCamera.fov * Math.PI) / 360)) /",
-            "        (threeCamera.zoom * this.editor.getRuntimeGame().getGameResolutionHeight());",
-            "    } else {",
-            "      cameraFactor =",
-            "        (threeCamera.top - threeCamera.bottom) / threeCamera.zoom;",
-            "    }",
-            "    let scale = cameraFactor;",
-            "    if (threeCamera instanceof THREE.PerspectiveCamera) {",
-            "      this.getWorldPosition(cameraToObject).sub(threeCamera.position);",
-            "      scale = cameraFactor * cameraToObject.dot(cameraForward);",
-            "    }",
-            "    this.scale.set(scale, scale, 1);",
-            "",
-            "    this.rotation.order = threeCamera.rotation.order;",
-            "    this.rotation.x = -threeCamera.rotation.x;",
-            "    this.rotation.y = threeCamera.rotation.y;",
-            "    this.rotation.z = -threeCamera.rotation.z;",
-            "",
             "    const inputManager = this.editor.getRuntimeGame().getInputManager();",
-            "    const isMouseLeftButtonPressed = inputManager.isMouseButtonPressed(0);",
+            "    const isMouseLeftButtonPressed =",
+            "      inputManager.isMouseButtonPressed(0) &&",
+            "      !this.editor.isLeftMouseButtonCaptured();",
             "",
             "    this._isHovered = false;",
             "    const intersects = this.editor._raycastFromCursorOnTopLayer(this.children);",
@@ -1346,8 +1354,67 @@
             "    this.wasMouseLeftButtonPressed = isMouseLeftButtonPressed;",
             "  }",
             "",
+            "  updateBeforeRendering() {",
+            "    const currentScene = this.editor.getCurrentScene();",
+            "    if (!currentScene) {",
+            "      return;",
+            "    }",
+            "    const topVisibleLayer = this.editor.getTopVisibleLayer();",
+            "    if (!topVisibleLayer) {",
+            "      return;",
+            "    }",
+            "    const runtimeLayerRender = topVisibleLayer.getRenderer();",
+            "    const threeCamera = runtimeLayerRender.getThreeCamera();",
+            "    if (!threeCamera) {",
+            "      return;",
+            "    }",
+            "",
+            "    /** @type {float} */",
+            "    let cameraFactor;",
+            "    const cameraForward = new THREE.Vector3(0, 0, -1);",
+            "    const cameraToObject = new THREE.Vector3();",
+            "    if (threeCamera instanceof THREE.PerspectiveCamera) {",
+            "      cameraForward.applyQuaternion(threeCamera.quaternion);",
+            "      cameraFactor =",
+            "        (196 * Math.tan((threeCamera.fov * Math.PI) / 360)) /",
+            "        (threeCamera.zoom * this.editor.getRuntimeGame().getGameResolutionHeight());",
+            "    } else {",
+            "      cameraFactor =",
+            "        (threeCamera.top - threeCamera.bottom) / threeCamera.zoom;",
+            "    }",
+            "    let scale = cameraFactor;",
+            "    if (threeCamera instanceof THREE.PerspectiveCamera) {",
+            "      this.getWorldPosition(cameraToObject).sub(threeCamera.position);",
+            "      scale = cameraFactor * cameraToObject.dot(cameraForward);",
+            "    }",
+            "    this.scale.set(scale, scale, 1);",
+            "",
+            "    this.rotation.order = threeCamera.rotation.order;",
+            "    this.rotation.x = -threeCamera.rotation.x;",
+            "    this.rotation.y = threeCamera.rotation.y;",
+            "    this.rotation.z = -threeCamera.rotation.z;",
+            "  }",
+            "",
+            "  cancelDragging() {",
+            "    this.state = idle;",
+            "    this.position.x = this.initialX;",
+            "    this.position.x = this.initialY;",
+            "  }",
+            "",
+            "  getDraggedDeltaX() {",
+            "    return this.isPressed() ? this.position.x - this.initialX : 0;",
+            "  }",
+            "",
+            "  getDraggedDeltaY() {",
+            "    return this.isPressed() ? this.position.y - this.initialY : 0;",
+            "  }",
+            "",
             "  isHovered() {",
             "    return this._isHovered;",
+            "  }",
+            "",
+            "  hasJustBeenPressed() {",
+            "    return this.state === hasJustBeenPressed;",
             "  }",
             "",
             "  isPressed() {",
@@ -1361,6 +1428,13 @@
             "  dispose() {",
             "    this.removeFromParent();",
             "    this.shape.dispose();",
+            "  }",
+            "",
+            "  /**",
+            "   * @param size {float}",
+            "   */",
+            "  setSize(size) {",
+            "    this.shape.scale.set(size, size, 1);",
             "  }",
             "}",
             "",
@@ -1676,6 +1750,83 @@
       ],
       "parameters": [],
       "objectGroups": []
+    },
+    {
+      "description": "Check if the object is in the edited container directly.",
+      "fullName": "Inside edited container",
+      "functionType": "Condition",
+      "name": "IsInEditedContainer",
+      "private": true,
+      "sentence": "_PARAM1_ is in the edited container",
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const game = runtimeScene.getGame();\r",
+            "const editor = game.getInGameEditor ? game.getInGameEditor() : null;\r",
+            "\r",
+            "eventsFunctionContext.returnValue = editor && objects.length > 0 && objects[0].getInstanceContainer() === editor.getEditedInstanceContainer();"
+          ],
+          "parameterObjects": "Object",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ],
+      "parameters": [
+        {
+          "description": "Object",
+          "name": "Object",
+          "type": "objectList"
+        }
+      ],
+      "objectGroups": []
+    },
+    {
+      "description": "Check if the engine version is equals or greather than a given version.",
+      "fullName": "Engine version",
+      "functionType": "Condition",
+      "name": "IsEngineVersionGreater",
+      "private": true,
+      "sentence": "Engine version ≥ _PARAM1_._PARAM2_._PARAM3_ ",
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "\r",
+            "const major = eventsFunctionContext.getArgument(\"Major\");\r",
+            "const minor = eventsFunctionContext.getArgument(\"Minor\");\r",
+            "const revision = eventsFunctionContext.getArgument(\"Revision\");\r",
+            "\r",
+            "const version = runtimeScene.getGame().getGameData().gdVersion;\r",
+            "\r",
+            "eventsFunctionContext.returnValue =\r",
+            "    version.major > major || (\r",
+            "        version.major === major && version.minor > minor || (\r",
+            "            version.minor === minor && version.revision >= revision));"
+          ],
+          "parameterObjects": "Version",
+          "useStrict": true,
+          "eventsSheetExpanded": true
+        }
+      ],
+      "parameters": [
+        {
+          "description": "Major",
+          "name": "Major",
+          "type": "expression"
+        },
+        {
+          "description": "Minor",
+          "name": "Minor",
+          "type": "expression"
+        },
+        {
+          "description": "Revision",
+          "name": "Revision",
+          "type": "expression"
+        }
+      ],
+      "objectGroups": []
     }
   ],
   "eventsFunctionsFolderStructure": {
@@ -1686,6 +1837,12 @@
       },
       {
         "functionName": "IsInGameEdition"
+      },
+      {
+        "functionName": "IsInEditedContainer"
+      },
+      {
+        "functionName": "IsEngineVersionGreater"
       },
       {
         "functionName": "DistanceToClosestEdge"
@@ -1887,10 +2044,23 @@
               "conditions": [
                 {
                   "type": {
-                    "value": "RectangleMovement::IsInGameEdition"
+                    "value": "RectangleMovement::IsEngineVersionGreater"
                   },
                   "parameters": [
                     "",
+                    "5",
+                    "6",
+                    "290",
+                    ""
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "RectangleMovement::IsInEditedContainer"
+                  },
+                  "parameters": [
+                    "",
+                    "Object",
                     ""
                   ]
                 }
@@ -4492,10 +4662,23 @@
               "conditions": [
                 {
                   "type": {
-                    "value": "RectangleMovement::IsInGameEdition"
+                    "value": "RectangleMovement::IsEngineVersionGreater"
                   },
                   "parameters": [
                     "",
+                    "5",
+                    "6",
+                    "290",
+                    ""
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "RectangleMovement::IsInEditedContainer"
+                  },
+                  "parameters": [
+                    "",
+                    "Object",
                     ""
                   ]
                 }
