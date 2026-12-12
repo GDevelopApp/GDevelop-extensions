@@ -10,7 +10,7 @@
   "previewIconUrl": "https://resources.gdevelop-app.com/assets/Icons/arrow-all.svg",
   "shortDescription": "Shake objects with configurable translation, rotation, and scale intensity.",
   "dimension": "2D",
-  "version": "1.6.2",
+  "version": "1.6.3",
   "description": [
     "Shake an object (position, angle or scale).",
     "",
@@ -93,6 +93,106 @@
                       "parameters": [
                         "Object",
                         "\"__ShakeObject_DurationTimer\""
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Comment",
+                  "color": {
+                    "b": 109,
+                    "g": 230,
+                    "r": 255,
+                    "textB": 0,
+                    "textG": 0,
+                    "textR": 0
+                  },
+                  "comment": "\"Stop shaking\" was just used on the object.\nIf this shake has other amplitudes, it is a new shake: it starts from the original position, angle and scale of the object.\nIf it has the same amplitudes, it is the same shake kept alive (some games stop and shake the object every frame): it continues.\nThe signs are not compared: they are only the direction of the first shake, which games often pick at random at every call."
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "VarObjet"
+                      },
+                      "parameters": [
+                        "Object",
+                        "__ShakeObject_ShakeInProgress",
+                        "=",
+                        "-1"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "BuiltinCommonInstructions::Or"
+                      },
+                      "parameters": [],
+                      "subInstructions": [
+                        {
+                          "type": {
+                            "value": "BuiltinCommonInstructions::CompareNumbers"
+                          },
+                          "parameters": [
+                            "abs(PowerX)",
+                            "!=",
+                            "abs(Object.Variable(__ShakeObject_PowerX))"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "BuiltinCommonInstructions::CompareNumbers"
+                          },
+                          "parameters": [
+                            "abs(PowerY)",
+                            "!=",
+                            "abs(Object.Variable(__ShakeObject_PowerY))"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "BuiltinCommonInstructions::CompareNumbers"
+                          },
+                          "parameters": [
+                            "abs(PowerAngle)",
+                            "!=",
+                            "abs(Object.Variable(__ShakeObject_PowerAngle))"
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "ShakeObject::ShakeObject_PositionAngle::UndoShakeDisplacement"
+                      },
+                      "parameters": [
+                        "Object",
+                        "Behavior",
+                        ""
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "ModVarObjet"
+                      },
+                      "parameters": [
+                        "Object",
+                        "__ShakeObject_ShakeCounter",
+                        "=",
+                        "0"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "ModVarObjet"
+                      },
+                      "parameters": [
+                        "Object",
+                        "__ShakeObject_ShakeInProgress",
+                        "=",
+                        "0"
                       ]
                     }
                   ]
@@ -626,164 +726,32 @@
                               ],
                               "events": [
                                 {
-                                  "colorB": 228,
-                                  "colorG": 176,
-                                  "colorR": 74,
-                                  "creationTime": 0,
-                                  "name": "Correct for drift and reset drift tracking variables",
-                                  "source": "",
-                                  "type": "BuiltinCommonInstructions::Group",
-                                  "events": [
+                                  "type": "BuiltinCommonInstructions::Comment",
+                                  "color": {
+                                    "b": 109,
+                                    "g": 230,
+                                    "r": 255,
+                                    "textB": 0,
+                                    "textG": 0,
+                                    "textR": 0
+                                  },
+                                  "comment": "Move to correct any drift from previous shake"
+                                },
+                                {
+                                  "type": "BuiltinCommonInstructions::Standard",
+                                  "conditions": [],
+                                  "actions": [
                                     {
-                                      "type": "BuiltinCommonInstructions::Comment",
-                                      "color": {
-                                        "b": 109,
-                                        "g": 230,
-                                        "r": 255,
-                                        "textB": 0,
-                                        "textG": 0,
-                                        "textR": 0
+                                      "type": {
+                                        "value": "ShakeObject::ShakeObject_PositionAngle::UndoShakeDisplacement"
                                       },
-                                      "comment": "Move to correct any drift from previous shake"
-                                    },
-                                    {
-                                      "type": "BuiltinCommonInstructions::Standard",
-                                      "conditions": [
-                                        {
-                                          "type": {
-                                            "value": "BuiltinCommonInstructions::Or"
-                                          },
-                                          "parameters": [],
-                                          "subInstructions": [
-                                            {
-                                              "type": {
-                                                "value": "VarObjet"
-                                              },
-                                              "parameters": [
-                                                "Object",
-                                                "__ShakeObject_PowerX",
-                                                "!=",
-                                                "0"
-                                              ]
-                                            },
-                                            {
-                                              "type": {
-                                                "value": "VarObjet"
-                                              },
-                                              "parameters": [
-                                                "Object",
-                                                "__ShakeObject_PowerY",
-                                                "!=",
-                                                "0"
-                                              ]
-                                            }
-                                          ]
-                                        }
-                                      ],
-                                      "actions": [
-                                        {
-                                          "type": {
-                                            "value": "SetX"
-                                          },
-                                          "parameters": [
-                                            "Object",
-                                            "-",
-                                            "Object.Variable(__ShakeObject_DisplacementTravelledX)"
-                                          ]
-                                        },
-                                        {
-                                          "type": {
-                                            "value": "SetY"
-                                          },
-                                          "parameters": [
-                                            "Object",
-                                            "-",
-                                            "Object.Variable(__ShakeObject_DisplacementTravelledY)"
-                                          ]
-                                        }
-                                      ]
-                                    },
-                                    {
-                                      "type": "BuiltinCommonInstructions::Standard",
-                                      "conditions": [
-                                        {
-                                          "type": {
-                                            "value": "VarObjet"
-                                          },
-                                          "parameters": [
-                                            "Object",
-                                            "__ShakeObject_PowerAngle",
-                                            "!=",
-                                            "0"
-                                          ]
-                                        }
-                                      ],
-                                      "actions": [
-                                        {
-                                          "type": {
-                                            "value": "SetAngle"
-                                          },
-                                          "parameters": [
-                                            "Object",
-                                            "-",
-                                            "Object.Variable(__ShakeObject_AngleTravelled)"
-                                          ]
-                                        }
-                                      ]
-                                    },
-                                    {
-                                      "type": "BuiltinCommonInstructions::Comment",
-                                      "color": {
-                                        "b": 109,
-                                        "g": 230,
-                                        "r": 255,
-                                        "textB": 0,
-                                        "textG": 0,
-                                        "textR": 0
-                                      },
-                                      "comment": "Reset drift detection variables"
-                                    },
-                                    {
-                                      "type": "BuiltinCommonInstructions::Standard",
-                                      "conditions": [],
-                                      "actions": [
-                                        {
-                                          "type": {
-                                            "value": "ModVarObjet"
-                                          },
-                                          "parameters": [
-                                            "Object",
-                                            "__ShakeObject_DisplacementTravelledX",
-                                            "=",
-                                            "0"
-                                          ]
-                                        },
-                                        {
-                                          "type": {
-                                            "value": "ModVarObjet"
-                                          },
-                                          "parameters": [
-                                            "Object",
-                                            "__ShakeObject_DisplacementTravelledY",
-                                            "=",
-                                            "0"
-                                          ]
-                                        },
-                                        {
-                                          "type": {
-                                            "value": "ModVarObjet"
-                                          },
-                                          "parameters": [
-                                            "Object",
-                                            "__ShakeObject_AngleTravelled",
-                                            "=",
-                                            "0"
-                                          ]
-                                        }
+                                      "parameters": [
+                                        "Object",
+                                        "Behavior",
+                                        ""
                                       ]
                                     }
-                                  ],
-                                  "parameters": []
+                                  ]
                                 },
                                 {
                                   "type": "BuiltinCommonInstructions::Comment",
@@ -1745,168 +1713,16 @@
                             "=",
                             "0"
                           ]
-                        }
-                      ],
-                      "events": [
+                        },
                         {
-                          "colorB": 228,
-                          "colorG": 176,
-                          "colorR": 74,
-                          "creationTime": 0,
-                          "name": "Correct for drift and reset drift tracking variables",
-                          "source": "",
-                          "type": "BuiltinCommonInstructions::Group",
-                          "events": [
-                            {
-                              "type": "BuiltinCommonInstructions::Comment",
-                              "color": {
-                                "b": 109,
-                                "g": 230,
-                                "r": 255,
-                                "textB": 0,
-                                "textG": 0,
-                                "textR": 0
-                              },
-                              "comment": "Move to correct any drift from previous shake"
-                            },
-                            {
-                              "type": "BuiltinCommonInstructions::Standard",
-                              "conditions": [
-                                {
-                                  "type": {
-                                    "value": "BuiltinCommonInstructions::Or"
-                                  },
-                                  "parameters": [],
-                                  "subInstructions": [
-                                    {
-                                      "type": {
-                                        "value": "VarObjet"
-                                      },
-                                      "parameters": [
-                                        "Object",
-                                        "__ShakeObject_PowerX",
-                                        "!=",
-                                        "0"
-                                      ]
-                                    },
-                                    {
-                                      "type": {
-                                        "value": "VarObjet"
-                                      },
-                                      "parameters": [
-                                        "Object",
-                                        "__ShakeObject_PowerY",
-                                        "!=",
-                                        "0"
-                                      ]
-                                    }
-                                  ]
-                                }
-                              ],
-                              "actions": [
-                                {
-                                  "type": {
-                                    "value": "SetX"
-                                  },
-                                  "parameters": [
-                                    "Object",
-                                    "-",
-                                    "Object.Variable(__ShakeObject_DisplacementTravelledX)"
-                                  ]
-                                },
-                                {
-                                  "type": {
-                                    "value": "SetY"
-                                  },
-                                  "parameters": [
-                                    "Object",
-                                    "-",
-                                    "Object.Variable(__ShakeObject_DisplacementTravelledY)"
-                                  ]
-                                }
-                              ]
-                            },
-                            {
-                              "type": "BuiltinCommonInstructions::Standard",
-                              "conditions": [
-                                {
-                                  "type": {
-                                    "value": "VarObjet"
-                                  },
-                                  "parameters": [
-                                    "Object",
-                                    "__ShakeObject_PowerAngle",
-                                    "!=",
-                                    "0"
-                                  ]
-                                }
-                              ],
-                              "actions": [
-                                {
-                                  "type": {
-                                    "value": "SetAngle"
-                                  },
-                                  "parameters": [
-                                    "Object",
-                                    "-",
-                                    "Object.Variable(__ShakeObject_AngleTravelled)"
-                                  ]
-                                }
-                              ]
-                            },
-                            {
-                              "type": "BuiltinCommonInstructions::Comment",
-                              "color": {
-                                "b": 109,
-                                "g": 230,
-                                "r": 255,
-                                "textB": 0,
-                                "textG": 0,
-                                "textR": 0
-                              },
-                              "comment": "Reset drift detection variables"
-                            },
-                            {
-                              "type": "BuiltinCommonInstructions::Standard",
-                              "conditions": [],
-                              "actions": [
-                                {
-                                  "type": {
-                                    "value": "ModVarObjet"
-                                  },
-                                  "parameters": [
-                                    "Object",
-                                    "__ShakeObject_DisplacementTravelledX",
-                                    "=",
-                                    "0"
-                                  ]
-                                },
-                                {
-                                  "type": {
-                                    "value": "ModVarObjet"
-                                  },
-                                  "parameters": [
-                                    "Object",
-                                    "__ShakeObject_DisplacementTravelledY",
-                                    "=",
-                                    "0"
-                                  ]
-                                },
-                                {
-                                  "type": {
-                                    "value": "ModVarObjet"
-                                  },
-                                  "parameters": [
-                                    "Object",
-                                    "__ShakeObject_AngleTravelled",
-                                    "=",
-                                    "0"
-                                  ]
-                                }
-                              ]
-                            }
-                          ],
-                          "parameters": []
+                          "type": {
+                            "value": "ShakeObject::ShakeObject_PositionAngle::UndoShakeDisplacement"
+                          },
+                          "parameters": [
+                            "Object",
+                            "Behavior",
+                            ""
+                          ]
                         }
                       ]
                     }
@@ -1963,6 +1779,178 @@
                     "__ShakeObject_ShakeInProgress",
                     "=",
                     "-1"
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "supplementaryInformation": "ShakeObject::ShakeObject_PositionAngle",
+              "type": "behavior"
+            }
+          ],
+          "objectGroups": []
+        },
+        {
+          "description": "Move the object back to the position, angle and scale it had before being shaken.",
+          "fullName": "Undo shake displacement",
+          "functionType": "Action",
+          "name": "UndoShakeDisplacement",
+          "private": true,
+          "sentence": "Undo the shake displacement of _PARAM0_",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Comment",
+              "color": {
+                "b": 109,
+                "g": 230,
+                "r": 255,
+                "textB": 0,
+                "textG": 0,
+                "textR": 0
+              },
+              "comment": "Check the travelled amounts rather than the shake powers: a new shake can have replaced the powers before the displacement of the previous shake was undone."
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "BuiltinCommonInstructions::Or"
+                  },
+                  "parameters": [],
+                  "subInstructions": [
+                    {
+                      "type": {
+                        "value": "VarObjet"
+                      },
+                      "parameters": [
+                        "Object",
+                        "__ShakeObject_DisplacementTravelledX",
+                        "!=",
+                        "0"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "VarObjet"
+                      },
+                      "parameters": [
+                        "Object",
+                        "__ShakeObject_DisplacementTravelledY",
+                        "!=",
+                        "0"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetX"
+                  },
+                  "parameters": [
+                    "Object",
+                    "-",
+                    "Object.Variable(__ShakeObject_DisplacementTravelledX)"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetY"
+                  },
+                  "parameters": [
+                    "Object",
+                    "-",
+                    "Object.Variable(__ShakeObject_DisplacementTravelledY)"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "VarObjet"
+                  },
+                  "parameters": [
+                    "Object",
+                    "__ShakeObject_AngleTravelled",
+                    "!=",
+                    "0"
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetAngle"
+                  },
+                  "parameters": [
+                    "Object",
+                    "-",
+                    "Object.Variable(__ShakeObject_AngleTravelled)"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Comment",
+              "color": {
+                "b": 109,
+                "g": 230,
+                "r": 255,
+                "textB": 0,
+                "textG": 0,
+                "textR": 0
+              },
+              "comment": "Reset drift detection variables"
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "ModVarObjet"
+                  },
+                  "parameters": [
+                    "Object",
+                    "__ShakeObject_DisplacementTravelledX",
+                    "=",
+                    "0"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "ModVarObjet"
+                  },
+                  "parameters": [
+                    "Object",
+                    "__ShakeObject_DisplacementTravelledY",
+                    "=",
+                    "0"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "ModVarObjet"
+                  },
+                  "parameters": [
+                    "Object",
+                    "__ShakeObject_AngleTravelled",
+                    "=",
+                    "0"
                   ]
                 }
               ]
@@ -2086,6 +2074,116 @@
                       "parameters": [
                         "Object",
                         "\"__ShakeObject_DurationTimer\""
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Comment",
+                  "color": {
+                    "b": 109,
+                    "g": 230,
+                    "r": 255,
+                    "textB": 0,
+                    "textG": 0,
+                    "textR": 0
+                  },
+                  "comment": "\"Stop shaking\" was just used on the object.\nIf this shake has other amplitudes, it is a new shake: it starts from the original position, angle and scale of the object.\nIf it has the same amplitudes, it is the same shake kept alive (some games stop and shake the object every frame): it continues.\nThe signs are not compared: they are only the direction of the first shake, which games often pick at random at every call."
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "VarObjet"
+                      },
+                      "parameters": [
+                        "Object",
+                        "__ShakeObject_ShakeInProgress",
+                        "=",
+                        "-1"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "BuiltinCommonInstructions::Or"
+                      },
+                      "parameters": [],
+                      "subInstructions": [
+                        {
+                          "type": {
+                            "value": "BuiltinCommonInstructions::CompareNumbers"
+                          },
+                          "parameters": [
+                            "abs(PowerX)",
+                            "!=",
+                            "abs(Object.Variable(__ShakeObject_PowerX))"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "BuiltinCommonInstructions::CompareNumbers"
+                          },
+                          "parameters": [
+                            "abs(PowerY)",
+                            "!=",
+                            "abs(Object.Variable(__ShakeObject_PowerY))"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "BuiltinCommonInstructions::CompareNumbers"
+                          },
+                          "parameters": [
+                            "abs(PowerAngle)",
+                            "!=",
+                            "abs(Object.Variable(__ShakeObject_PowerAngle))"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "BuiltinCommonInstructions::CompareNumbers"
+                          },
+                          "parameters": [
+                            "abs(PowerScale)",
+                            "!=",
+                            "abs(Object.Variable(__ShakeObject_PowerScale))"
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "ShakeObject::ShakeObject_PositionAngleScale::UndoShakeDisplacement"
+                      },
+                      "parameters": [
+                        "Object",
+                        "Behavior",
+                        ""
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "ModVarObjet"
+                      },
+                      "parameters": [
+                        "Object",
+                        "__ShakeObject_ShakeCounter",
+                        "=",
+                        "0"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "ModVarObjet"
+                      },
+                      "parameters": [
+                        "Object",
+                        "__ShakeObject_ShakeInProgress",
+                        "=",
+                        "0"
                       ]
                     }
                   ]
@@ -2635,205 +2733,32 @@
                               ],
                               "events": [
                                 {
-                                  "colorB": 228,
-                                  "colorG": 176,
-                                  "colorR": 74,
-                                  "creationTime": 0,
-                                  "folded": true,
-                                  "name": "Correct for drift and reset drift tracking variables",
-                                  "source": "",
-                                  "type": "BuiltinCommonInstructions::Group",
-                                  "events": [
+                                  "type": "BuiltinCommonInstructions::Comment",
+                                  "color": {
+                                    "b": 109,
+                                    "g": 230,
+                                    "r": 255,
+                                    "textB": 0,
+                                    "textG": 0,
+                                    "textR": 0
+                                  },
+                                  "comment": "Move to correct any drift from previous shake"
+                                },
+                                {
+                                  "type": "BuiltinCommonInstructions::Standard",
+                                  "conditions": [],
+                                  "actions": [
                                     {
-                                      "type": "BuiltinCommonInstructions::Comment",
-                                      "color": {
-                                        "b": 109,
-                                        "g": 230,
-                                        "r": 255,
-                                        "textB": 0,
-                                        "textG": 0,
-                                        "textR": 0
+                                      "type": {
+                                        "value": "ShakeObject::ShakeObject_PositionAngleScale::UndoShakeDisplacement"
                                       },
-                                      "comment": "Move to correct any drift from previous shake"
-                                    },
-                                    {
-                                      "type": "BuiltinCommonInstructions::Standard",
-                                      "conditions": [
-                                        {
-                                          "type": {
-                                            "value": "BuiltinCommonInstructions::Or"
-                                          },
-                                          "parameters": [],
-                                          "subInstructions": [
-                                            {
-                                              "type": {
-                                                "value": "VarObjet"
-                                              },
-                                              "parameters": [
-                                                "Object",
-                                                "__ShakeObject_PowerX",
-                                                "!=",
-                                                "0"
-                                              ]
-                                            },
-                                            {
-                                              "type": {
-                                                "value": "VarObjet"
-                                              },
-                                              "parameters": [
-                                                "Object",
-                                                "__ShakeObject_PowerY",
-                                                "!=",
-                                                "0"
-                                              ]
-                                            }
-                                          ]
-                                        }
-                                      ],
-                                      "actions": [
-                                        {
-                                          "type": {
-                                            "value": "SetX"
-                                          },
-                                          "parameters": [
-                                            "Object",
-                                            "-",
-                                            "Object.Variable(__ShakeObject_DisplacementTravelledX)"
-                                          ]
-                                        },
-                                        {
-                                          "type": {
-                                            "value": "SetY"
-                                          },
-                                          "parameters": [
-                                            "Object",
-                                            "-",
-                                            "Object.Variable(__ShakeObject_DisplacementTravelledY)"
-                                          ]
-                                        }
-                                      ]
-                                    },
-                                    {
-                                      "type": "BuiltinCommonInstructions::Standard",
-                                      "conditions": [
-                                        {
-                                          "type": {
-                                            "value": "VarObjet"
-                                          },
-                                          "parameters": [
-                                            "Object",
-                                            "__ShakeObject_PowerAngle",
-                                            "!=",
-                                            "0"
-                                          ]
-                                        }
-                                      ],
-                                      "actions": [
-                                        {
-                                          "type": {
-                                            "value": "SetAngle"
-                                          },
-                                          "parameters": [
-                                            "Object",
-                                            "-",
-                                            "Object.Variable(__ShakeObject_AngleTravelled)"
-                                          ]
-                                        }
-                                      ]
-                                    },
-                                    {
-                                      "type": "BuiltinCommonInstructions::Standard",
-                                      "conditions": [
-                                        {
-                                          "type": {
-                                            "value": "VarObjet"
-                                          },
-                                          "parameters": [
-                                            "Object",
-                                            "__ShakeObject_PowerScale",
-                                            "!=",
-                                            "0"
-                                          ]
-                                        }
-                                      ],
-                                      "actions": [
-                                        {
-                                          "type": {
-                                            "value": "ScalableCapability::ScalableBehavior::SetValue"
-                                          },
-                                          "parameters": [
-                                            "Object",
-                                            "Scale",
-                                            "-",
-                                            "Object.Variable(__ShakeObject_ScaleTravelled)"
-                                          ]
-                                        }
-                                      ]
-                                    },
-                                    {
-                                      "type": "BuiltinCommonInstructions::Comment",
-                                      "color": {
-                                        "b": 109,
-                                        "g": 230,
-                                        "r": 255,
-                                        "textB": 0,
-                                        "textG": 0,
-                                        "textR": 0
-                                      },
-                                      "comment": "Reset drift detection variables"
-                                    },
-                                    {
-                                      "type": "BuiltinCommonInstructions::Standard",
-                                      "conditions": [],
-                                      "actions": [
-                                        {
-                                          "type": {
-                                            "value": "ModVarObjet"
-                                          },
-                                          "parameters": [
-                                            "Object",
-                                            "__ShakeObject_DisplacementTravelledX",
-                                            "=",
-                                            "0"
-                                          ]
-                                        },
-                                        {
-                                          "type": {
-                                            "value": "ModVarObjet"
-                                          },
-                                          "parameters": [
-                                            "Object",
-                                            "__ShakeObject_DisplacementTravelledY",
-                                            "=",
-                                            "0"
-                                          ]
-                                        },
-                                        {
-                                          "type": {
-                                            "value": "ModVarObjet"
-                                          },
-                                          "parameters": [
-                                            "Object",
-                                            "__ShakeObject_AngleTravelled",
-                                            "=",
-                                            "0"
-                                          ]
-                                        },
-                                        {
-                                          "type": {
-                                            "value": "ModVarObjet"
-                                          },
-                                          "parameters": [
-                                            "Object",
-                                            "__ShakeObject_ScaleTravelled",
-                                            "=",
-                                            "0"
-                                          ]
-                                        }
+                                      "parameters": [
+                                        "Object",
+                                        "Behavior",
+                                        ""
                                       ]
                                     }
-                                  ],
-                                  "parameters": []
+                                  ]
                                 },
                                 {
                                   "type": "BuiltinCommonInstructions::Comment",
@@ -4084,208 +4009,16 @@
                             "=",
                             "0"
                           ]
-                        }
-                      ],
-                      "events": [
+                        },
                         {
-                          "colorB": 228,
-                          "colorG": 176,
-                          "colorR": 74,
-                          "creationTime": 0,
-                          "name": "Correct for drift and reset drift tracking variables",
-                          "source": "",
-                          "type": "BuiltinCommonInstructions::Group",
-                          "events": [
-                            {
-                              "type": "BuiltinCommonInstructions::Comment",
-                              "color": {
-                                "b": 109,
-                                "g": 230,
-                                "r": 255,
-                                "textB": 0,
-                                "textG": 0,
-                                "textR": 0
-                              },
-                              "comment": "Move to correct any drift from previous shake"
-                            },
-                            {
-                              "type": "BuiltinCommonInstructions::Standard",
-                              "conditions": [
-                                {
-                                  "type": {
-                                    "value": "BuiltinCommonInstructions::Or"
-                                  },
-                                  "parameters": [],
-                                  "subInstructions": [
-                                    {
-                                      "type": {
-                                        "value": "VarObjet"
-                                      },
-                                      "parameters": [
-                                        "Object",
-                                        "__ShakeObject_PowerX",
-                                        "!=",
-                                        "0"
-                                      ]
-                                    },
-                                    {
-                                      "type": {
-                                        "value": "VarObjet"
-                                      },
-                                      "parameters": [
-                                        "Object",
-                                        "__ShakeObject_PowerY",
-                                        "!=",
-                                        "0"
-                                      ]
-                                    }
-                                  ]
-                                }
-                              ],
-                              "actions": [
-                                {
-                                  "type": {
-                                    "value": "SetX"
-                                  },
-                                  "parameters": [
-                                    "Object",
-                                    "-",
-                                    "Object.Variable(__ShakeObject_DisplacementTravelledX)"
-                                  ]
-                                },
-                                {
-                                  "type": {
-                                    "value": "SetY"
-                                  },
-                                  "parameters": [
-                                    "Object",
-                                    "-",
-                                    "Object.Variable(__ShakeObject_DisplacementTravelledY)"
-                                  ]
-                                }
-                              ]
-                            },
-                            {
-                              "type": "BuiltinCommonInstructions::Standard",
-                              "conditions": [
-                                {
-                                  "type": {
-                                    "value": "VarObjet"
-                                  },
-                                  "parameters": [
-                                    "Object",
-                                    "__ShakeObject_PowerAngle",
-                                    "!=",
-                                    "0"
-                                  ]
-                                }
-                              ],
-                              "actions": [
-                                {
-                                  "type": {
-                                    "value": "SetAngle"
-                                  },
-                                  "parameters": [
-                                    "Object",
-                                    "-",
-                                    "Object.Variable(__ShakeObject_AngleTravelled)"
-                                  ]
-                                }
-                              ]
-                            },
-                            {
-                              "type": "BuiltinCommonInstructions::Standard",
-                              "conditions": [
-                                {
-                                  "type": {
-                                    "value": "VarObjet"
-                                  },
-                                  "parameters": [
-                                    "Object",
-                                    "__ShakeObject_PowerScale",
-                                    "!=",
-                                    "0"
-                                  ]
-                                }
-                              ],
-                              "actions": [
-                                {
-                                  "type": {
-                                    "value": "ScalableCapability::ScalableBehavior::SetValue"
-                                  },
-                                  "parameters": [
-                                    "Object",
-                                    "Scale",
-                                    "-",
-                                    "Object.Variable(__ShakeObject_ScaleTravelled)"
-                                  ]
-                                }
-                              ]
-                            },
-                            {
-                              "type": "BuiltinCommonInstructions::Comment",
-                              "color": {
-                                "b": 109,
-                                "g": 230,
-                                "r": 255,
-                                "textB": 0,
-                                "textG": 0,
-                                "textR": 0
-                              },
-                              "comment": "Reset drift detection variables"
-                            },
-                            {
-                              "type": "BuiltinCommonInstructions::Standard",
-                              "conditions": [],
-                              "actions": [
-                                {
-                                  "type": {
-                                    "value": "ModVarObjet"
-                                  },
-                                  "parameters": [
-                                    "Object",
-                                    "__ShakeObject_DisplacementTravelledX",
-                                    "=",
-                                    "0"
-                                  ]
-                                },
-                                {
-                                  "type": {
-                                    "value": "ModVarObjet"
-                                  },
-                                  "parameters": [
-                                    "Object",
-                                    "__ShakeObject_DisplacementTravelledY",
-                                    "=",
-                                    "0"
-                                  ]
-                                },
-                                {
-                                  "type": {
-                                    "value": "ModVarObjet"
-                                  },
-                                  "parameters": [
-                                    "Object",
-                                    "__ShakeObject_AngleTravelled",
-                                    "=",
-                                    "0"
-                                  ]
-                                },
-                                {
-                                  "type": {
-                                    "value": "ModVarObjet"
-                                  },
-                                  "parameters": [
-                                    "Object",
-                                    "__ShakeObject_ScaleTravelled",
-                                    "=",
-                                    "0"
-                                  ]
-                                }
-                              ]
-                            }
-                          ],
-                          "parameters": []
+                          "type": {
+                            "value": "ShakeObject::ShakeObject_PositionAngleScale::UndoShakeDisplacement"
+                          },
+                          "parameters": [
+                            "Object",
+                            "Behavior",
+                            ""
+                          ]
                         }
                       ]
                     }
@@ -4342,6 +4075,218 @@
                     "__ShakeObject_ShakeInProgress",
                     "=",
                     "-1"
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "supplementaryInformation": "ShakeObject::ShakeObject_PositionAngleScale",
+              "type": "behavior"
+            }
+          ],
+          "objectGroups": []
+        },
+        {
+          "description": "Move the object back to the position, angle and scale it had before being shaken.",
+          "fullName": "Undo shake displacement",
+          "functionType": "Action",
+          "name": "UndoShakeDisplacement",
+          "private": true,
+          "sentence": "Undo the shake displacement of _PARAM0_",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Comment",
+              "color": {
+                "b": 109,
+                "g": 230,
+                "r": 255,
+                "textB": 0,
+                "textG": 0,
+                "textR": 0
+              },
+              "comment": "Check the travelled amounts rather than the shake powers: a new shake can have replaced the powers before the displacement of the previous shake was undone."
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "BuiltinCommonInstructions::Or"
+                  },
+                  "parameters": [],
+                  "subInstructions": [
+                    {
+                      "type": {
+                        "value": "VarObjet"
+                      },
+                      "parameters": [
+                        "Object",
+                        "__ShakeObject_DisplacementTravelledX",
+                        "!=",
+                        "0"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "VarObjet"
+                      },
+                      "parameters": [
+                        "Object",
+                        "__ShakeObject_DisplacementTravelledY",
+                        "!=",
+                        "0"
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetX"
+                  },
+                  "parameters": [
+                    "Object",
+                    "-",
+                    "Object.Variable(__ShakeObject_DisplacementTravelledX)"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetY"
+                  },
+                  "parameters": [
+                    "Object",
+                    "-",
+                    "Object.Variable(__ShakeObject_DisplacementTravelledY)"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "VarObjet"
+                  },
+                  "parameters": [
+                    "Object",
+                    "__ShakeObject_AngleTravelled",
+                    "!=",
+                    "0"
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetAngle"
+                  },
+                  "parameters": [
+                    "Object",
+                    "-",
+                    "Object.Variable(__ShakeObject_AngleTravelled)"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "VarObjet"
+                  },
+                  "parameters": [
+                    "Object",
+                    "__ShakeObject_ScaleTravelled",
+                    "!=",
+                    "0"
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "ScalableCapability::ScalableBehavior::SetValue"
+                  },
+                  "parameters": [
+                    "Object",
+                    "Scale",
+                    "-",
+                    "Object.Variable(__ShakeObject_ScaleTravelled)"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Comment",
+              "color": {
+                "b": 109,
+                "g": 230,
+                "r": 255,
+                "textB": 0,
+                "textG": 0,
+                "textR": 0
+              },
+              "comment": "Reset drift detection variables"
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "ModVarObjet"
+                  },
+                  "parameters": [
+                    "Object",
+                    "__ShakeObject_DisplacementTravelledX",
+                    "=",
+                    "0"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "ModVarObjet"
+                  },
+                  "parameters": [
+                    "Object",
+                    "__ShakeObject_DisplacementTravelledY",
+                    "=",
+                    "0"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "ModVarObjet"
+                  },
+                  "parameters": [
+                    "Object",
+                    "__ShakeObject_AngleTravelled",
+                    "=",
+                    "0"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "ModVarObjet"
+                  },
+                  "parameters": [
+                    "Object",
+                    "__ShakeObject_ScaleTravelled",
+                    "=",
+                    "0"
                   ]
                 }
               ]
