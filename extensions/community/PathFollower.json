@@ -18474,6 +18474,541 @@
                         "=",
                         "max(SteerMax, abs(Steer))"
                       ]
+                    },
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "SlipAngle",
+                        "=",
+                        "0"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Comment",
+                  "color": {
+                    "b": 109,
+                    "g": 230,
+                    "r": 255,
+                    "textB": 0,
+                    "textG": 0,
+                    "textR": 0
+                  },
+                  "comment": "Sliding: the slip angle (between where the car faces and where its rear axle goes: the rear axle goes straight unless the car slides) is too big. Each new slide (not after a bump) lowers the grip the driver counts on (its cornering acceleration), which comes back slowly."
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "BuiltinCommonInstructions::CompareNumbers"
+                      },
+                      "parameters": [
+                        "TimeDelta()",
+                        ">",
+                        "0"
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "YawRate",
+                        "=",
+                        "AngleDifference(Heading, LastHeading) / TimeDelta()"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "LastHeading",
+                        "=",
+                        "Heading"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "NumberVariable"
+                      },
+                      "parameters": [
+                        "ForwardSpeed",
+                        ">",
+                        "150"
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "SlipAngle",
+                        "=",
+                        "ToDeg(atan2(Object.Physics3D::LinearVelocityY() * cos(ToRad(Heading)) - Object.Physics3D::LinearVelocityX() * sin(ToRad(Heading)) - ToRad(YawRate) * WheelBase / 2, ForwardSpeed))"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "BuiltinCommonInstructions::CompareNumbers"
+                      },
+                      "parameters": [
+                        "abs(SlipAngle)",
+                        "<",
+                        "4"
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetBooleanVariable"
+                      },
+                      "parameters": [
+                        "IsSliding",
+                        "False",
+                        ""
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "GripLoss",
+                        "=",
+                        "max(0, GripLoss - 0.004 * TimeDelta())"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Comment",
+                  "color": {
+                    "b": 109,
+                    "g": 230,
+                    "r": 255,
+                    "textB": 0,
+                    "textG": 0,
+                    "textR": 0
+                  },
+                  "comment": "A bump (hit by another car, or hitting something): the velocity changes faster than the tires can do. A slide then does not show the grip of the car."
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "BuiltinCommonInstructions::CompareNumbers"
+                      },
+                      "parameters": [
+                        "TimeDelta()",
+                        ">",
+                        "0"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "BuiltinCommonInstructions::CompareNumbers"
+                      },
+                      "parameters": [
+                        "sqrt(pow(Object.Physics3D::LinearVelocityX() - LastVelocityX, 2) + pow(Object.Physics3D::LinearVelocityY() - LastVelocityY, 2)) / TimeDelta()",
+                        ">",
+                        "max(2500, BrakeDeceleration * 2)"
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "BumpLeft",
+                        "=",
+                        "0.6"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "BumpLeft",
+                        "-",
+                        "TimeDelta()"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "LastVelocityX",
+                        "=",
+                        "Object.Physics3D::LinearVelocityX()"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "LastVelocityY",
+                        "=",
+                        "Object.Physics3D::LinearVelocityY()"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "BuiltinCommonInstructions::CompareNumbers"
+                      },
+                      "parameters": [
+                        "TimeDelta()",
+                        ">",
+                        "0"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "BooleanVariable"
+                      },
+                      "parameters": [
+                        "IsSliding",
+                        "False",
+                        ""
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "BuiltinCommonInstructions::CompareNumbers"
+                      },
+                      "parameters": [
+                        "abs(SlipAngle)",
+                        ">",
+                        "8"
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetBooleanVariable"
+                      },
+                      "parameters": [
+                        "IsSliding",
+                        "True",
+                        ""
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "SlideCount",
+                        "+",
+                        "1"
+                      ]
+                    }
+                  ],
+                  "events": [
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [
+                        {
+                          "type": {
+                            "value": "NumberVariable"
+                          },
+                          "parameters": [
+                            "BumpLeft",
+                            "<=",
+                            "0"
+                          ]
+                        }
+                      ],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "GripLoss",
+                            "=",
+                            "min(0.55, 1 - (1 - GripLoss) * 0.85)"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Comment",
+                  "color": {
+                    "b": 109,
+                    "g": 230,
+                    "r": 255,
+                    "textB": 0,
+                    "textG": 0,
+                    "textR": 0
+                  },
+                  "comment": "A slide the driver corrects (going forward, not a spin, not maneuvering; just bumped, only at speed): it counter-steers; unless just bumped, it also keeps a little throttle, and does not brake unless it wants to stop."
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetBooleanVariable"
+                      },
+                      "parameters": [
+                        "IsCorrectingSlide",
+                        "False",
+                        ""
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "BooleanVariable"
+                      },
+                      "parameters": [
+                        "IsSliding",
+                        "True",
+                        ""
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "BuiltinCommonInstructions::CompareNumbers"
+                      },
+                      "parameters": [
+                        "abs(SlipAngle)",
+                        "<",
+                        "60"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "NumberVariable"
+                      },
+                      "parameters": [
+                        "ForwardSpeed",
+                        ">",
+                        "150"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "NumberVariable"
+                      },
+                      "parameters": [
+                        "ReverseLeft",
+                        "<=",
+                        "0"
+                      ]
+                    }
+                  ],
+                  "actions": [],
+                  "events": [
+                    {
+                      "type": "BuiltinCommonInstructions::Standard",
+                      "conditions": [],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "IsAny",
+                            "=",
+                            "0"
+                          ]
+                        }
+                      ],
+                      "events": [
+                        {
+                          "type": "BuiltinCommonInstructions::Standard",
+                          "conditions": [
+                            {
+                              "type": {
+                                "value": "NumberVariable"
+                              },
+                              "parameters": [
+                                "BumpLeft",
+                                "<=",
+                                "0"
+                              ]
+                            }
+                          ],
+                          "actions": [
+                            {
+                              "type": {
+                                "value": "SetNumberVariable"
+                              },
+                              "parameters": [
+                                "IsAny",
+                                "=",
+                                "1"
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "BuiltinCommonInstructions::Standard",
+                          "conditions": [
+                            {
+                              "type": {
+                                "value": "NumberVariable"
+                              },
+                              "parameters": [
+                                "ForwardSpeed",
+                                ">",
+                                "300"
+                              ]
+                            }
+                          ],
+                          "actions": [
+                            {
+                              "type": {
+                                "value": "SetNumberVariable"
+                              },
+                              "parameters": [
+                                "IsAny",
+                                "=",
+                                "1"
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "BuiltinCommonInstructions::Standard",
+                          "conditions": [
+                            {
+                              "type": {
+                                "value": "NumberVariable"
+                              },
+                              "parameters": [
+                                "IsAny",
+                                "=",
+                                "1"
+                              ]
+                            }
+                          ],
+                          "actions": [
+                            {
+                              "type": {
+                                "value": "SetBooleanVariable"
+                              },
+                              "parameters": [
+                                "IsCorrectingSlide",
+                                "True",
+                                ""
+                              ]
+                            }
+                          ]
+                        }
+                      ],
+                      "variables": [
+                        {
+                          "name": "IsAny",
+                          "type": "number",
+                          "value": 0
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "Grip",
+                        "=",
+                        "CorneringAcceleration * (1 - GripLoss)"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "SlideAngle",
+                        "=",
+                        "0"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "BooleanVariable"
+                      },
+                      "parameters": [
+                        "IsSliding",
+                        "True",
+                        ""
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "SlideAngle",
+                        "=",
+                        "SlipAngle"
+                      ]
                     }
                   ]
                 },
@@ -22095,7 +22630,7 @@
                           "parameters": [
                             "AllowedSpeed",
                             "=",
-                            "Object.Variable(__CarPath.S[(mod(SegmentIndex + 1, PathCount) * PathLoops + min(SegmentIndex + 1, PathCount - 1) * (1 - PathLoops))])"
+                            "Object.Variable(__CarPath.S[(mod(SegmentIndex + 1, PathCount) * PathLoops + min(SegmentIndex + 1, PathCount - 1) * (1 - PathLoops))]) * sqrt(1 - GripLoss)"
                           ]
                         },
                         {
@@ -22367,7 +22902,7 @@
                                   "parameters": [
                                     "AllowedSpeed",
                                     "=",
-                                    "min(AllowedSpeed, sqrt(pow(min(Object.Variable(__CarPath.V[(mod(WI + 1, PathCount) * PathLoops + min(WI + 1, PathCount - 1) * (1 - PathLoops))]), Object.Variable(__CarPath.S[(mod((mod(WI + 1, PathCount) * PathLoops + min(WI + 1, PathCount - 1) * (1 - PathLoops)) + 1, PathCount) * PathLoops + min((mod(WI + 1, PathCount) * PathLoops + min(WI + 1, PathCount - 1) * (1 - PathLoops)) + 1, PathCount - 1) * (1 - PathLoops))])), 2) + 2 * PlanDeceleration * Walked))"
+                                    "min(AllowedSpeed, sqrt(pow(min(Object.Variable(__CarPath.V[(mod(WI + 1, PathCount) * PathLoops + min(WI + 1, PathCount - 1) * (1 - PathLoops))]), Object.Variable(__CarPath.S[(mod((mod(WI + 1, PathCount) * PathLoops + min(WI + 1, PathCount - 1) * (1 - PathLoops)) + 1, PathCount) * PathLoops + min((mod(WI + 1, PathCount) * PathLoops + min(WI + 1, PathCount - 1) * (1 - PathLoops)) + 1, PathCount - 1) * (1 - PathLoops))])) * sqrt(1 - GripLoss), 2) + 2 * PlanDeceleration * Walked))"
                                   ]
                                 }
                               ]
@@ -22394,7 +22929,7 @@
                                   "parameters": [
                                     "NearSpeed",
                                     "=",
-                                    "min(NearSpeed, Object.Variable(__CarPath.S[(mod((mod(WI + 1, PathCount) * PathLoops + min(WI + 1, PathCount - 1) * (1 - PathLoops)) + 1, PathCount) * PathLoops + min((mod(WI + 1, PathCount) * PathLoops + min(WI + 1, PathCount - 1) * (1 - PathLoops)) + 1, PathCount - 1) * (1 - PathLoops))]))"
+                                    "min(NearSpeed, Object.Variable(__CarPath.S[(mod((mod(WI + 1, PathCount) * PathLoops + min(WI + 1, PathCount - 1) * (1 - PathLoops)) + 1, PathCount) * PathLoops + min((mod(WI + 1, PathCount) * PathLoops + min(WI + 1, PathCount - 1) * (1 - PathLoops)) + 1, PathCount - 1) * (1 - PathLoops))]) * sqrt(1 - GripLoss))"
                                   ]
                                 }
                               ]
@@ -22653,7 +23188,7 @@
                               "parameters": [
                                 "NearRadius",
                                 "=",
-                                "NearSpeed * NearSpeed / max(1, CorneringAcceleration)"
+                                "NearSpeed * NearSpeed / max(1, Grip)"
                               ]
                             }
                           ]
@@ -23738,7 +24273,7 @@
                         "value": "BuiltinCommonInstructions::CompareNumbers"
                       },
                       "parameters": [
-                        "abs(Alpha)",
+                        "abs(AngleDifference(Alpha, SlideAngle))",
                         ">",
                         "1"
                       ]
@@ -23752,7 +24287,7 @@
                       "parameters": [
                         "WantedSpeed",
                         "=",
-                        "min(WantedSpeed, max(60, sqrt(CorneringAcceleration * AimDistance / (2 * sin(ToRad(min(abs(Alpha), 90)))))))"
+                        "min(WantedSpeed, max(60, sqrt((CorneringAcceleration) * (1 - GripLoss) * AimDistance / (2 * sin(ToRad(min(abs(AngleDifference(Alpha, SlideAngle)), 90)))))))"
                       ]
                     }
                   ]
@@ -28564,7 +29099,7 @@
                     "textG": 0,
                     "textR": 0
                   },
-                  "comment": "At speed, a person never turns the wheel more than the car can take (twice the cornering acceleration): no spin."
+                  "comment": "At speed, a person never turns the wheel more than the car can take (twice the cornering acceleration, less once the car slid): no spin."
                 },
                 {
                   "type": "BuiltinCommonInstructions::Standard",
@@ -28588,7 +29123,7 @@
                       "parameters": [
                         "SteerLimit",
                         "=",
-                        "min(min(SteerMax, SteerCap), ToDeg(atan(WheelBase * CorneringAcceleration * 2 / max(1, ForwardSpeed * ForwardSpeed))))"
+                        "min(min(SteerMax, SteerCap), ToDeg(atan(WheelBase * Grip * 2 / max(1, ForwardSpeed * ForwardSpeed))))"
                       ]
                     },
                     {
@@ -28599,6 +29134,75 @@
                         "SteerWanted",
                         "=",
                         "clamp(SteerWanted, -SteerLimit, SteerLimit)"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Comment",
+                  "color": {
+                    "b": 109,
+                    "g": 230,
+                    "r": 255,
+                    "textB": 0,
+                    "textG": 0,
+                    "textR": 0
+                  },
+                  "comment": "Correcting a slide: the front wheels point where the car goes (counter-steering), turned from there toward the aimed point."
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "BooleanVariable"
+                      },
+                      "parameters": [
+                        "IsCorrectingSlide",
+                        "True",
+                        ""
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "NumberVariable"
+                      },
+                      "parameters": [
+                        "CarAvoidLeft",
+                        "<=",
+                        "0"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "NumberVariable"
+                      },
+                      "parameters": [
+                        "AvoidMode",
+                        "=",
+                        "0"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "BuiltinCommonInstructions::CompareNumbers"
+                      },
+                      "parameters": [
+                        "abs(SteerAlpha)",
+                        "<",
+                        "90"
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "SteerWanted",
+                        "=",
+                        "SlipAngle + clamp(ToDeg(atan(2 * WheelBase * sin(ToRad(AngleDifference(SteerAlpha, SlipAngle))) / AimDistance)), -SteerLimit, SteerLimit)"
                       ]
                     }
                   ]
@@ -28737,6 +29341,49 @@
                         "value": "SetNumberVariable"
                       },
                       "parameters": [
+                        "HandSpeed",
+                        "=",
+                        "200"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "BooleanVariable"
+                      },
+                      "parameters": [
+                        "IsCorrectingSlide",
+                        "True",
+                        ""
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "HandSpeed",
+                        "=",
+                        "500"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
                         "SteerWanted",
                         "=",
                         "clamp(SteerWanted, -SteerMax, SteerMax)"
@@ -28759,7 +29406,7 @@
                       "parameters": [
                         "SteerSmooth",
                         "=",
-                        "SteerSmooth + clamp(SteerWanted - SteerSmooth, -200 * TimeDelta(), 200 * TimeDelta())"
+                        "SteerSmooth + clamp(SteerWanted - SteerSmooth, -HandSpeed * TimeDelta(), HandSpeed * TimeDelta())"
                       ]
                     },
                     {
@@ -29680,12 +30327,67 @@
                         },
                         {
                           "type": {
-                            "value": "Physics3D::PhysicsCar3D::SimulateAcceleratorStick"
+                            "value": "SetNumberVariable"
                           },
                           "parameters": [
-                            "Object",
-                            "PhysicsCar3D",
+                            "Throttle",
+                            "=",
                             "clamp((WantedSpeed - ForwardSpeed) / 120 + ThrottleIntegral, 0, 1)"
+                          ]
+                        }
+                      ],
+                      "events": [
+                        {
+                          "type": "BuiltinCommonInstructions::Standard",
+                          "conditions": [
+                            {
+                              "type": {
+                                "value": "BooleanVariable"
+                              },
+                              "parameters": [
+                                "IsCorrectingSlide",
+                                "True",
+                                ""
+                              ]
+                            },
+                            {
+                              "type": {
+                                "value": "NumberVariable"
+                              },
+                              "parameters": [
+                                "BumpLeft",
+                                "<=",
+                                "0"
+                              ]
+                            }
+                          ],
+                          "actions": [
+                            {
+                              "type": {
+                                "value": "SetNumberVariable"
+                              },
+                              "parameters": [
+                                "Throttle",
+                                "=",
+                                "min(Throttle, 0.3)"
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "BuiltinCommonInstructions::Standard",
+                          "conditions": [],
+                          "actions": [
+                            {
+                              "type": {
+                                "value": "Physics3D::PhysicsCar3D::SimulateAcceleratorStick"
+                              },
+                              "parameters": [
+                                "Object",
+                                "PhysicsCar3D",
+                                "Throttle"
+                              ]
+                            }
                           ]
                         }
                       ]
@@ -29742,16 +30444,6 @@
                             "=",
                             "clamp((ForwardSpeed - WantedSpeed) / 0.3 + WantedDrop, 0, BrakeDeceleration)"
                           ]
-                        },
-                        {
-                          "type": {
-                            "value": "Physics3D::PhysicsCar3D::SimulateAcceleratorStick"
-                          },
-                          "parameters": [
-                            "Object",
-                            "PhysicsCar3D",
-                            "0"
-                          ]
                         }
                       ],
                       "events": [
@@ -29765,93 +30457,39 @@
                             "textG": 0,
                             "textR": 0
                           },
-                          "comment": "Lifting the foot is enough."
+                          "comment": "Correcting a slide (not just bumped): a little throttle, no brake; unless it wants to stop, or nearly (then braking comes first)."
                         },
                         {
                           "type": "BuiltinCommonInstructions::Standard",
                           "conditions": [
                             {
                               "type": {
+                                "value": "BooleanVariable"
+                              },
+                              "parameters": [
+                                "IsCorrectingSlide",
+                                "True",
+                                ""
+                              ]
+                            },
+                            {
+                              "type": {
                                 "value": "NumberVariable"
                               },
                               "parameters": [
-                                "Deceleration",
+                                "BumpLeft",
                                 "<=",
-                                "CoastDeceleration"
-                              ]
-                            }
-                          ],
-                          "actions": [
-                            {
-                              "type": {
-                                "value": "SetNumberVariable"
-                              },
-                              "parameters": [
-                                "BrakeLeft",
-                                "=",
                                 "0"
                               ]
                             },
                             {
                               "type": {
-                                "value": "SetBooleanVariable"
+                                "value": "BuiltinCommonInstructions::CompareNumbers"
                               },
                               "parameters": [
-                                "DidCoast",
-                                "True",
-                                ""
-                              ]
-                            }
-                          ]
-                        },
-                        {
-                          "type": "BuiltinCommonInstructions::Standard",
-                          "conditions": [
-                            {
-                              "type": {
-                                "value": "NumberVariable"
-                              },
-                              "parameters": [
-                                "Deceleration",
-                                ">",
-                                "CoastDeceleration"
-                              ]
-                            }
-                          ],
-                          "actions": [
-                            {
-                              "type": {
-                                "value": "SetNumberVariable"
-                              },
-                              "parameters": [
-                                "BrakeLeft",
-                                "+",
-                                "(Deceleration - CoastDeceleration) / max(1, BrakeDeceleration - CoastDeceleration)"
-                              ]
-                            }
-                          ]
-                        },
-                        {
-                          "type": "BuiltinCommonInstructions::Standard",
-                          "conditions": [
-                            {
-                              "type": {
-                                "value": "NumberVariable"
-                              },
-                              "parameters": [
-                                "BrakeLeft",
+                                "WantedSpeed",
                                 ">=",
-                                "1"
-                              ]
-                            },
-                            {
-                              "type": {
-                                "value": "NumberVariable"
-                              },
-                              "parameters": [
-                                "ForwardSpeed",
-                                ">",
-                                "25"
+                                "ForwardSpeed * 0.5"
                               ]
                             }
                           ],
@@ -29863,7 +30501,7 @@
                               "parameters": [
                                 "Object",
                                 "PhysicsCar3D",
-                                "-1"
+                                "0.15"
                               ]
                             },
                             {
@@ -29872,18 +30510,8 @@
                               },
                               "parameters": [
                                 "BrakeLeft",
-                                "-",
-                                "1"
-                              ]
-                            },
-                            {
-                              "type": {
-                                "value": "SetBooleanVariable"
-                              },
-                              "parameters": [
-                                "DidBrake",
-                                "True",
-                                ""
+                                "=",
+                                "0"
                               ]
                             }
                           ]
@@ -29893,43 +30521,233 @@
                           "conditions": [
                             {
                               "type": {
-                                "value": "NumberVariable"
+                                "value": "BuiltinCommonInstructions::Or"
                               },
-                              "parameters": [
-                                "BrakeLeft",
-                                ">=",
-                                "1"
-                              ]
-                            },
-                            {
-                              "type": {
-                                "value": "NumberVariable"
-                              },
-                              "parameters": [
-                                "ForwardSpeed",
-                                "<=",
-                                "25"
+                              "parameters": [],
+                              "subInstructions": [
+                                {
+                                  "type": {
+                                    "value": "BooleanVariable"
+                                  },
+                                  "parameters": [
+                                    "IsCorrectingSlide",
+                                    "False",
+                                    ""
+                                  ]
+                                },
+                                {
+                                  "type": {
+                                    "value": "NumberVariable"
+                                  },
+                                  "parameters": [
+                                    "BumpLeft",
+                                    ">",
+                                    "0"
+                                  ]
+                                },
+                                {
+                                  "type": {
+                                    "value": "BuiltinCommonInstructions::CompareNumbers"
+                                  },
+                                  "parameters": [
+                                    "WantedSpeed",
+                                    "<",
+                                    "ForwardSpeed * 0.5"
+                                  ]
+                                }
                               ]
                             }
                           ],
                           "actions": [
                             {
                               "type": {
-                                "value": "Physics3D::PhysicsCar3D::SimulateHandBrakeKey"
+                                "value": "Physics3D::PhysicsCar3D::SimulateAcceleratorStick"
                               },
                               "parameters": [
                                 "Object",
-                                "PhysicsCar3D"
+                                "PhysicsCar3D",
+                                "0"
+                              ]
+                            }
+                          ],
+                          "events": [
+                            {
+                              "type": "BuiltinCommonInstructions::Comment",
+                              "color": {
+                                "b": 109,
+                                "g": 230,
+                                "r": 255,
+                                "textB": 0,
+                                "textG": 0,
+                                "textR": 0
+                              },
+                              "comment": "Lifting the foot is enough."
+                            },
+                            {
+                              "type": "BuiltinCommonInstructions::Standard",
+                              "conditions": [
+                                {
+                                  "type": {
+                                    "value": "NumberVariable"
+                                  },
+                                  "parameters": [
+                                    "Deceleration",
+                                    "<=",
+                                    "CoastDeceleration"
+                                  ]
+                                }
+                              ],
+                              "actions": [
+                                {
+                                  "type": {
+                                    "value": "SetNumberVariable"
+                                  },
+                                  "parameters": [
+                                    "BrakeLeft",
+                                    "=",
+                                    "0"
+                                  ]
+                                },
+                                {
+                                  "type": {
+                                    "value": "SetBooleanVariable"
+                                  },
+                                  "parameters": [
+                                    "DidCoast",
+                                    "True",
+                                    ""
+                                  ]
+                                }
                               ]
                             },
                             {
-                              "type": {
-                                "value": "SetNumberVariable"
-                              },
-                              "parameters": [
-                                "BrakeLeft",
-                                "-",
-                                "1"
+                              "type": "BuiltinCommonInstructions::Standard",
+                              "conditions": [
+                                {
+                                  "type": {
+                                    "value": "NumberVariable"
+                                  },
+                                  "parameters": [
+                                    "Deceleration",
+                                    ">",
+                                    "CoastDeceleration"
+                                  ]
+                                }
+                              ],
+                              "actions": [
+                                {
+                                  "type": {
+                                    "value": "SetNumberVariable"
+                                  },
+                                  "parameters": [
+                                    "BrakeLeft",
+                                    "+",
+                                    "(Deceleration - CoastDeceleration) / max(1, BrakeDeceleration - CoastDeceleration)"
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "BuiltinCommonInstructions::Standard",
+                              "conditions": [
+                                {
+                                  "type": {
+                                    "value": "NumberVariable"
+                                  },
+                                  "parameters": [
+                                    "BrakeLeft",
+                                    ">=",
+                                    "1"
+                                  ]
+                                },
+                                {
+                                  "type": {
+                                    "value": "NumberVariable"
+                                  },
+                                  "parameters": [
+                                    "ForwardSpeed",
+                                    ">",
+                                    "25"
+                                  ]
+                                }
+                              ],
+                              "actions": [
+                                {
+                                  "type": {
+                                    "value": "Physics3D::PhysicsCar3D::SimulateAcceleratorStick"
+                                  },
+                                  "parameters": [
+                                    "Object",
+                                    "PhysicsCar3D",
+                                    "-1"
+                                  ]
+                                },
+                                {
+                                  "type": {
+                                    "value": "SetNumberVariable"
+                                  },
+                                  "parameters": [
+                                    "BrakeLeft",
+                                    "-",
+                                    "1"
+                                  ]
+                                },
+                                {
+                                  "type": {
+                                    "value": "SetBooleanVariable"
+                                  },
+                                  "parameters": [
+                                    "DidBrake",
+                                    "True",
+                                    ""
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "BuiltinCommonInstructions::Standard",
+                              "conditions": [
+                                {
+                                  "type": {
+                                    "value": "NumberVariable"
+                                  },
+                                  "parameters": [
+                                    "BrakeLeft",
+                                    ">=",
+                                    "1"
+                                  ]
+                                },
+                                {
+                                  "type": {
+                                    "value": "NumberVariable"
+                                  },
+                                  "parameters": [
+                                    "ForwardSpeed",
+                                    "<=",
+                                    "25"
+                                  ]
+                                }
+                              ],
+                              "actions": [
+                                {
+                                  "type": {
+                                    "value": "Physics3D::PhysicsCar3D::SimulateHandBrakeKey"
+                                  },
+                                  "parameters": [
+                                    "Object",
+                                    "PhysicsCar3D"
+                                  ]
+                                },
+                                {
+                                  "type": {
+                                    "value": "SetNumberVariable"
+                                  },
+                                  "parameters": [
+                                    "BrakeLeft",
+                                    "-",
+                                    "1"
+                                  ]
+                                }
                               ]
                             }
                           ]
@@ -35695,6 +36513,102 @@
           "value": "0",
           "type": "Number",
           "label": "",
+          "name": "SlipAngle",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "SlideAngle",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "YawRate",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "LastVelocityX",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "LastVelocityY",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "BumpLeft",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "LastHeading",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "GripLoss",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "Grip",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "SlideCount",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "HandSpeed",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
+          "name": "Throttle",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "",
           "name": "LaneOffsetUsed",
           "hidden": true,
           "unit": "Dimensionless"
@@ -36202,6 +37116,20 @@
           "name": "BackupDistance",
           "hidden": true,
           "unit": "Dimensionless"
+        },
+        {
+          "value": "",
+          "type": "Boolean",
+          "label": "",
+          "name": "IsSliding",
+          "hidden": true
+        },
+        {
+          "value": "",
+          "type": "Boolean",
+          "label": "",
+          "name": "IsCorrectingSlide",
+          "hidden": true
         },
         {
           "value": "",
