@@ -102,6 +102,106 @@
                     "textG": 0,
                     "textR": 0
                   },
+                  "comment": "\"Stop shaking\" was just used on the object.\nIf this shake has other amplitudes, it is a new shake: it starts from the original position, angle and scale of the object.\nIf it has the same amplitudes, it is the same shake kept alive (some games stop and shake the object every frame): it continues.\nThe signs are not compared: they are only the direction of the first shake, which games often pick at random at every call."
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "VarObjet"
+                      },
+                      "parameters": [
+                        "Object",
+                        "__ShakeObject_ShakeInProgress",
+                        "=",
+                        "-1"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "BuiltinCommonInstructions::Or"
+                      },
+                      "parameters": [],
+                      "subInstructions": [
+                        {
+                          "type": {
+                            "value": "BuiltinCommonInstructions::CompareNumbers"
+                          },
+                          "parameters": [
+                            "abs(PowerX)",
+                            "!=",
+                            "abs(Object.Variable(__ShakeObject_PowerX))"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "BuiltinCommonInstructions::CompareNumbers"
+                          },
+                          "parameters": [
+                            "abs(PowerY)",
+                            "!=",
+                            "abs(Object.Variable(__ShakeObject_PowerY))"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "BuiltinCommonInstructions::CompareNumbers"
+                          },
+                          "parameters": [
+                            "abs(PowerAngle)",
+                            "!=",
+                            "abs(Object.Variable(__ShakeObject_PowerAngle))"
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "ShakeObject::ShakeObject_PositionAngle::UndoShakeDisplacement"
+                      },
+                      "parameters": [
+                        "Object",
+                        "Behavior",
+                        ""
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "ModVarObjet"
+                      },
+                      "parameters": [
+                        "Object",
+                        "__ShakeObject_ShakeCounter",
+                        "=",
+                        "0"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "ModVarObjet"
+                      },
+                      "parameters": [
+                        "Object",
+                        "__ShakeObject_ShakeInProgress",
+                        "=",
+                        "0"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Comment",
+                  "color": {
+                    "b": 109,
+                    "g": 230,
+                    "r": 255,
+                    "textB": 0,
+                    "textG": 0,
+                    "textR": 0
+                  },
                   "comment": "Pass input parameters to global variables so that onScenePostEvents can use them"
                 },
                 {
@@ -1545,26 +1645,73 @@
                         "textG": 0,
                         "textR": 0
                       },
-                      "comment": "Stop shaking when the duration has been reached"
+                      "comment": "Stop shaking when the duration has been reached (or if the stop shaking function was called)"
                     },
                     {
                       "type": "BuiltinCommonInstructions::Standard",
                       "conditions": [
                         {
                           "type": {
-                            "value": "ObjectTimer"
+                            "value": "BuiltinCommonInstructions::Or"
                           },
-                          "parameters": [
-                            "Object",
-                            "\"__ShakeObject_DurationTimer\"",
-                            "Object.Variable(__ShakeObject_Duration)"
+                          "parameters": [],
+                          "subInstructions": [
+                            {
+                              "type": {
+                                "value": "ObjectTimer"
+                              },
+                              "parameters": [
+                                "Object",
+                                "\"__ShakeObject_DurationTimer\"",
+                                "Object.Variable(__ShakeObject_Duration)"
+                              ]
+                            },
+                            {
+                              "type": {
+                                "value": "VarObjet"
+                              },
+                              "parameters": [
+                                "Object",
+                                "__ShakeObject_ShakeInProgress",
+                                "=",
+                                "-1"
+                              ]
+                            }
                           ]
+                        },
+                        {
+                          "type": {
+                            "value": "BuiltinCommonInstructions::Once"
+                          },
+                          "parameters": []
                         }
                       ],
                       "actions": [
                         {
                           "type": {
-                            "value": "ShakeObject::ShakeObject_PositionAngle::StopShaking"
+                            "value": "ModVarObjet"
+                          },
+                          "parameters": [
+                            "Object",
+                            "__ShakeObject_ShakeInProgress",
+                            "=",
+                            "0"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "ModVarObjet"
+                          },
+                          "parameters": [
+                            "Object",
+                            "__ShakeObject_ShakeCounter",
+                            "=",
+                            "0"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "ShakeObject::ShakeObject_PositionAngle::UndoShakeDisplacement"
                           },
                           "parameters": [
                             "Object",
@@ -1620,34 +1767,13 @@
               "actions": [
                 {
                   "type": {
-                    "value": "ShakeObject::ShakeObject_PositionAngle::UndoShakeDisplacement"
-                  },
-                  "parameters": [
-                    "Object",
-                    "Behavior",
-                    ""
-                  ]
-                },
-                {
-                  "type": {
                     "value": "ModVarObjet"
                   },
                   "parameters": [
                     "Object",
                     "__ShakeObject_ShakeInProgress",
                     "=",
-                    "0"
-                  ]
-                },
-                {
-                  "type": {
-                    "value": "ModVarObjet"
-                  },
-                  "parameters": [
-                    "Object",
-                    "__ShakeObject_ShakeCounter",
-                    "=",
-                    "0"
+                    "-1"
                   ]
                 }
               ]
@@ -1938,6 +2064,116 @@
                       "parameters": [
                         "Object",
                         "\"__ShakeObject_DurationTimer\""
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Comment",
+                  "color": {
+                    "b": 109,
+                    "g": 230,
+                    "r": 255,
+                    "textB": 0,
+                    "textG": 0,
+                    "textR": 0
+                  },
+                  "comment": "\"Stop shaking\" was just used on the object.\nIf this shake has other amplitudes, it is a new shake: it starts from the original position, angle and scale of the object.\nIf it has the same amplitudes, it is the same shake kept alive (some games stop and shake the object every frame): it continues.\nThe signs are not compared: they are only the direction of the first shake, which games often pick at random at every call."
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "VarObjet"
+                      },
+                      "parameters": [
+                        "Object",
+                        "__ShakeObject_ShakeInProgress",
+                        "=",
+                        "-1"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "BuiltinCommonInstructions::Or"
+                      },
+                      "parameters": [],
+                      "subInstructions": [
+                        {
+                          "type": {
+                            "value": "BuiltinCommonInstructions::CompareNumbers"
+                          },
+                          "parameters": [
+                            "abs(PowerX)",
+                            "!=",
+                            "abs(Object.Variable(__ShakeObject_PowerX))"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "BuiltinCommonInstructions::CompareNumbers"
+                          },
+                          "parameters": [
+                            "abs(PowerY)",
+                            "!=",
+                            "abs(Object.Variable(__ShakeObject_PowerY))"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "BuiltinCommonInstructions::CompareNumbers"
+                          },
+                          "parameters": [
+                            "abs(PowerAngle)",
+                            "!=",
+                            "abs(Object.Variable(__ShakeObject_PowerAngle))"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "BuiltinCommonInstructions::CompareNumbers"
+                          },
+                          "parameters": [
+                            "abs(PowerScale)",
+                            "!=",
+                            "abs(Object.Variable(__ShakeObject_PowerScale))"
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "ShakeObject::ShakeObject_PositionAngleScale::UndoShakeDisplacement"
+                      },
+                      "parameters": [
+                        "Object",
+                        "Behavior",
+                        ""
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "ModVarObjet"
+                      },
+                      "parameters": [
+                        "Object",
+                        "__ShakeObject_ShakeCounter",
+                        "=",
+                        "0"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "ModVarObjet"
+                      },
+                      "parameters": [
+                        "Object",
+                        "__ShakeObject_ShakeInProgress",
+                        "=",
+                        "0"
                       ]
                     }
                   ]
@@ -3700,26 +3936,73 @@
                         "textG": 0,
                         "textR": 0
                       },
-                      "comment": "Stop shaking when the duration has been reached"
+                      "comment": "Stop shaking when the duration has been reached (or if the stop shaking function was called)"
                     },
                     {
                       "type": "BuiltinCommonInstructions::Standard",
                       "conditions": [
                         {
                           "type": {
-                            "value": "ObjectTimer"
+                            "value": "BuiltinCommonInstructions::Or"
                           },
-                          "parameters": [
-                            "Object",
-                            "\"__ShakeObject_DurationTimer\"",
-                            "Object.Variable(__ShakeObject_Duration)"
+                          "parameters": [],
+                          "subInstructions": [
+                            {
+                              "type": {
+                                "value": "ObjectTimer"
+                              },
+                              "parameters": [
+                                "Object",
+                                "\"__ShakeObject_DurationTimer\"",
+                                "Object.Variable(__ShakeObject_Duration)"
+                              ]
+                            },
+                            {
+                              "type": {
+                                "value": "VarObjet"
+                              },
+                              "parameters": [
+                                "Object",
+                                "__ShakeObject_ShakeInProgress",
+                                "=",
+                                "-1"
+                              ]
+                            }
                           ]
+                        },
+                        {
+                          "type": {
+                            "value": "BuiltinCommonInstructions::Once"
+                          },
+                          "parameters": []
                         }
                       ],
                       "actions": [
                         {
                           "type": {
-                            "value": "ShakeObject::ShakeObject_PositionAngleScale::StopShaking"
+                            "value": "ModVarObjet"
+                          },
+                          "parameters": [
+                            "Object",
+                            "__ShakeObject_ShakeInProgress",
+                            "=",
+                            "0"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "ModVarObjet"
+                          },
+                          "parameters": [
+                            "Object",
+                            "__ShakeObject_ShakeCounter",
+                            "=",
+                            "0"
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "ShakeObject::ShakeObject_PositionAngleScale::UndoShakeDisplacement"
                           },
                           "parameters": [
                             "Object",
@@ -3775,34 +4058,13 @@
               "actions": [
                 {
                   "type": {
-                    "value": "ShakeObject::ShakeObject_PositionAngleScale::UndoShakeDisplacement"
-                  },
-                  "parameters": [
-                    "Object",
-                    "Behavior",
-                    ""
-                  ]
-                },
-                {
-                  "type": {
                     "value": "ModVarObjet"
                   },
                   "parameters": [
                     "Object",
                     "__ShakeObject_ShakeInProgress",
                     "=",
-                    "0"
-                  ]
-                },
-                {
-                  "type": {
-                    "value": "ModVarObjet"
-                  },
-                  "parameters": [
-                    "Object",
-                    "__ShakeObject_ShakeCounter",
-                    "=",
-                    "0"
+                    "-1"
                   ]
                 }
               ]
