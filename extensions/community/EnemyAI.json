@@ -30,7 +30,9 @@
     "",
     "It turns smoothly, and each instance has a slightly different speed and reaction time.",
     "",
-    "Use the conditions **\"Attack started\"** (play the attack animation) and **\"Attack hit\"** (remove health from the target, or fire a bullet at the angle given by the expression **\"Aim angle\"**, which aims ahead of a moving target), **\"Is suspicious\"** (show a \"?\") and **\"Target spotted\"** (show a \"!\"), **\"Target lost\"**, **\"Cannot reach the target\"**, and the state conditions (\"Is walking or running\", \"Is running\"...) to animate the object."
+    "Name the animations of the object \"Idle\", \"Walk\", \"Run\", \"Attack\" and \"Stunned\", and change the animation to the expression **\"Activity\"** every frame. Use the conditions **\"Attack hit\"** (remove health from the target, or fire a bullet at the angle given by the expression **\"Aim angle\"**, which aims ahead of a moving target), **\"Is suspicious\"** (show a \"?\") and **\"Target spotted recently\"** (show a \"!\"), **\"Attack started\"**, **\"Target lost\"**, **\"Cannot reach the target\"**, and the state conditions (\"Is walking or running\", \"Is running\"...).",
+    "",
+    "With the action **\"Enemies: alert the others when spotting the target\"**, an enemy that spots its target calls the enemies around it (zombies that groan, guards that shout)."
   ],
   "origin": {
     "identifier": "EnemyAI",
@@ -284,6 +286,211 @@
       ],
       "objectGroups": [],
       "description": "Make enemies look for their target: like the action \"Look for a target, hidden by obstacles (3D)\" of the enemy, but the obstacles can be a group that contains the enemies (walls and guards: the other guards hide the target, a guard does not hide it from itself). Call this action every frame, without condition.",
+      "group": "Enemy target"
+    },
+    {
+      "fullName": "Enemies: alert the others when spotting the target",
+      "functionType": "Action",
+      "name": "EnemiesAlertOthers",
+      "sentence": "_PARAM1_ that spot their target alert the others within _PARAM3_ pixels",
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::Standard",
+          "conditions": [],
+          "actions": [],
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::ForEach",
+              "object": "Enemies",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "EnemyAI::Enemy::HasSpottedTarget"
+                  },
+                  "parameters": [
+                    "Enemies",
+                    "Behavior",
+                    ""
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "PushNumber"
+                  },
+                  "parameters": [
+                    "SpotX",
+                    "Enemies.CenterX()"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "PushNumber"
+                  },
+                  "parameters": [
+                    "SpotY",
+                    "Enemies.CenterY()"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "PushNumber"
+                  },
+                  "parameters": [
+                    "SpotZ",
+                    "Enemies.Variable(__EnemyAI.OwnZ)"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "PushNumber"
+                  },
+                  "parameters": [
+                    "SpotTargetX",
+                    "Enemies.Behavior::TargetX()"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "PushNumber"
+                  },
+                  "parameters": [
+                    "SpotTargetY",
+                    "Enemies.Behavior::TargetY()"
+                  ]
+                }
+              ],
+              "events": []
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "BuiltinCommonInstructions::CompareNumbers"
+                  },
+                  "parameters": [
+                    "VariableChildCount(SpotX)",
+                    ">",
+                    "0"
+                  ]
+                }
+              ],
+              "actions": [],
+              "events": [
+                {
+                  "type": "BuiltinCommonInstructions::ForEach",
+                  "object": "Enemies",
+                  "conditions": [],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetNumberVariable"
+                      },
+                      "parameters": [
+                        "Index",
+                        "=",
+                        "0"
+                      ]
+                    }
+                  ],
+                  "events": [
+                    {
+                      "type": "BuiltinCommonInstructions::Repeat",
+                      "repeatExpression": "VariableChildCount(SpotX)",
+                      "conditions": [],
+                      "actions": [
+                        {
+                          "type": {
+                            "value": "EnemyAI::Enemy::AlertIfAround"
+                          },
+                          "parameters": [
+                            "Enemies",
+                            "Behavior",
+                            "SpotX[Index]",
+                            "SpotY[Index]",
+                            "SpotZ[Index]",
+                            "SpotTargetX[Index]",
+                            "SpotTargetY[Index]",
+                            "Radius",
+                            ""
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "Index",
+                            "+",
+                            "1"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "variables": [
+            {
+              "name": "Index",
+              "type": "number",
+              "value": 0
+            },
+            {
+              "name": "SpotX",
+              "type": "array",
+              "children": []
+            },
+            {
+              "name": "SpotY",
+              "type": "array",
+              "children": []
+            },
+            {
+              "name": "SpotZ",
+              "type": "array",
+              "children": []
+            },
+            {
+              "name": "SpotTargetX",
+              "type": "array",
+              "children": []
+            },
+            {
+              "name": "SpotTargetY",
+              "type": "array",
+              "children": []
+            }
+          ]
+        }
+      ],
+      "parameters": [
+        {
+          "description": "Enemies",
+          "name": "Enemies",
+          "supplementaryInformation": "",
+          "type": "objectList",
+          "longDescription": "All the enemies that alert each other, for example a group of the zombies."
+        },
+        {
+          "description": "Enemy behavior",
+          "name": "Behavior",
+          "supplementaryInformation": "EnemyAI::Enemy",
+          "type": "behavior"
+        },
+        {
+          "description": "Radius (in pixels)",
+          "name": "Radius",
+          "type": "expression",
+          "longDescription": "How far the call is heard: the enemies within this distance of the enemy that spotted the target are alerted. For example 700."
+        }
+      ],
+      "objectGroups": [],
+      "description": "Make enemies call for help: an enemy that has just spotted its target alerts the other enemies around it (zombies that groan, guards that shout or use the radio, a pack of wolves). They come to search where the target is, like with \"Alert to a position\". In a 3D level with floors, only the enemies of its floor hear it. Call this action every frame, without condition, with all the enemies (a group).",
       "group": "Enemy target"
     },
     {
@@ -1492,6 +1699,16 @@
                   },
                   "parameters": [
                     "StateTime",
+                    "+",
+                    "TimeDelta()"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "TimeSinceSpotted",
                     "+",
                     "TimeDelta()"
                   ]
@@ -2873,6 +3090,16 @@
                             "WasTargetSpotted",
                             "True",
                             ""
+                          ]
+                        },
+                        {
+                          "type": {
+                            "value": "SetNumberVariable"
+                          },
+                          "parameters": [
+                            "TimeSinceSpotted",
+                            "=",
+                            "0"
                           ]
                         }
                       ],
@@ -8459,6 +8686,16 @@
                     "WasAttackHit",
                     "False",
                     ""
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "SetNumberVariable"
+                  },
+                  "parameters": [
+                    "TimeSinceSpotted",
+                    "=",
+                    "1000000"
                   ]
                 }
               ]
@@ -15747,6 +15984,110 @@
           "group": "Enemy state"
         },
         {
+          "fullName": "Alert if around",
+          "functionType": "Action",
+          "name": "AlertIfAround",
+          "sentence": "_PARAM0_ is alerted to _PARAM5_;_PARAM6_ when within _PARAM7_ pixels of _PARAM2_;_PARAM3_",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "BehaviorActivated"
+                  },
+                  "parameters": [
+                    "Object",
+                    "Behavior"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "BuiltinCommonInstructions::CompareNumbers"
+                  },
+                  "parameters": [
+                    "DistanceBetweenPositions(Object.CenterX(), Object.CenterY(), FromX, FromY)",
+                    "<=",
+                    "Radius"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "BuiltinCommonInstructions::CompareNumbers"
+                  },
+                  "parameters": [
+                    "abs(Object.Variable(__EnemyAI.OwnZ) - FromZ)",
+                    "<=",
+                    "SightHeight"
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "EnemyAI::Enemy::AlertToPosition"
+                  },
+                  "parameters": [
+                    "Object",
+                    "Behavior",
+                    "ToX",
+                    "ToY",
+                    ""
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "supplementaryInformation": "EnemyAI::Enemy",
+              "type": "behavior"
+            },
+            {
+              "description": "X position of the enemy that spotted the target",
+              "name": "FromX",
+              "type": "expression"
+            },
+            {
+              "description": "Y position of the enemy that spotted the target",
+              "name": "FromY",
+              "type": "expression"
+            },
+            {
+              "description": "Z position of the floor of the enemy that spotted the target",
+              "name": "FromZ",
+              "type": "expression"
+            },
+            {
+              "description": "X position of the target",
+              "name": "ToX",
+              "type": "expression"
+            },
+            {
+              "description": "Y position of the target",
+              "name": "ToY",
+              "type": "expression"
+            },
+            {
+              "description": "Radius (in pixels)",
+              "name": "Radius",
+              "type": "expression"
+            }
+          ],
+          "objectGroups": [],
+          "description": "Search where the target is when the enemy that spotted it is within the radius, on the same floor.",
+          "private": true,
+          "group": "Enemy target"
+        },
+        {
           "fullName": "Is chasing",
           "functionType": "Condition",
           "name": "IsChasing",
@@ -16615,6 +16956,71 @@
           ],
           "objectGroups": [],
           "description": "Check if the object has just spotted a target (it starts to chase or flee).",
+          "group": "Enemy state"
+        },
+        {
+          "fullName": "Target spotted recently",
+          "functionType": "Condition",
+          "name": "HasSpottedTargetWithin",
+          "sentence": "_PARAM0_ has spotted a target within the last _PARAM2_ seconds",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "BehaviorActivated"
+                  },
+                  "parameters": [
+                    "Object",
+                    "Behavior"
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "BuiltinCommonInstructions::CompareNumbers"
+                  },
+                  "parameters": [
+                    "TimeSinceSpotted",
+                    "<=",
+                    "Duration"
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetReturnBoolean"
+                  },
+                  "parameters": [
+                    "True"
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "supplementaryInformation": "EnemyAI::Enemy",
+              "type": "behavior"
+            },
+            {
+              "description": "Duration (in seconds)",
+              "name": "Duration",
+              "type": "expression",
+              "longDescription": "For example 1 to show a \"!\" during 1 second after the target is spotted."
+            }
+          ],
+          "objectGroups": [],
+          "description": "Check if the object has spotted a target within the last seconds (it started to chase or flee): show a \"!\" above it for a moment.",
           "group": "Enemy state"
         },
         {
@@ -20530,6 +20936,206 @@
           }
         },
         {
+          "fullName": "Activity",
+          "functionType": "StringExpression",
+          "name": "Activity",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetReturnString"
+                  },
+                  "parameters": [
+                    "\"\""
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [
+                {
+                  "type": {
+                    "value": "BehaviorActivated"
+                  },
+                  "parameters": [
+                    "Object",
+                    "Behavior"
+                  ]
+                }
+              ],
+              "actions": [
+                {
+                  "type": {
+                    "value": "SetReturnString"
+                  },
+                  "parameters": [
+                    "\"Idle\""
+                  ]
+                }
+              ],
+              "events": [
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "BuiltinCommonInstructions::CompareNumbers"
+                      },
+                      "parameters": [
+                        "ActualSpeed",
+                        ">",
+                        "max(8, WalkSpeed * SpeedFactor * 0.15)"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "inverted": true,
+                        "value": "StringVariable"
+                      },
+                      "parameters": [
+                        "State",
+                        "=",
+                        "\"Stunned\""
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetReturnString"
+                      },
+                      "parameters": [
+                        "\"Walk\""
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "BuiltinCommonInstructions::CompareNumbers"
+                      },
+                      "parameters": [
+                        "ActualSpeed",
+                        ">",
+                        "max(8, WalkSpeed * SpeedFactor * 0.15)"
+                      ]
+                    },
+                    {
+                      "type": {
+                        "inverted": true,
+                        "value": "StringVariable"
+                      },
+                      "parameters": [
+                        "State",
+                        "=",
+                        "\"Stunned\""
+                      ]
+                    },
+                    {
+                      "type": {
+                        "value": "BuiltinCommonInstructions::CompareNumbers"
+                      },
+                      "parameters": [
+                        "ActualSpeed",
+                        ">",
+                        "WalkSpeed * SpeedFactor * 1.2"
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetReturnString"
+                      },
+                      "parameters": [
+                        "\"Run\""
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "BooleanVariable"
+                      },
+                      "parameters": [
+                        "IsAttacking",
+                        "True",
+                        ""
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetReturnString"
+                      },
+                      "parameters": [
+                        "\"Attack\""
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "BuiltinCommonInstructions::Standard",
+                  "conditions": [
+                    {
+                      "type": {
+                        "value": "StringVariable"
+                      },
+                      "parameters": [
+                        "State",
+                        "=",
+                        "\"Stunned\""
+                      ]
+                    }
+                  ],
+                  "actions": [
+                    {
+                      "type": {
+                        "value": "SetReturnString"
+                      },
+                      "parameters": [
+                        "\"Stunned\""
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "supplementaryInformation": "",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "supplementaryInformation": "EnemyAI::Enemy",
+              "type": "behavior"
+            }
+          ],
+          "objectGroups": [],
+          "description": "What the object is doing, to use as the name of its animation: \"Stunned\", \"Attack\", \"Run\", \"Walk\" or \"Idle\" (the first one that is true, in this order). Give the animations of the object these names, and change the animation to this expression every frame. Empty while the behavior is deactivated: a dead enemy keeps its death animation.",
+          "group": "Enemy state",
+          "expressionType": {
+            "type": "string"
+          }
+        },
+        {
           "fullName": "Target X position",
           "functionType": "Expression",
           "name": "TargetX",
@@ -22941,6 +23547,14 @@
           "type": "Number",
           "label": "",
           "name": "UsesWallAvoidance",
+          "hidden": true,
+          "unit": "Dimensionless"
+        },
+        {
+          "value": "1000000",
+          "type": "Number",
+          "label": "",
+          "name": "TimeSinceSpotted",
           "hidden": true,
           "unit": "Dimensionless"
         },
