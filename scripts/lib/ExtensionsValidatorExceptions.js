@@ -554,6 +554,18 @@ const extensionsAllowedProperties = {
       runtimeSceneAllowedProperties: [],
       javaScriptObjectAllowedProperties: [],
     },
+    RectangleMovement: {
+      gdjsAllowedProperties: [
+        '__rectangleMovementExtension',
+        'RuntimeBehavior',
+        'InGameEditor',
+        'registerInGameEditorPostStepCallback',
+        'callbacksInGameEditorPostStep',
+      ],
+      gdjsEvtToolsAllowedProperties: ['input'],
+      runtimeSceneAllowedProperties: [],
+      javaScriptObjectAllowedProperties: [],
+    },
     RenderToSprite: {
       gdjsAllowedProperties: [
         '_renderToSprite',
