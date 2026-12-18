@@ -9,7 +9,7 @@
   "name": "MousePointerLock",
   "previewIconUrl": "https://resources.gdevelop-app.com/assets/Icons/Line Hero Pack/Master/SVG/Virtual Reality/Virtual Reality_360_rotate_vr_movement.svg",
   "shortDescription": "Lock and hide mouse pointer for unlimited movement (e.g., FPS mouse look).",
-  "version": "0.3.3",
+  "version": "0.4.0",
   "description": [
     "This behavior removes the limit on the distance the mouse can move and hides the cursor.",
     "",
@@ -63,6 +63,11 @@
       "name": "TouchSpeedFactor",
       "type": "number",
       "value": 2
+    },
+    {
+      "name": "IsFollowingTouch",
+      "type": "boolean",
+      "value": false
     }
   ],
   "eventsFunctions": [
@@ -79,6 +84,10 @@
             "    movementX = 0;",
             "    movementY = 0;",
             "    retried = false;",
+            "    hasBeenLocked = false;",
+            "    usesPromises = false;",
+            "    /** The browser refuses to lock the pointer for good (in a sandboxed frame, for example). */",
+            "    unavailable = false;",
             "    /**",
             "     * @type {gdjs.RuntimeGame}",
             "     */",
@@ -90,6 +99,7 @@
             "    constructor(game) {",
             "        this.game = game;",
             "        const canvas = game.getRenderer().getCanvas();",
+            "        this.unavailable = !canvas || !canvas.requestPointerLock;",
             "",
             "        canvas.addEventListener(\"pointermove\", event => {",
             "            if (!!document.pointerLockElement) {",
@@ -98,19 +108,54 @@
             "            }",
             "        }, false);",
             "",
-            "        document.addEventListener(\"pointerlockerror\", event => {",
+            "        document.addEventListener(\"pointerlockchange\", () => {",
+            "            if (!document.pointerLockElement) return;",
+            "            this.hasBeenLocked = true;",
+            "            this.unavailable = false;",
+            "        });",
+            "",
+            "        // Browsers that do not return a promise only tell about a refusal with this event: refused twice in a",
+            "        // row before ever giving the lock, it is taken as unavailable.",
+            "        document.addEventListener(\"pointerlockerror\", () => {",
+            "            if (this.usesPromises) return;",
             "            if (!this.retried) {",
-            "                canvas.requestPointerLock();",
             "                this.retried = true;",
+            "                canvas.requestPointerLock();",
+            "            } else if (!this.hasBeenLocked) {",
+            "                this.unavailable = true;",
             "            }",
             "        });",
             "    }",
             "",
             "    requestPointerLock() {",
             "        const canvas = this.game.getRenderer().getCanvas();",
-            "        if (canvas.requestPointerLock && !document.pointerLockElement) {",
-            "            this.retried = false;",
-            "            canvas.requestPointerLock({ unadjustedMovement: true });",
+            "        if (!canvas.requestPointerLock || document.pointerLockElement) return;",
+            "        this.retried = false;",
+            "        this.request(canvas, { unadjustedMovement: true });",
+            "    }",
+            "",
+            "    request(canvas, options) {",
+            "        let request;",
+            "        try {",
+            "            request = canvas.requestPointerLock(options);",
+            "        } catch (error) {",
+            "            this.onRequestFailed(canvas, error);",
+            "            return;",
+            "        }",
+            "        this.usesPromises = !!(request && request.catch);",
+            "        if (this.usesPromises) request.catch(error => this.onRequestFailed(canvas, error));",
+            "    }",
+            "",
+            "    onRequestFailed(canvas, error) {",
+            "        const name = error && error.name;",
+            "        if (name === \"NotSupportedError\" && !this.retried) {",
+            "            // The unadjusted movement is not supported on every platform.",
+            "            this.retried = true;",
+            "            this.request(canvas, undefined);",
+            "        } else if (name === \"SecurityError\" || name === \"WrongDocumentError\") {",
+            "            // A frame that is not allowed to lock the pointer (a sandboxed iframe, like embedded players).",
+            "            // Other refusals (no user gesture yet, just after leaving the lock) are temporary.",
+            "            this.unavailable = true;",
             "        }",
             "    }",
             "",
@@ -156,6 +201,7 @@
             "  extensionVariables.get(\"OldX\").disableSynchronization();",
             "  extensionVariables.get(\"OldY\").disableSynchronization();",
             "  extensionVariables.get(\"TouchSpeedFactor\").disableSynchronization();",
+            "  extensionVariables.get(\"IsFollowingTouch\").disableSynchronization();",
             "}"
           ],
           "parameterObjects": "",
@@ -247,6 +293,16 @@
           "conditions": [
             {
               "type": {
+                "value": "BooleanVariable"
+              },
+              "parameters": [
+                "IsFollowingTouch",
+                "True",
+                ""
+              ]
+            },
+            {
+              "type": {
                 "value": "HasTouchEnded"
               },
               "parameters": [
@@ -258,12 +314,12 @@
           "actions": [
             {
               "type": {
-                "value": "SetNumberVariable"
+                "value": "SetBooleanVariable"
               },
               "parameters": [
-                "TouchId",
-                "=",
-                "-1"
+                "IsFollowingTouch",
+                "False",
+                ""
               ]
             }
           ]
@@ -292,12 +348,12 @@
             },
             {
               "type": {
-                "value": "NumberVariable"
+                "value": "BooleanVariable"
               },
               "parameters": [
-                "TouchId",
-                "=",
-                "-1"
+                "IsFollowingTouch",
+                "False",
+                ""
               ]
             }
           ],
@@ -310,6 +366,16 @@
                 "TouchId",
                 "=",
                 "StartedTouchOrMouseId(0)"
+              ]
+            },
+            {
+              "type": {
+                "value": "SetBooleanVariable"
+              },
+              "parameters": [
+                "IsFollowingTouch",
+                "True",
+                ""
               ]
             },
             {
@@ -344,19 +410,37 @@
             "textG": 0,
             "textR": 0
           },
-          "comment": "Fingers are followed instead of locking the pointer, because mobile browsers give tiny pointer movements."
+          "comment": "Fingers are followed instead of locking the pointer, because mobile browsers give tiny pointer movements. Touch identifiers can be any number (iOS gives large negative ones): only the mouse (1) asks for the lock."
         },
         {
           "type": "BuiltinCommonInstructions::Standard",
           "conditions": [
             {
               "type": {
-                "value": "NumberVariable"
+                "value": "BuiltinCommonInstructions::Or"
               },
-              "parameters": [
-                "TouchId",
-                "<",
-                "2"
+              "parameters": [],
+              "subInstructions": [
+                {
+                  "type": {
+                    "value": "BooleanVariable"
+                  },
+                  "parameters": [
+                    "IsFollowingTouch",
+                    "False",
+                    ""
+                  ]
+                },
+                {
+                  "type": {
+                    "value": "NumberVariable"
+                  },
+                  "parameters": [
+                    "TouchId",
+                    "=",
+                    "1"
+                  ]
+                }
               ]
             }
           ],
@@ -365,9 +449,9 @@
             {
               "type": "BuiltinCommonInstructions::JsCode",
               "inlineCode": [
-                "const { handler } = gdjs._MousePointerLockExtension;\r",
-                "\r",
-                "handler.requestPointerLock();\r",
+                "const { handler } = gdjs._MousePointerLockExtension;",
+                "",
+                "handler.requestPointerLock();",
                 ""
               ],
               "parameterObjects": "",
@@ -393,12 +477,12 @@
           "actions": [
             {
               "type": {
-                "value": "SetNumberVariable"
+                "value": "SetBooleanVariable"
               },
               "parameters": [
-                "TouchId",
-                "=",
-                "-1"
+                "IsFollowingTouch",
+                "False",
+                ""
               ]
             }
           ]
@@ -432,12 +516,12 @@
           "conditions": [
             {
               "type": {
-                "value": "NumberVariable"
+                "value": "BooleanVariable"
               },
               "parameters": [
-                "TouchId",
-                ">=",
-                "0"
+                "IsFollowingTouch",
+                "True",
+                ""
               ]
             }
           ],
@@ -455,16 +539,6 @@
         {
           "type": "BuiltinCommonInstructions::Standard",
           "conditions": [
-            {
-              "type": {
-                "value": "NumberVariable"
-              },
-              "parameters": [
-                "TouchId",
-                "<",
-                "0"
-              ]
-            },
             {
               "type": {
                 "value": "MousePointerLock::isPointerActuallyLocked"
@@ -491,11 +565,11 @@
       "objectGroups": []
     },
     {
-      "description": "Check if the mouse pointer is actually locked.",
+      "description": "Check if the browser actually locked the mouse pointer. \"Pointer is locked\" is also true while a finger, or the mouse where the pointer cannot be locked, moves the camera: use this condition to know when the lock is lost (to pause the game, for example).",
       "fullName": "Pointer is actually locked",
       "functionType": "Condition",
       "name": "isPointerActuallyLocked",
-      "private": true,
+      "private": false,
       "sentence": "The mouse pointer actually is locked",
       "events": [
         {
@@ -505,6 +579,30 @@
             "const { handler } = gdjs._MousePointerLockExtension;\r",
             "\r",
             "eventsFunctionContext.returnValue = handler.isPointerLocked();\r",
+            ""
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ],
+      "parameters": [],
+      "objectGroups": []
+    },
+    {
+      "description": "Check if the browser refuses to lock the mouse pointer, for example in a frame of another website that does not allow it (like embedded players). The mouse then only moves the camera while a button is held: the game can offer to aim by dragging instead.",
+      "fullName": "Pointer lock is unavailable",
+      "functionType": "Condition",
+      "name": "isPointerLockUnavailable",
+      "private": false,
+      "sentence": "The mouse pointer cannot be locked",
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const { handler } = gdjs._MousePointerLockExtension;",
+            "",
+            "eventsFunctionContext.returnValue = handler.unavailable;",
             ""
           ],
           "parameterObjects": "",
@@ -528,22 +626,22 @@
           "conditions": [
             {
               "type": {
-                "inverted": true,
-                "value": "MousePointerLock::isPointerActuallyLocked"
+                "value": "BooleanVariable"
               },
               "parameters": [
-                "",
+                "IsFollowingTouch",
+                "True",
                 ""
               ]
             },
             {
               "type": {
-                "value": "NumberVariable"
+                "value": "MousePointerLock::isPointerActuallyLocked",
+                "inverted": true
               },
               "parameters": [
-                "TouchId",
-                ">=",
-                "0"
+                "",
+                ""
               ]
             }
           ],
@@ -563,12 +661,22 @@
           "conditions": [
             {
               "type": {
+                "value": "BooleanVariable"
+              },
+              "parameters": [
+                "IsFollowingTouch",
+                "True",
+                ""
+              ]
+            },
+            {
+              "type": {
                 "value": "NumberVariable"
               },
               "parameters": [
                 "TouchId",
-                ">=",
-                "2"
+                "!=",
+                "1"
               ]
             }
           ],
