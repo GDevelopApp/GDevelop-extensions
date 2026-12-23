@@ -1,0 +1,2444 @@
+{
+  "category": "Visual effect",
+  "dimension": "3D",
+  "extensionNamespace": "",
+  "fullName": "3D roads and rivers",
+  "gdevelopVersion": ">=5.5.222",
+  "helpPath": "",
+  "iconUrl": "data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz48IURPQ1RZUEUgc3ZnIFBVQkxJQyAiLS8vVzNDLy9EVEQgU1ZHIDEuMS8vRU4iICJodHRwOi8vd3d3LnczLm9yZy9HcmFwaGljcy9TVkcvMS4xL0RURC9zdmcxMS5kdGQiPjxzdmcgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiB4bWxuczp4bGluaz0iaHR0cDovL3d3dy53My5vcmcvMTk5OS94bGluayIgdmVyc2lvbj0iMS4xIiBpZD0ibWRpLXJvYWQtdmFyaWFudCIgd2lkdGg9IjI0IiBoZWlnaHQ9IjI0IiB2aWV3Qm94PSIwIDAgMjQgMjQiPjxwYXRoIGQ9Ik0xOC4xLDQuOEMxOCw0LjMgMTcuNiw0IDE3LjEsNEgxM0wxMy4yLDdIMTAuOEwxMSw0SDYuOEM2LjMsNCA1LjksNC40IDUuOCw0LjhMMy4xLDE4LjhDMywxOS40IDMuNSwyMCA0LjEsMjBIMTBMMTAuMywxNUgxMy43TDE0LDIwSDE5LjhDMjAuNCwyMCAyMC45LDE5LjQgMjAuOCwxOC44TDE4LjEsNC44TTEwLjQsMTNMMTAuNiw5SDEzLjJMMTMuNCwxM0gxMC40WiIgLz48L3N2Zz4=",
+  "name": "Road3D",
+  "previewIconUrl": "https://resources.gdevelop-app.com/assets/Icons/road-variant.svg",
+  "shortDescription": "Dirt or paved roads, guardrails and rivers following points, for 3D physics cars.",
+  "version": "0.1.0",
+  "description": [
+    "Roads, guardrails and rivers drawn along points:",
+    "",
+    "* **3D road**: dirt with wheel tracks, wetness and puddles reflecting the skybox, and paved sections. Give it the \"3D physics engine\" behavior (static) so that cars drive on it. Expressions give the distance along the road, the distance from its center, its height and its angle: useful to count laps, put a car back on the road or place things along it.",
+    "* **Guardrail**: follows a side of a road, on the sections you choose.",
+    "* **3D river**: water flowing down slopes, with foam on the banks and in the rapids.",
+    "",
+    "The edges of roads dissolve in the ground: put them on a 3D terrain that is flat across the road and slightly under it."
+  ],
+  "origin": {
+    "identifier": "Road3D",
+    "name": "gdevelop-extension-store"
+  },
+  "tags": [
+    "3d",
+    "road",
+    "car",
+    "river",
+    "racing"
+  ],
+  "authorIds": [],
+  "dependencies": [],
+  "globalVariables": [],
+  "sceneVariables": [],
+  "eventsFunctions": [
+    {
+      "fullName": "Define helper classes",
+      "functionType": "Action",
+      "name": "DefineHelperClasses",
+      "sentence": "Define helper classes JavaScript code",
+      "description": "Define helper classes JavaScript code.",
+      "private": true,
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "if (gdjs.__road3DExtension) {",
+            "    return;",
+            "}",
+            "",
+            "// Size of the inner area of the objects: instances are scaled from it.",
+            "const AREA_SIZE = 1000;",
+            "const AREA_DEPTH = 1000;",
+            "",
+            "const clamp = (value, min, max) => (value < min ? min : value > max ? max : value);",
+            "const smoothstep = (value, from, to) => {",
+            "    const t = clamp((value - from) / (to - from), 0, 1);",
+            "    return t * t * (3 - 2 * t);",
+            "};",
+            "",
+            "/**",
+            " * Replace parts of the shader code of a Three.js material, with an error if a part is missing",
+            " * (for example after an update of Three.js).",
+            " * @param {string} shaderCode",
+            " * @param {Array<[string, string]>} replacements The searched code and its replacement.",
+            " */",
+            "const patchShaderCode = (shaderCode, replacements) => {",
+            "    for (const [searchedCode, newCode] of replacements) {",
+            "        if (!shaderCode.includes(searchedCode)) {",
+            "            console.error(`Road3D: \"${searchedCode}\" was not found in the shader, which won't look as expected.`);",
+            "        }",
+            "        shaderCode = shaderCode.replace(searchedCode, newCode);",
+            "    }",
+            "    return shaderCode;",
+            "};",
+            "",
+            "/** @type {WeakMap<THREE.Texture, Map<string, THREE.Texture>>} */",
+            "const repeatedTextures = new WeakMap();",
+            "/**",
+            " * @param {gdjs.RuntimeGame} game",
+            " * @param {string} resourceName",
+            " * @param {boolean} isColor false for normal maps.",
+            " * @returns {THREE.Texture | null} The texture, repeated in both directions.",
+            " */",
+            "const getRepeatedTexture = (game, resourceName, isColor) => {",
+            "    if (!resourceName) return null;",
+            "    const source = game.getImageManager().getThreeTexture(resourceName);",
+            "    let textures = repeatedTextures.get(source);",
+            "    if (!textures) {",
+            "        textures = new Map();",
+            "        repeatedTextures.set(source, textures);",
+            "    }",
+            "    const key = isColor ? 'color' : 'normal';",
+            "    let texture = textures.get(key);",
+            "    if (!texture) {",
+            "        texture = source.clone();",
+            "        texture.colorSpace = isColor ? THREE.SRGBColorSpace : THREE.NoColorSpace;",
+            "        texture.wrapS = THREE.RepeatWrapping;",
+            "        texture.wrapT = THREE.RepeatWrapping;",
+            "        texture.minFilter = THREE.LinearMipmapLinearFilter;",
+            "        texture.generateMipmaps = true;",
+            "        texture.anisotropy = 8;",
+            "        texture.needsUpdate = true;",
+            "        textures.set(key, texture);",
+            "    }",
+            "    return texture;",
+            "};",
+            "",
+            "/** @type {THREE.DataTexture | null} */",
+            "let whiteTexture = null;",
+            "/** @returns {THREE.DataTexture} Used where no image is chosen. */",
+            "const getWhiteTexture = () => {",
+            "    if (!whiteTexture) {",
+            "        whiteTexture = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1, THREE.RGBAFormat);",
+            "        whiteTexture.needsUpdate = true;",
+            "    }",
+            "    return whiteTexture;",
+            "};",
+            "",
+            "/** @type {THREE.DataTexture | null} */",
+            "let noiseTexture = null;",
+            "/** @returns {THREE.DataTexture} A repeating smooth noise, used to break up the surface of roads. */",
+            "const getNoiseTexture = () => {",
+            "    if (noiseTexture) return noiseTexture;",
+            "    const size = 128;",
+            "    const values = new Float32Array(size * size);",
+            "    let seed = 7;",
+            "    const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;",
+            "    for (const [cells, weight] of [[4, 0.4], [8, 0.27], [16, 0.17], [32, 0.1], [64, 0.06]]) {",
+            "        const lattice = Array.from({ length: cells * cells }, random);",
+            "        const cellSize = size / cells;",
+            "        for (let y = 0; y < size; y++) {",
+            "            for (let x = 0; x < size; x++) {",
+            "                const i = Math.floor(x / cellSize);",
+            "                const j = Math.floor(y / cellSize);",
+            "                const fx = smoothstep(x / cellSize - i, 0, 1);",
+            "                const fy = smoothstep(y / cellSize - j, 0, 1);",
+            "                const at = (a, b) => lattice[((b + cells) % cells) * cells + ((a + cells) % cells)];",
+            "                const top = at(i, j) + fx * (at(i + 1, j) - at(i, j));",
+            "                const bottom = at(i, j + 1) + fx * (at(i + 1, j + 1) - at(i, j + 1));",
+            "                values[y * size + x] += weight * (top + fy * (bottom - top));",
+            "            }",
+            "        }",
+            "    }",
+            "    let min = Infinity;",
+            "    let max = -Infinity;",
+            "    for (const value of values) {",
+            "        min = Math.min(min, value);",
+            "        max = Math.max(max, value);",
+            "    }",
+            "    const data = new Uint8Array(size * size * 4);",
+            "    for (let index = 0; index < values.length; index++) {",
+            "        data.fill(Math.round(((values[index] - min) / (max - min)) * 255), index * 4, index * 4 + 4);",
+            "    }",
+            "    noiseTexture = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);",
+            "    noiseTexture.wrapS = THREE.RepeatWrapping;",
+            "    noiseTexture.wrapT = THREE.RepeatWrapping;",
+            "    noiseTexture.magFilter = THREE.LinearFilter;",
+            "    noiseTexture.minFilter = THREE.LinearMipmapLinearFilter;",
+            "    noiseTexture.generateMipmaps = true;",
+            "    noiseTexture.needsUpdate = true;",
+            "    return noiseTexture;",
+            "};",
+            "",
+            "/**",
+            " * A point of the center line, relative to the object position.",
+            " * @typedef {{x: number, y: number, z: number, wetness: number}} RoadPoint",
+            " */",
+            "",
+            "/**",
+            " * @param {string} text One point by line: `x;y;z` or `x;y;z;wetness`.",
+            " * @returns {RoadPoint[]}",
+            " */",
+            "const parsePoints = (text) => {",
+            "    const points = [];",
+            "    for (const line of text.split(/[\\n|]/)) {",
+            "        if (!line.trim()) continue;",
+            "        const [x, y, z = 0, wetness = 0] = line.split(';').map(parseFloat);",
+            "        if (!isFinite(x) || !isFinite(y)) {",
+            "            console.warn('A point of a 3D road is not valid (it must be written like x;y;z): ' + line);",
+            "            continue;",
+            "        }",
+            "        points.push({ x, y, z: z || 0, wetness: wetness || 0 });",
+            "    }",
+            "    return points;",
+            "};",
+            "",
+            "/**",
+            " * @param {string} text Ranges of distances separated by commas or new lines, like `0-500, 2000-2300`.",
+            " * @returns {Array<[number, number]>}",
+            " */",
+            "const parseSections = (text) =>",
+            "    text",
+            "        .split(/[\\n,]/)",
+            "        .map((range) => range.split('-').map(parseFloat))",
+            "        .filter((range) => range.length === 2 && isFinite(range[0]) && isFinite(range[1]))",
+            "        .map(([from, to]) => [from, to]);",
+            "",
+            "/** The center line of a road: a smooth curve going through points, measured in pixels. */",
+            "class RoadPath {",
+            "    /**",
+            "     * @param {RoadPoint[]} points",
+            "     * @param {boolean} isLoop",
+            "     * @param {number} spacing The distance between 2 samples of the curve, in pixels.",
+            "     */",
+            "    constructor(points, isLoop, spacing) {",
+            "        this.isLoop = isLoop;",
+            "        /** @type {Array<RoadPoint & {directionX: number, directionY: number}>} */",
+            "        this.samples = [];",
+            "        this.length = 0;",
+            "        this.spacing = spacing;",
+            "        if (points.length < 2) return;",
+            "        const fine = [];",
+            "        const spanCount = isLoop ? points.length : points.length - 1;",
+            "        const at = (index) =>",
+            "            isLoop ? points[(index + points.length) % points.length] : points[clamp(index, 0, points.length - 1)];",
+            "        const stepsBySpan = 8;",
+            "        for (let span = 0; span < spanCount; span++) {",
+            "            const [a, b, c, d] = [at(span - 1), at(span), at(span + 1), at(span + 2)];",
+            "            for (let step = 0; step < stepsBySpan; step++) {",
+            "                const t = step / stepsBySpan;",
+            "                const interpolate = (key) =>",
+            "                    0.5 *",
+            "                    (2 * b[key] +",
+            "                        (c[key] - a[key]) * t +",
+            "                        (2 * a[key] - 5 * b[key] + 4 * c[key] - d[key]) * t * t +",
+            "                        (3 * b[key] - a[key] - 3 * c[key] + d[key]) * t * t * t);",
+            "                fine.push({",
+            "                    x: interpolate('x'),",
+            "                    y: interpolate('y'),",
+            "                    z: interpolate('z'),",
+            "                    wetness: b.wetness + (c.wetness - b.wetness) * t,",
+            "                });",
+            "            }",
+            "        }",
+            "        fine.push({ ...at(spanCount) });",
+            "        const distances = [0];",
+            "        for (let index = 1; index < fine.length; index++) {",
+            "            const from = fine[index - 1];",
+            "            const to = fine[index];",
+            "            distances.push(distances[index - 1] + Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z));",
+            "        }",
+            "        this.length = distances[distances.length - 1];",
+            "        const segmentCount = Math.max(Math.round(this.length / spacing), 1);",
+            "        this.spacing = this.length / segmentCount;",
+            "        let index = 0;",
+            "        for (let segment = 0; segment <= segmentCount; segment++) {",
+            "            const distance = segment * this.spacing;",
+            "            while (index < distances.length - 2 && distances[index + 1] < distance) index++;",
+            "            const t = clamp((distance - distances[index]) / (distances[index + 1] - distances[index] || 1), 0, 1);",
+            "            const from = fine[index];",
+            "            const to = fine[index + 1];",
+            "            this.samples.push({",
+            "                x: from.x + (to.x - from.x) * t,",
+            "                y: from.y + (to.y - from.y) * t,",
+            "                z: from.z + (to.z - from.z) * t,",
+            "                wetness: clamp(from.wetness + (to.wetness - from.wetness) * t, 0, 1),",
+            "                directionX: 1,",
+            "                directionY: 0,",
+            "            });",
+            "        }",
+            "        const last = this.samples.length - 1;",
+            "        this.samples.forEach((sample, sampleIndex) => {",
+            "            const before = this.samples[sampleIndex > 0 ? sampleIndex - 1 : isLoop ? last - 1 : 0];",
+            "            const after = this.samples[sampleIndex < last ? sampleIndex + 1 : isLoop ? 1 : last];",
+            "            const size = Math.hypot(after.x - before.x, after.y - before.y) || 1;",
+            "            sample.directionX = (after.x - before.x) / size;",
+            "            sample.directionY = (after.y - before.y) / size;",
+            "        });",
+            "        this._buildCells();",
+            "    }",
+            "",
+            "    /** Samples are indexed in square cells, to find the nearest one without reading all of them. */",
+            "    _buildCells() {",
+            "        this.cellSize = Math.max(this.spacing * 8, 400);",
+            "        /** @type {Map<string, number[]>} */",
+            "        this.cells = new Map();",
+            "        for (let index = 0; index < this.samples.length - 1; index++) {",
+            "            const { x, y } = this.samples[index];",
+            "            const key = Math.floor(x / this.cellSize) + ';' + Math.floor(y / this.cellSize);",
+            "            const cell = this.cells.get(key);",
+            "            if (cell) cell.push(index);",
+            "            else this.cells.set(key, [index]);",
+            "        }",
+            "    }",
+            "",
+            "    wrap(distance) {",
+            "        if (this.length === 0) return 0;",
+            "        return this.isLoop",
+            "            ? ((distance % this.length) + this.length) % this.length",
+            "            : clamp(distance, 0, this.length);",
+            "    }",
+            "",
+            "    /**",
+            "     * @param {number} distance From the start of the road, in pixels.",
+            "     * @returns {RoadPoint & {directionX: number, directionY: number}}",
+            "     */",
+            "    getPointAt(distance) {",
+            "        if (this.samples.length === 0) return { x: 0, y: 0, z: 0, wetness: 0, directionX: 1, directionY: 0 };",
+            "        const position = this.wrap(distance) / this.spacing;",
+            "        const index = Math.min(Math.floor(position), this.samples.length - 2);",
+            "        const t = position - index;",
+            "        const from = this.samples[index];",
+            "        const to = this.samples[index + 1];",
+            "        const mix = (key) => from[key] + (to[key] - from[key]) * t;",
+            "        return {",
+            "            x: mix('x'),",
+            "            y: mix('y'),",
+            "            z: mix('z'),",
+            "            wetness: mix('wetness'),",
+            "            directionX: mix('directionX'),",
+            "            directionY: mix('directionY'),",
+            "        };",
+            "    }",
+            "",
+            "    /** @returns {boolean} True if the center of the road is closer than the given distance. */",
+            "    isNear(x, y, maxDistance) {",
+            "        const cellI = Math.floor(x / this.cellSize);",
+            "        const cellJ = Math.floor(y / this.cellSize);",
+            "        const reach = Math.ceil(maxDistance / this.cellSize);",
+            "        for (let j = cellJ - reach; j <= cellJ + reach; j++) {",
+            "            for (let i = cellI - reach; i <= cellI + reach; i++) {",
+            "                for (const index of this.cells.get(i + ';' + j) || []) {",
+            "                    const sample = this.samples[index];",
+            "                    const offsetX = x - sample.x;",
+            "                    const offsetY = y - sample.y;",
+            "                    // Samples are close to each other: no need to find the exact nearest point.",
+            "                    if (offsetX * offsetX + offsetY * offsetY < maxDistance * maxDistance) return true;",
+            "                }",
+            "            }",
+            "        }",
+            "        return false;",
+            "    }",
+            "",
+            "    /**",
+            "     * @returns {{distance: number, side: number, z: number, wetness: number}} The nearest point of the road:",
+            "     * its distance from the start, how far the position is from the center (positive on the right), its height.",
+            "     */",
+            "    findNearest(x, y) {",
+            "        const nearest = { distance: 0, side: Infinity, z: 0, wetness: 0 };",
+            "        if (this.samples.length < 2) return nearest;",
+            "        let bestSquare = Infinity;",
+            "        const tryCell = (indices) => {",
+            "            for (const index of indices) {",
+            "                const from = this.samples[index];",
+            "                const to = this.samples[index + 1];",
+            "                const dx = to.x - from.x;",
+            "                const dy = to.y - from.y;",
+            "                const t = clamp(((x - from.x) * dx + (y - from.y) * dy) / (dx * dx + dy * dy || 1), 0, 1);",
+            "                const offsetX = x - (from.x + dx * t);",
+            "                const offsetY = y - (from.y + dy * t);",
+            "                const square = offsetX * offsetX + offsetY * offsetY;",
+            "                if (square >= bestSquare) continue;",
+            "                bestSquare = square;",
+            "                nearest.distance = (index + t) * this.spacing;",
+            "                nearest.side = Math.sqrt(square) * (dx * offsetY - dy * offsetX < 0 ? -1 : 1);",
+            "                nearest.z = from.z + (to.z - from.z) * t;",
+            "                nearest.wetness = from.wetness + (to.wetness - from.wetness) * t;",
+            "            }",
+            "        };",
+            "        const cellI = Math.floor(x / this.cellSize);",
+            "        const cellJ = Math.floor(y / this.cellSize);",
+            "        for (let j = cellJ - 1; j <= cellJ + 1; j++) {",
+            "            for (let i = cellI - 1; i <= cellI + 1; i++) {",
+            "                const cell = this.cells.get(i + ';' + j);",
+            "                if (cell) tryCell(cell);",
+            "            }",
+            "        }",
+            "        // Far from the road, all of it is searched.",
+            "        if (bestSquare > this.cellSize * this.cellSize) tryCell(this.samples.keys());",
+            "        if (nearest.distance >= this.length && this.isLoop) nearest.distance -= this.length;",
+            "        return nearest;",
+            "    }",
+            "}",
+            "",
+            "/** Reads the triangles of a geometry as fractions of the object box, like physics and navigation need them. */",
+            "const toSurfaceTriangles = (object, positions, indices) => {",
+            "    const width = object.getWidth() || 1;",
+            "    const height = object.getHeight() || 1;",
+            "    const depth = object.getDepth() || 1;",
+            "    const relativePositions = new Float32Array(positions.length);",
+            "    for (let index = 0; index < positions.length; index += 3) {",
+            "        relativePositions[index] = positions[index] / width;",
+            "        relativePositions[index + 1] = positions[index + 1] / height;",
+            "        relativePositions[index + 2] = positions[index + 2] / depth;",
+            "    }",
+            "    return { positions: relativePositions, indices };",
+            "};",
+            "",
+            "/** Common parts of the objects drawn along a road: a group in scene pixels, meshes and a surface for physics. */",
+            "class RoadsideObject {",
+            "    /** @param {gdjs.CustomRuntimeObject3D} object */",
+            "    constructor(object) {",
+            "        this.object = object;",
+            "        this.group = new THREE.Group();",
+            "        object.get3DRendererObject().add(this.group);",
+            "        /** @type {THREE.Mesh[]} */",
+            "        this.meshes = [];",
+            "        this.version = 0;",
+            "        this.positions = new Float32Array(0);",
+            "        this.indices = new Uint32Array(0);",
+            "        /** @type {gdjs.Surface} */",
+            "        this.surface = {",
+            "            getVersion: () => this.version,",
+            "            getChangedArea: () => null,",
+            "            getTriangles: () => toSurfaceTriangles(this.object, this.positions, this.indices),",
+            "            getHeightField: () => null,",
+            "        };",
+            "        if (typeof object.setSurface === 'function') object.setSurface(this.surface);",
+            "    }",
+            "",
+            "    /** The object is scaled from its inner area: the group is scaled back to be in pixels. */",
+            "    updateScale() {",
+            "        const { object } = this;",
+            "        this.group.scale.set(",
+            "            AREA_SIZE / (object.getWidth() || 1),",
+            "            AREA_SIZE / (object.getHeight() || 1),",
+            "            AREA_DEPTH / (object.getDepth() || 1)",
+            "        );",
+            "        const sizeKey = object.getWidth() + '|' + object.getHeight() + '|' + object.getDepth();",
+            "        if (sizeKey !== this.sizeKey) {",
+            "            this.sizeKey = sizeKey;",
+            "            this.version++;",
+            "        }",
+            "    }",
+            "",
+            "    disposeMeshes() {",
+            "        for (const mesh of this.meshes) {",
+            "            mesh.removeFromParent();",
+            "            mesh.geometry.dispose();",
+            "        }",
+            "        this.meshes.length = 0;",
+            "    }",
+            "",
+            "    dispose() {",
+            "        this.disposeMeshes();",
+            "        this.material.dispose();",
+            "        this.group.removeFromParent();",
+            "    }",
+            "}",
+            "",
+            "// Lateral positions of the vertices, from the center (0) to the edges (1).",
+            "const HALF_PROFILE = [0, 0.09, 0.17, 0.25, 0.33, 0.42, 0.55, 0.72, 0.88, 1];",
+            "const PROFILE = [...HALF_PROFILE.slice(1).reverse().map((side) => -side), ...HALF_PROFILE];",
+            "const SEGMENTS_BY_MESH = 40;",
+            "",
+            "const roadVertexDeclarations = `",
+            "attribute vec4 road;",
+            "varying vec4 vRoad;",
+            "varying vec2 vRoadWorld;",
+            "`;",
+            "const roadFragmentDeclarations = `",
+            "uniform sampler2D roadNoise;",
+            "uniform sampler2D roadMap;",
+            "uniform sampler2D roadPavedMap;",
+            "uniform vec4 roadShape; // Half width, texture size, track offset, edge softness (pixels).",
+            "uniform vec3 roadPavedColor;",
+            "uniform float roadWetness;",
+            "uniform float roadPuddles;",
+            "varying vec4 vRoad; // Side offset, distance, wetness, paved.",
+            "varying vec2 vRoadWorld;",
+            "float roadWater = 0.0;",
+            "float roadPuddle = 0.0;",
+            "`;",
+            "const roadColorCode = `",
+            "{",
+            "  float side = abs(vRoad.x);",
+            "  vec2 uv = vRoad.xy / roadShape.y;",
+            "  float broad = texture2D(roadNoise, vRoadWorld / 2300.0).r;",
+            "  float medium = texture2D(roadNoise, vRoadWorld / 520.0).g;",
+            "  float fine = texture2D(roadNoise, vRoadWorld / 90.0).b;",
+            "  // Two scales of the same texture, so that its repetition isn't seen.",
+            "  vec3 near = texture2D(roadMap, uv).rgb;",
+            "  vec3 far = texture2D(roadMap, uv.yx * 0.23 + 0.37).rgb;",
+            "  vec3 dirt = mix(near, far, 0.35);",
+            "  // Tyres polish two tracks, and push the loose stones on their sides.",
+            "  float track = exp(-pow((side - roadShape.z + (medium - 0.5) * 9.0) / (roadShape.z * 0.42), 2.0));",
+            "  dirt *= mix(1.1, 0.8, track) * (0.8 + 0.4 * broad);",
+            "  dirt = mix(dirt, dirt * 1.3 + 0.015, smoothstep(0.62, 0.9, fine) * (1.0 - track) * 0.6);",
+            "  vec3 paved = mix(texture2D(roadPavedMap, uv).rgb, texture2D(roadPavedMap, uv.yx * 0.31).rgb, 0.4);",
+            "  paved *= roadPavedColor * (0.86 + 0.3 * broad) * mix(1.0, 0.86, track);",
+            "  float isPaved = smoothstep(0.35, 0.65, vRoad.w + (medium - 0.5) * 0.25);",
+            "  vec3 surface = mix(dirt, paved, isPaved);",
+            "",
+            "  roadWater = clamp(vRoad.z * roadWetness * (0.75 + 0.7 * track) + (broad - 0.5) * 0.35 * step(0.01, roadWetness * vRoad.z), 0.0, 1.0);",
+            "  roadWater *= mix(1.0, 0.35, isPaved);",
+            "  // Water stays in the lowest parts of the tracks.",
+            "  roadPuddle = smoothstep(1.02, 1.16, roadWater * roadPuddles + 0.62 * track * roadPuddles + 0.55 * medium) * smoothstep(0.25, 0.5, roadWater);",
+            "  surface *= mix(vec3(1.0), vec3(0.42, 0.38, 0.35), smoothstep(0.1, 0.8, roadWater));",
+            "  surface *= mix(1.0, 0.45, roadPuddle);",
+            "  diffuseColor.rgb *= surface;",
+            "",
+            "  // The edges dissolve in the ground.",
+            "  float edge = (roadShape.x - side) / max(roadShape.w, 0.001);",
+            "  diffuseColor.a *= smoothstep(0.0, 1.0, edge * 1.6 - (0.55 * medium + 0.45 * fine) * 0.9);",
+            "}",
+            "`;",
+            "const roadRoughnessCode = `",
+            "roughnessFactor = mix(roughnessFactor, 0.42, smoothstep(0.35, 0.95, roadWater));",
+            "roughnessFactor = mix(roughnessFactor, 0.04, roadPuddle);",
+            "`;",
+            "const roadNormalCode = `",
+            "#ifdef USE_NORMALMAP",
+            "normal = normalize(mix(normal, nonPerturbedNormal, roadPuddle * 0.97));",
+            "#endif",
+            "`;",
+            "",
+            "/** The road of a Road object. */",
+            "class Road extends RoadsideObject {",
+            "    /** @param {gdjs.CustomRuntimeObject3D} object */",
+            "    constructor(object) {",
+            "        super(object);",
+            "        this.uniforms = {",
+            "            roadNoise: { value: getNoiseTexture() },",
+            "            roadMap: { value: null },",
+            "            roadPavedMap: { value: null },",
+            "            roadShape: { value: new THREE.Vector4(1, 1, 1, 1) },",
+            "            roadPavedColor: { value: new THREE.Color(1, 1, 1) },",
+            "            roadWetness: { value: 0 },",
+            "            roadPuddles: { value: 0 },",
+            "        };",
+            "        this.material = new THREE.MeshStandardMaterial({ roughness: 0.95, metalness: 0, transparent: true });",
+            "        this.material.onBeforeCompile = (shader) => {",
+            "            Object.assign(shader.uniforms, this.uniforms);",
+            "            shader.vertexShader = patchShaderCode(shader.vertexShader, [",
+            "                ['#include <common>', '#include <common>\\n' + roadVertexDeclarations],",
+            "                ['#include <begin_vertex>', '#include <begin_vertex>\\nvRoad = road;\\nvRoadWorld = position.xy;'],",
+            "            ]);",
+            "            shader.fragmentShader = patchShaderCode(shader.fragmentShader, [",
+            "                ['#include <common>', '#include <common>\\n' + roadFragmentDeclarations],",
+            "                ['#include <map_fragment>', roadColorCode],",
+            "                ['#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\\n' + roadRoughnessCode],",
+            "                ['#include <normal_fragment_maps>', '#include <normal_fragment_maps>\\n' + roadNormalCode],",
+            "            ]);",
+            "        };",
+            "        this.material.customProgramCacheKey = () => 'Road3D';",
+            "        // Lets plants of the \"3D terrain\" extension grow around the road only.",
+            "        object.coversPoint = (x, y, margin) =>",
+            "            !!this.path && this.path.isNear(x - object.getX(), y - object.getY(), object._getRoadWidth() / 2 + margin);",
+            "        this.updateFromProperties();",
+            "    }",
+            "",
+            "    updateFromProperties() {",
+            "        const { object, uniforms, material } = this;",
+            "        const game = object.getRuntimeScene().getGame();",
+            "        const isLoop = object._getIsLoop();",
+            "        const shapeKey = [",
+            "            object._getPoints(), isLoop, object._getRoadWidth(), object._getSegmentLength(), object._getRutDepth(),",
+            "            object._getEdgeDrop(), object._getPavedSections(), object._getTextureSize(),",
+            "        ].join('#');",
+            "        if (shapeKey !== this.shapeKey) {",
+            "            this.shapeKey = shapeKey;",
+            "            this.path = new RoadPath(parsePoints(object._getPoints()), isLoop, Math.max(object._getSegmentLength(), 5));",
+            "            this.pavedSections = parseSections(object._getPavedSections());",
+            "            this.rebuild();",
+            "        }",
+            "        uniforms.roadMap.value = getRepeatedTexture(game, object._getTexture(), true) || getWhiteTexture();",
+            "        uniforms.roadPavedMap.value =",
+            "            getRepeatedTexture(game, object._getPavedTexture(), true) || uniforms.roadMap.value;",
+            "        const halfWidth = object._getRoadWidth() / 2;",
+            "        uniforms.roadShape.value.set(",
+            "            halfWidth,",
+            "            Math.max(object._getTextureSize(), 1),",
+            "            Math.max(object._getTrackOffset(), 1),",
+            "            Math.max(object._getEdgeSoftness(), 0.01)",
+            "        );",
+            "        uniforms.roadPavedColor.value.set(gdjs.rgbOrHexStringToNumber(object._getPavedColor()));",
+            "        uniforms.roadWetness.value = clamp(object._getWetness(), 0, 1);",
+            "        uniforms.roadPuddles.value = clamp(object._getPuddles(), 0, 1);",
+            "        material.color.set(gdjs.rgbOrHexStringToNumber(object._getColor()));",
+            "        const normalMap = getRepeatedTexture(game, object._getNormalMap(), false);",
+            "        if (!!normalMap !== !!material.normalMap) material.needsUpdate = true;",
+            "        material.normalMap = normalMap;",
+            "    }",
+            "",
+            "    getPavedAmount(distance) {",
+            "        const fade = 60;",
+            "        let amount = 0;",
+            "        for (const [from, to] of this.pavedSections) {",
+            "            const start = from <= 0 ? 1 : smoothstep(distance, from - fade, from + fade);",
+            "            const end = to >= this.path.length ? 1 : 1 - smoothstep(distance, to - fade, to + fade);",
+            "            amount = Math.max(amount, start * end);",
+            "        }",
+            "        return amount;",
+            "    }",
+            "",
+            "    rebuild() {",
+            "        this.disposeMeshes();",
+            "        this.version++;",
+            "        const { object, path } = this;",
+            "        const { samples } = path;",
+            "        if (samples.length < 2) {",
+            "            this.positions = new Float32Array(0);",
+            "            this.indices = new Uint32Array(0);",
+            "            return;",
+            "        }",
+            "        const columns = PROFILE.length;",
+            "        const halfWidth = object._getRoadWidth() / 2;",
+            "        const trackOffset = Math.max(object._getTrackOffset(), 1);",
+            "        const rutDepth = object._getRutDepth();",
+            "        const edgeDrop = object._getEdgeDrop();",
+            "        const textureSize = Math.max(object._getTextureSize(), 1);",
+            "        const positions = new Float32Array(samples.length * columns * 3);",
+            "        const roads = new Float32Array(samples.length * columns * 4);",
+            "        const uvs = new Float32Array(samples.length * columns * 2);",
+            "        samples.forEach((sample, row) => {",
+            "            const distance = row * path.spacing;",
+            "            const paved = this.getPavedAmount(distance);",
+            "            for (let column = 0; column < columns; column++) {",
+            "                const vertex = row * columns + column;",
+            "                const side = PROFILE[column] * halfWidth;",
+            "                const rut = (Math.abs(side) - trackOffset) / (trackOffset * 0.4);",
+            "                const roughness = 0.75 + 0.25 * Math.sin(distance * 0.013 + column) * Math.sin(distance * 0.0047);",
+            "                const depth =",
+            "                    rutDepth * (1 - paved) * roughness * Math.exp(-rut * rut) +",
+            "                    edgeDrop * smoothstep(Math.abs(PROFILE[column]), 0.68, 1);",
+            "                positions[vertex * 3] = sample.x - sample.directionY * side;",
+            "                positions[vertex * 3 + 1] = sample.y + sample.directionX * side;",
+            "                positions[vertex * 3 + 2] = sample.z - depth;",
+            "                roads.set([side, distance, sample.wetness, paved], vertex * 4);",
+            "                uvs.set([side / textureSize, distance / textureSize], vertex * 2);",
+            "            }",
+            "        });",
+            "        this.positions = positions;",
+            "        const indices = [];",
+            "        for (let row = 0; row < samples.length - 1; row++) {",
+            "            for (let column = 0; column < columns - 1; column++) {",
+            "                const a = row * columns + column;",
+            "                const b = a + 1;",
+            "                const c = a + columns;",
+            "                const d = c + 1;",
+            "                indices.push(a, c, b, b, c, d);",
+            "            }",
+            "        }",
+            "        this.indices = new Uint32Array(indices);",
+            "",
+            "        const whole = new THREE.BufferGeometry();",
+            "        whole.setAttribute('position', new THREE.BufferAttribute(positions, 3));",
+            "        whole.setIndex(new THREE.BufferAttribute(this.indices, 1));",
+            "        whole.computeVertexNormals();",
+            "        const normals = whole.attributes.normal.array;",
+            "        whole.dispose();",
+            "        // Cut in parts, hidden when they are out of the screen.",
+            "        for (let firstRow = 0; firstRow < samples.length - 1; firstRow += SEGMENTS_BY_MESH) {",
+            "            const rows = Math.min(SEGMENTS_BY_MESH, samples.length - 1 - firstRow);",
+            "            const firstVertex = firstRow * columns;",
+            "            const vertexCount = (rows + 1) * columns;",
+            "            const part = (array, itemSize) =>",
+            "                new THREE.BufferAttribute(array.slice(firstVertex * itemSize, (firstVertex + vertexCount) * itemSize), itemSize);",
+            "            const geometry = new THREE.BufferGeometry();",
+            "            geometry.setAttribute('position', part(positions, 3));",
+            "            geometry.setAttribute('normal', part(normals, 3));",
+            "            geometry.setAttribute('road', part(roads, 4));",
+            "            geometry.setAttribute('uv', part(uvs, 2));",
+            "            geometry.setIndex(indices.slice(0, rows * (columns - 1) * 6));",
+            "            geometry.computeBoundingSphere();",
+            "            const mesh = new THREE.Mesh(geometry, this.material);",
+            "            mesh.receiveShadow = true;",
+            "            // Drawn before other transparent objects (water, particles) and after the ground.",
+            "            mesh.renderOrder = -10;",
+            "            this.group.add(mesh);",
+            "            this.meshes.push(mesh);",
+            "        }",
+            "    }",
+            "",
+            "    findNearest(x, y) {",
+            "        return this.path.findNearest(x - this.object.getX(), y - this.object.getY());",
+            "    }",
+            "",
+            "    getPointAt(distance) {",
+            "        return this.path.getPointAt(distance);",
+            "    }",
+            "}",
+            "",
+            "/**",
+            " * The profile of a W-beam: how far the metal comes out (pixels at a height of 1) by height.",
+            " */",
+            "const BEAM_PROFILE = [[0, 0.02], [0.12, 0.16], [0.3, 0.2], [0.42, 0.04], [0.58, 0.04], [0.7, 0.2], [0.88, 0.16], [1, 0.02]];",
+            "",
+            "/** The guardrail of a RoadBarrier object. */",
+            "class Barrier extends RoadsideObject {",
+            "    /** @param {gdjs.CustomRuntimeObject3D} object */",
+            "    constructor(object) {",
+            "        super(object);",
+            "        this.material = new THREE.MeshStandardMaterial({ roughness: 0.6, metalness: 0, side: THREE.DoubleSide, vertexColors: true });",
+            "        this.updateFromProperties();",
+            "    }",
+            "",
+            "    /** @returns {Road | null} */",
+            "    findRoad() {",
+            "        const name = this.object._getRoadObject();",
+            "        const candidates = this.object.getRuntimeScene().getAdhocListOfAllInstances();",
+            "        for (const candidate of candidates) {",
+            "            if (candidate.__road3D && (!name || candidate.getName() === name)) return candidate.__road3D;",
+            "        }",
+            "        return null;",
+            "    }",
+            "",
+            "    updateFromProperties() {",
+            "        this.builtFrom = '';",
+            "        const map = getRepeatedTexture(this.object.getRuntimeScene().getGame(), this.object._getTexture(), true);",
+            "        if (!!map !== !!this.material.map) this.material.needsUpdate = true;",
+            "        this.material.map = map;",
+            "        this.update();",
+            "    }",
+            "",
+            "    update() {",
+            "        this.updateScale();",
+            "        const road = this.findRoad();",
+            "        const { object } = this;",
+            "        const builtFrom = road",
+            "            ? [road.version, road.object.getX(), road.object.getY(), road.object.getZ(), object.getX(), object.getY(), object.getZ(),",
+            "                object._getSections(), object._getSideOffset(), object._getRailHeight(), object._getPostSpacing(), object._getPostHeight(), object._getColor()].join('|')",
+            "            : 'none';",
+            "        if (builtFrom === this.builtFrom) return;",
+            "        this.builtFrom = builtFrom;",
+            "        this.rebuild(road);",
+            "    }",
+            "",
+            "    /** @param {Road | null} road */",
+            "    rebuild(road) {",
+            "        this.disposeMeshes();",
+            "        this.version++;",
+            "        this.positions = new Float32Array(0);",
+            "        this.indices = new Uint32Array(0);",
+            "        if (!road) return;",
+            "        const { object } = this;",
+            "        const wallPositions = [];",
+            "        const wallIndices = [];",
+            "        const railHeight = Math.max(object._getRailHeight(), 1);",
+            "        const postHeight = Math.max(object._getPostHeight(), railHeight);",
+            "        const postSpacing = Math.max(object._getPostSpacing(), 5);",
+            "        const color = new THREE.Color(gdjs.rgbOrHexStringToNumber(object._getColor()));",
+            "        const originX = road.object.getX() - object.getX();",
+            "        const originY = road.object.getY() - object.getY();",
+            "        const originZ = road.object.getZ() - object.getZ();",
+            "        for (const line of object._getSections().split(/[\\n|]/)) {",
+            "            const [from, to, side = 1, offset = 0] = line.split(';').map(parseFloat);",
+            "            if (!isFinite(from) || !isFinite(to)) continue;",
+            "            const run = to > from ? to - from : to - from + road.path.length;",
+            "            const bayCount = Math.max(Math.round(run / postSpacing), 1);",
+            "            const positions = [];",
+            "            const normals = [];",
+            "            const uvs = [];",
+            "            const colors = [];",
+            "            const indices = [];",
+            "            const addVertex = (x, y, z, nx, ny, nz, u, v, shade) => {",
+            "                positions.push(x, y, z);",
+            "                normals.push(nx, ny, nz);",
+            "                uvs.push(u, v);",
+            "                colors.push(color.r * shade, color.g * shade, color.b * shade);",
+            "                return positions.length / 3 - 1;",
+            "            };",
+            "            const sideSign = side < 0 ? -1 : 1;",
+            "            const sideOffset = offset || object._getSideOffset();",
+            "            const railBottom = postHeight - railHeight;",
+            "            for (let bay = 0; bay <= bayCount; bay++) {",
+            "                const distance = from + (run * bay) / bayCount;",
+            "                const point = road.getPointAt(distance);",
+            "                // The right of the road, away from its center.",
+            "                const outX = -point.directionY * sideSign;",
+            "                const outY = point.directionX * sideSign;",
+            "                const x = originX + point.x + outX * sideOffset;",
+            "                const y = originY + point.y + outY * sideOffset;",
+            "                const z = originZ + point.z - road.object._getEdgeDrop();",
+            "                // Ends of the rail go down to the ground.",
+            "                const flare = bay === 0 || bay === bayCount ? 0.45 : 1;",
+            "                const firstVertex = positions.length / 3;",
+            "                for (const [height, depth] of BEAM_PROFILE) {",
+            "                    const out = depth * railHeight;",
+            "                    addVertex(",
+            "                        x - outX * out, y - outY * out, z + (railBottom + height * railHeight) * flare,",
+            "                        -outX, -outY, height < 0.5 ? -0.3 : 0.5,",
+            "                        distance / 160, height, 1",
+            "                    );",
+            "                }",
+            "                const wallVertex = wallPositions.length / 3;",
+            "                wallPositions.push(x, y, z - 10, x, y, z + postHeight * 1.6);",
+            "                if (bay > 0) {",
+            "                    const size = BEAM_PROFILE.length;",
+            "                    for (let k = 0; k < size - 1; k++) {",
+            "                        const a = this._previousFirstVertex + k;",
+            "                        const b = firstVertex + k;",
+            "                        indices.push(a, b, a + 1, a + 1, b, b + 1);",
+            "                    }",
+            "                    const [a, b, c, d] = [wallVertex - 2, wallVertex, wallVertex - 1, wallVertex + 1];",
+            "                    // Cars are stopped from both sides.",
+            "                    wallIndices.push(a, b, c, c, b, d, a, c, b, c, d, b);",
+            "                }",
+            "                this._previousFirstVertex = firstVertex;",
+            "                // A square post behind the rail.",
+            "                const half = railHeight * 0.16;",
+            "                const postX = x + outX * half * 1.6;",
+            "                const postY = y + outY * half * 1.6;",
+            "                const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]];",
+            "                for (let face = 0; face < 4; face++) {",
+            "                    const [a, b] = [corners[face], corners[(face + 1) % 4]];",
+            "                    const place = ([u, v]) => [",
+            "                        postX + (outX * v - outY * u) * half,",
+            "                        postY + (outY * v + outX * u) * half,",
+            "                    ];",
+            "                    const [ax, ay] = place(a);",
+            "                    const [bx, by] = place(b);",
+            "                    const nx = (ax + bx) / 2 - postX;",
+            "                    const ny = (ay + by) / 2 - postY;",
+            "                    const size = Math.hypot(nx, ny) || 1;",
+            "                    const first = positions.length / 3;",
+            "                    for (const [px, py, u] of [[ax, ay, 0], [bx, by, 0.05]]) {",
+            "                        addVertex(px, py, z - 12, nx / size, ny / size, 0, u, 0.4, 0.5);",
+            "                        addVertex(px, py, z + postHeight * flare, nx / size, ny / size, 0, u, 0.6, 0.8);",
+            "                    }",
+            "                    indices.push(first, first + 2, first + 1, first + 1, first + 2, first + 3);",
+            "                }",
+            "            }",
+            "            const geometry = new THREE.BufferGeometry();",
+            "            geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));",
+            "            geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));",
+            "            geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));",
+            "            geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));",
+            "            geometry.setIndex(indices);",
+            "            geometry.computeBoundingSphere();",
+            "            const mesh = new THREE.Mesh(geometry, this.material);",
+            "            mesh.castShadow = object._getCastShadow();",
+            "            mesh.receiveShadow = true;",
+            "            this.group.add(mesh);",
+            "            this.meshes.push(mesh);",
+            "        }",
+            "        this.positions = new Float32Array(wallPositions);",
+            "        this.indices = new Uint32Array(wallIndices);",
+            "    }",
+            "}",
+            "",
+            "const riverFragmentDeclarations = `",
+            "uniform sampler2D roadNoise;",
+            "uniform sampler2D riverNormalMap;",
+            "uniform vec4 riverShape; // Texture size, flow offset, foam, edge softness.",
+            "uniform vec3 riverFoamColor;",
+            "varying vec4 vRoad; // Side offset, distance, half width, slope.",
+            "varying vec2 vRoadWorld;",
+            "float riverFoam = 0.0;",
+            "`;",
+            "const riverColorCode = `",
+            "{",
+            "  float edge = vRoad.z - abs(vRoad.x);",
+            "  vec2 uv = vRoad.xy / riverShape.x;",
+            "  float streaks = texture2D(roadNoise, vec2(uv.x * 0.9, uv.y * 0.16 - riverShape.y * 0.16)).r;",
+            "  float ripples = texture2D(roadNoise, vec2(uv.x * 2.7 + 0.3, uv.y * 0.8 - riverShape.y * 0.8)).g;",
+            "  float shore = 1.0 - smoothstep(0.0, riverShape.w * 1.6, edge);",
+            "  riverFoam = smoothstep(0.62, 0.95, 0.55 * streaks + 0.45 * ripples + 0.32 * shore + 0.9 * min(vRoad.w, 0.35)) * riverShape.z;",
+            "  diffuseColor.rgb = mix(diffuseColor.rgb, riverFoamColor, riverFoam);",
+            "  diffuseColor.a = mix(diffuseColor.a, 1.0, riverFoam) * smoothstep(0.0, riverShape.w, edge + (ripples - 0.5) * riverShape.w * 0.7);",
+            "}",
+            "`;",
+            "const riverNormalCode = `",
+            "{",
+            "  vec2 uv = vRoad.xy / riverShape.x;",
+            "  vec3 a = texture2D(riverNormalMap, vec2(uv.x, uv.y - riverShape.y)).xyz * 2.0 - 1.0;",
+            "  vec3 b = texture2D(riverNormalMap, vec2(uv.x * 1.9 + 0.4, uv.y * 1.7 - riverShape.y * 1.3)).xyz * 2.0 - 1.0;",
+            "  vec2 tilt = (a.xy + b.xy) * 0.35 * (1.0 - riverFoam * 0.6);",
+            "  normal = normalize(normal + (viewMatrix * vec4(tilt.x, tilt.y, 0.0, 0.0)).xyz);",
+            "}",
+            "`;",
+            "const RIVER_PROFILE = [-1, -0.8, -0.4, 0, 0.4, 0.8, 1];",
+            "",
+            "/** The water of a River object: it flows from the first point to the last one. */",
+            "class River {",
+            "    /** @param {gdjs.CustomRuntimeObject3D} object */",
+            "    constructor(object) {",
+            "        this.object = object;",
+            "        this.group = new THREE.Group();",
+            "        object.get3DRendererObject().add(this.group);",
+            "        /** @type {THREE.Mesh[]} */",
+            "        this.meshes = [];",
+            "        this.uniforms = {",
+            "            roadNoise: { value: getNoiseTexture() },",
+            "            riverNormalMap: { value: null },",
+            "            riverShape: { value: new THREE.Vector4(300, 0, 1, 30) },",
+            "            riverFoamColor: { value: new THREE.Color(1, 1, 1) },",
+            "        };",
+            "        this.material = new THREE.MeshStandardMaterial({ roughness: 0.12, metalness: 0, transparent: true, depthWrite: false });",
+            "        this.material.onBeforeCompile = (shader) => {",
+            "            Object.assign(shader.uniforms, this.uniforms);",
+            "            shader.vertexShader = patchShaderCode(shader.vertexShader, [",
+            "                ['#include <common>', '#include <common>\\n' + roadVertexDeclarations],",
+            "                ['#include <begin_vertex>', '#include <begin_vertex>\\nvRoad = road;\\nvRoadWorld = position.xy;'],",
+            "            ]);",
+            "            shader.fragmentShader = patchShaderCode(shader.fragmentShader, [",
+            "                ['#include <common>', '#include <common>\\n' + riverFragmentDeclarations],",
+            "                ['#include <map_fragment>', riverColorCode],",
+            "                ['#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\\nroughnessFactor = mix(roughnessFactor, 0.9, riverFoam);'],",
+            "                ['#include <normal_fragment_maps>', '#include <normal_fragment_maps>\\n' + riverNormalCode],",
+            "            ]);",
+            "        };",
+            "        this.material.customProgramCacheKey = () => 'Road3DRiver';",
+            "        this.updateFromProperties();",
+            "    }",
+            "",
+            "    updateFromProperties() {",
+            "        const { object, uniforms, material } = this;",
+            "        const shapeKey = object._getPoints() + '#' + object._getSegmentLength() + '#' + object._getWidthFactor();",
+            "        if (shapeKey !== this.shapeKey) {",
+            "            this.shapeKey = shapeKey;",
+            "            this.rebuild();",
+            "        }",
+            "        uniforms.riverNormalMap.value =",
+            "            getRepeatedTexture(object.getRuntimeScene().getGame(), object._getNormalMap(), false) || getNoiseTexture();",
+            "        uniforms.riverShape.value.x = Math.max(object._getTextureSize(), 1);",
+            "        uniforms.riverShape.value.z = clamp(object._getFoam(), 0, 1);",
+            "        uniforms.riverShape.value.w = Math.max(object._getEdgeSoftness(), 1);",
+            "        uniforms.riverFoamColor.value.set(gdjs.rgbOrHexStringToNumber(object._getFoamColor()));",
+            "        material.color.set(gdjs.rgbOrHexStringToNumber(object._getColor()));",
+            "        material.opacity = clamp(object._getOpacityRatio(), 0, 1);",
+            "    }",
+            "",
+            "    rebuild() {",
+            "        const { object } = this;",
+            "        for (const mesh of this.meshes) {",
+            "            mesh.removeFromParent();",
+            "            mesh.geometry.dispose();",
+            "        }",
+            "        this.meshes.length = 0;",
+            "        // The 4th value of each point is a width in pixels: it's stored as a fraction of the widest one.",
+            "        const points = parsePoints(object._getPoints());",
+            "        const maxWidth = Math.max(1, ...points.map((point) => point.wetness || 0));",
+            "        for (const point of points) point.wetness = (point.wetness || maxWidth) / maxWidth;",
+            "        const path = new RoadPath(points, false, Math.max(object._getSegmentLength(), 5));",
+            "        const { samples } = path;",
+            "        if (samples.length < 2) return;",
+            "        const columns = RIVER_PROFILE.length;",
+            "        for (let firstRow = 0; firstRow < samples.length - 1; firstRow += SEGMENTS_BY_MESH) {",
+            "            const rows = Math.min(SEGMENTS_BY_MESH, samples.length - 1 - firstRow);",
+            "            const positions = [];",
+            "            const roads = [];",
+            "            const indices = [];",
+            "            for (let row = firstRow; row <= firstRow + rows; row++) {",
+            "                const sample = samples[row];",
+            "                const before = samples[Math.max(row - 1, 0)];",
+            "                const after = samples[Math.min(row + 1, samples.length - 1)];",
+            "                const slope = Math.max((before.z - after.z) / (path.spacing * 2), 0);",
+            "                const halfWidth = (sample.wetness * maxWidth * object._getWidthFactor()) / 2;",
+            "                for (let column = 0; column < columns; column++) {",
+            "                    const side = RIVER_PROFILE[column] * halfWidth;",
+            "                    positions.push(sample.x - sample.directionY * side, sample.y + sample.directionX * side, sample.z);",
+            "                    roads.push(side, row * path.spacing, halfWidth, slope);",
+            "                    if (row === firstRow || column === 0) continue;",
+            "                    const d = positions.length / 3 - 1;",
+            "                    const [a, b, c] = [d - columns - 1, d - columns, d - 1];",
+            "                    indices.push(a, c, b, b, c, d);",
+            "                }",
+            "            }",
+            "            const geometry = new THREE.BufferGeometry();",
+            "            geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));",
+            "            geometry.setAttribute('road', new THREE.Float32BufferAttribute(roads, 4));",
+            "            geometry.setIndex(indices);",
+            "            geometry.computeVertexNormals();",
+            "            geometry.computeBoundingSphere();",
+            "            const mesh = new THREE.Mesh(geometry, this.material);",
+            "            mesh.receiveShadow = true;",
+            "            mesh.renderOrder = -5;",
+            "            this.group.add(mesh);",
+            "            this.meshes.push(mesh);",
+            "        }",
+            "    }",
+            "",
+            "    /** @param {number} time In seconds. */",
+            "    update(time) {",
+            "        const { object } = this;",
+            "        this.group.scale.set(",
+            "            AREA_SIZE / (object.getWidth() || 1),",
+            "            AREA_SIZE / (object.getHeight() || 1),",
+            "            AREA_DEPTH / (object.getDepth() || 1)",
+            "        );",
+            "        this.uniforms.riverShape.value.y = (time * object._getFlowSpeed()) / this.uniforms.riverShape.value.x;",
+            "    }",
+            "",
+            "    dispose() {",
+            "        for (const mesh of this.meshes) mesh.geometry.dispose();",
+            "        this.material.dispose();",
+            "        this.group.removeFromParent();",
+            "    }",
+            "}",
+            "",
+            "gdjs.__road3DExtension = { Road, Barrier, River, RoadPath };",
+            ""
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ],
+      "parameters": [],
+      "objectGroups": []
+    }
+  ],
+  "eventsBasedBehaviors": [],
+  "eventsBasedObjects": [
+    {
+      "areaMaxX": 1000,
+      "areaMaxY": 1000,
+      "areaMaxZ": 1000,
+      "areaMinX": 0,
+      "areaMinY": 0,
+      "areaMinZ": 0,
+      "defaultName": "Road",
+      "assetStoreTag": "3d road",
+      "description": "A road following points, with wheel tracks, wet dirt, puddles and paved sections. 3D physics cars can drive on it.",
+      "fullName": "3D road",
+      "iconUrl": "data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz48IURPQ1RZUEUgc3ZnIFBVQkxJQyAiLS8vVzNDLy9EVEQgU1ZHIDEuMS8vRU4iICJodHRwOi8vd3d3LnczLm9yZy9HcmFwaGljcy9TVkcvMS4xL0RURC9zdmcxMS5kdGQiPjxzdmcgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiB4bWxuczp4bGluaz0iaHR0cDovL3d3dy53My5vcmcvMTk5OS94bGluayIgdmVyc2lvbj0iMS4xIiBpZD0ibWRpLXJvYWQtdmFyaWFudCIgd2lkdGg9IjI0IiBoZWlnaHQ9IjI0IiB2aWV3Qm94PSIwIDAgMjQgMjQiPjxwYXRoIGQ9Ik0xOC4xLDQuOEMxOCw0LjMgMTcuNiw0IDE3LjEsNEgxM0wxMy4yLDdIMTAuOEwxMSw0SDYuOEM2LjMsNCA1LjksNC40IDUuOCw0LjhMMy4xLDE4LjhDMywxOS40IDMuNSwyMCA0LjEsMjBIMTBMMTAuMywxNUgxMy43TDE0LDIwSDE5LjhDMjAuNCwyMCAyMC45LDE5LjQgMjAuOCwxOC44TDE4LjEsNC44TTEwLjQsMTNMMTAuNiw5SDEzLjJMMTMuNCwxM0gxMC40WiIgLz48L3N2Zz4=",
+      "is3D": true,
+      "isUsingLegacyInstancesRenderer": true,
+      "name": "Road",
+      "previewIconUrl": "https://resources.gdevelop-app.com/assets/Icons/road-variant.svg",
+      "objects": [
+        {
+          "assetStoreId": "",
+          "name": "AreaPlaceholder",
+          "type": "Scene3D::Cube3DObject",
+          "variables": [],
+          "effects": [],
+          "behaviors": [],
+          "content": {
+            "width": 1000,
+            "height": 1000,
+            "depth": 1000,
+            "enableTextureTransparency": false,
+            "facesOrientation": "Y",
+            "backFaceUpThroughWhichAxisRotation": "X",
+            "materialType": "Basic",
+            "tint": "255;255;255",
+            "frontFaceResourceName": "",
+            "frontFaceVisible": false,
+            "frontFaceResourceRepeat": false,
+            "backFaceResourceName": "",
+            "backFaceVisible": false,
+            "backFaceResourceRepeat": false,
+            "leftFaceResourceName": "",
+            "leftFaceVisible": false,
+            "leftFaceResourceRepeat": false,
+            "rightFaceResourceName": "",
+            "rightFaceVisible": false,
+            "rightFaceResourceRepeat": false,
+            "topFaceResourceName": "",
+            "topFaceVisible": false,
+            "topFaceResourceRepeat": false,
+            "bottomFaceResourceName": "",
+            "bottomFaceVisible": false,
+            "bottomFaceResourceRepeat": false
+          }
+        }
+      ],
+      "objectsFolderStructure": {
+        "folderName": "__ROOT",
+        "children": [
+          {
+            "objectName": "AreaPlaceholder"
+          }
+        ]
+      },
+      "objectsGroups": [],
+      "layers": [
+        {
+          "ambientLightColorB": 200,
+          "ambientLightColorG": 200,
+          "ambientLightColorR": 200,
+          "camera2DPlaneMaxDrawingDistance": 5000,
+          "camera3DFarPlaneDistance": 10000,
+          "camera3DFieldOfView": 45,
+          "camera3DNearPlaneDistance": 3,
+          "cameraType": "",
+          "followBaseLayerCamera": false,
+          "isLightingLayer": false,
+          "isLocked": false,
+          "name": "",
+          "renderingType": "",
+          "visibility": true,
+          "cameras": [
+            {
+              "defaultSize": true,
+              "defaultViewport": true,
+              "height": 0,
+              "viewportBottom": 1,
+              "viewportLeft": 0,
+              "viewportRight": 1,
+              "viewportTop": 0,
+              "width": 0
+            }
+          ],
+          "effects": []
+        }
+      ],
+      "instances": [
+        {
+          "angle": 0,
+          "customSize": true,
+          "width": 1000,
+          "height": 1000,
+          "depth": 1000,
+          "keepRatio": true,
+          "layer": "",
+          "name": "AreaPlaceholder",
+          "persistentUuid": "5d7a8b1e-3c2f-4e6a-9b1d-001000001000",
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "zOrder": 1,
+          "numberProperties": [],
+          "stringProperties": [],
+          "initialVariables": []
+        }
+      ],
+      "editionSettings": {},
+      "searchPhrases": [],
+      "eventsFunctions": [
+        {
+          "fullName": "",
+          "functionType": "Action",
+          "name": "onCreated",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "Road3D::DefineHelperClasses"
+                  },
+                  "parameters": [
+                    "",
+                    ""
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const object = objects[0];",
+                "for (const child of object.getChildrenContainer().getAdhocListOfAllInstances()) {",
+                "    child.deleteFromScene();",
+                "}",
+                "if (object.__road3D) object.__road3D.dispose();",
+                "object.__road3D = new gdjs.__road3DExtension.Road(object);"
+              ],
+              "parameterObjects": "Object",
+              "useStrict": true,
+              "eventsSheetExpanded": false
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object",
+              "supplementaryInformation": "Road3D::Road"
+            }
+          ],
+          "objectGroups": []
+        },
+        {
+          "fullName": "",
+          "functionType": "Action",
+          "name": "onDestroy",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const object = objects[0];",
+                "object.__road3D.dispose();"
+              ],
+              "parameterObjects": "Object",
+              "useStrict": true,
+              "eventsSheetExpanded": false
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object",
+              "supplementaryInformation": "Road3D::Road"
+            }
+          ],
+          "objectGroups": []
+        },
+        {
+          "fullName": "",
+          "functionType": "Action",
+          "name": "doStepPostEvents",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const object = objects[0];",
+                "object.__road3D.updateScale();"
+              ],
+              "parameterObjects": "Object",
+              "useStrict": true,
+              "eventsSheetExpanded": false
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object",
+              "supplementaryInformation": "Road3D::Road"
+            }
+          ],
+          "objectGroups": []
+        },
+        {
+          "fullName": "",
+          "functionType": "Action",
+          "name": "onHotReloading",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const object = objects[0];",
+                "object.__road3D.updateFromProperties();"
+              ],
+              "parameterObjects": "Object",
+              "useStrict": true,
+              "eventsSheetExpanded": false
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object",
+              "supplementaryInformation": "Road3D::Road"
+            }
+          ],
+          "objectGroups": []
+        },
+        {
+          "fullName": "Length of the road",
+          "functionType": "Expression",
+          "name": "Length",
+          "sentence": "",
+          "description": "the length of the road (in pixels)",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const object = objects[0];",
+                "eventsFunctionContext.returnValue = object.__road3D.path.length;"
+              ],
+              "parameterObjects": "Object",
+              "useStrict": true,
+              "eventsSheetExpanded": false
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object",
+              "supplementaryInformation": "Road3D::Road"
+            }
+          ],
+          "objectGroups": [],
+          "expressionType": {
+            "type": "expression"
+          }
+        },
+        {
+          "fullName": "Distance along the road",
+          "functionType": "Expression",
+          "name": "DistanceAt",
+          "sentence": "",
+          "description": "the distance along the road of the nearest point to a position (in pixels from its start)",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const object = objects[0];",
+                "const nearest = object.__road3D.findNearest(eventsFunctionContext.getArgument(\"X\"), eventsFunctionContext.getArgument(\"Y\"));",
+                "eventsFunctionContext.returnValue = nearest.distance;"
+              ],
+              "parameterObjects": "Object",
+              "useStrict": true,
+              "eventsSheetExpanded": false
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object",
+              "supplementaryInformation": "Road3D::Road"
+            },
+            {
+              "description": "X position",
+              "name": "X",
+              "type": "expression"
+            },
+            {
+              "description": "Y position",
+              "name": "Y",
+              "type": "expression"
+            }
+          ],
+          "objectGroups": [],
+          "expressionType": {
+            "type": "expression"
+          }
+        },
+        {
+          "fullName": "Distance from the center",
+          "functionType": "Expression",
+          "name": "SideAt",
+          "sentence": "",
+          "description": "the distance of a position from the center of the road (in pixels, negative on the left side)",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const object = objects[0];",
+                "const nearest = object.__road3D.findNearest(eventsFunctionContext.getArgument(\"X\"), eventsFunctionContext.getArgument(\"Y\"));",
+                "eventsFunctionContext.returnValue = nearest.side;"
+              ],
+              "parameterObjects": "Object",
+              "useStrict": true,
+              "eventsSheetExpanded": false
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object",
+              "supplementaryInformation": "Road3D::Road"
+            },
+            {
+              "description": "X position",
+              "name": "X",
+              "type": "expression"
+            },
+            {
+              "description": "Y position",
+              "name": "Y",
+              "type": "expression"
+            }
+          ],
+          "objectGroups": [],
+          "expressionType": {
+            "type": "expression"
+          }
+        },
+        {
+          "fullName": "Wetness",
+          "functionType": "Expression",
+          "name": "WetnessAt",
+          "sentence": "",
+          "description": "how wet the road is at the nearest point to a position (from 0 to 1)",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const object = objects[0];",
+                "const nearest = object.__road3D.findNearest(eventsFunctionContext.getArgument(\"X\"), eventsFunctionContext.getArgument(\"Y\"));",
+                "eventsFunctionContext.returnValue = nearest.wetness * object._getWetness();"
+              ],
+              "parameterObjects": "Object",
+              "useStrict": true,
+              "eventsSheetExpanded": false
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object",
+              "supplementaryInformation": "Road3D::Road"
+            },
+            {
+              "description": "X position",
+              "name": "X",
+              "type": "expression"
+            },
+            {
+              "description": "Y position",
+              "name": "Y",
+              "type": "expression"
+            }
+          ],
+          "objectGroups": [],
+          "expressionType": {
+            "type": "expression"
+          }
+        },
+        {
+          "fullName": "Paved amount",
+          "functionType": "Expression",
+          "name": "PavedAt",
+          "sentence": "",
+          "description": "1 if the road is paved at the nearest point to a position, 0 if it is not",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const object = objects[0];",
+                "const nearest = object.__road3D.findNearest(eventsFunctionContext.getArgument(\"X\"), eventsFunctionContext.getArgument(\"Y\"));",
+                "eventsFunctionContext.returnValue = object.__road3D.getPavedAmount(nearest.distance);"
+              ],
+              "parameterObjects": "Object",
+              "useStrict": true,
+              "eventsSheetExpanded": false
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object",
+              "supplementaryInformation": "Road3D::Road"
+            },
+            {
+              "description": "X position",
+              "name": "X",
+              "type": "expression"
+            },
+            {
+              "description": "Y position",
+              "name": "Y",
+              "type": "expression"
+            }
+          ],
+          "objectGroups": [],
+          "expressionType": {
+            "type": "expression"
+          }
+        },
+        {
+          "fullName": "X position on the road",
+          "functionType": "Expression",
+          "name": "PointX",
+          "sentence": "",
+          "description": "the X position of the center of the road at a distance from its start",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const object = objects[0];",
+                "const point = object.__road3D.getPointAt(eventsFunctionContext.getArgument(\"Distance\"));",
+                "eventsFunctionContext.returnValue = object.getX() + point.x;"
+              ],
+              "parameterObjects": "Object",
+              "useStrict": true,
+              "eventsSheetExpanded": false
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object",
+              "supplementaryInformation": "Road3D::Road"
+            },
+            {
+              "description": "Distance from the start of the road (in pixels)",
+              "name": "Distance",
+              "type": "expression"
+            }
+          ],
+          "objectGroups": [],
+          "expressionType": {
+            "type": "expression"
+          }
+        },
+        {
+          "fullName": "Y position on the road",
+          "functionType": "Expression",
+          "name": "PointY",
+          "sentence": "",
+          "description": "the Y position of the center of the road at a distance from its start",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const object = objects[0];",
+                "const point = object.__road3D.getPointAt(eventsFunctionContext.getArgument(\"Distance\"));",
+                "eventsFunctionContext.returnValue = object.getY() + point.y;"
+              ],
+              "parameterObjects": "Object",
+              "useStrict": true,
+              "eventsSheetExpanded": false
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object",
+              "supplementaryInformation": "Road3D::Road"
+            },
+            {
+              "description": "Distance from the start of the road (in pixels)",
+              "name": "Distance",
+              "type": "expression"
+            }
+          ],
+          "objectGroups": [],
+          "expressionType": {
+            "type": "expression"
+          }
+        },
+        {
+          "fullName": "Z position on the road",
+          "functionType": "Expression",
+          "name": "PointZ",
+          "sentence": "",
+          "description": "the Z position of the center of the road at a distance from its start",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const object = objects[0];",
+                "const point = object.__road3D.getPointAt(eventsFunctionContext.getArgument(\"Distance\"));",
+                "eventsFunctionContext.returnValue = object.getZ() + point.z;"
+              ],
+              "parameterObjects": "Object",
+              "useStrict": true,
+              "eventsSheetExpanded": false
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object",
+              "supplementaryInformation": "Road3D::Road"
+            },
+            {
+              "description": "Distance from the start of the road (in pixels)",
+              "name": "Distance",
+              "type": "expression"
+            }
+          ],
+          "objectGroups": [],
+          "expressionType": {
+            "type": "expression"
+          }
+        },
+        {
+          "fullName": "Angle of the road",
+          "functionType": "Expression",
+          "name": "PointAngle",
+          "sentence": "",
+          "description": "the angle of the road at a distance from its start (in degrees)",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const object = objects[0];",
+                "const point = object.__road3D.getPointAt(eventsFunctionContext.getArgument(\"Distance\"));",
+                "eventsFunctionContext.returnValue = gdjs.toDegrees(Math.atan2(point.directionY, point.directionX));"
+              ],
+              "parameterObjects": "Object",
+              "useStrict": true,
+              "eventsSheetExpanded": false
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object",
+              "supplementaryInformation": "Road3D::Road"
+            },
+            {
+              "description": "Distance from the start of the road (in pixels)",
+              "name": "Distance",
+              "type": "expression"
+            }
+          ],
+          "objectGroups": [],
+          "expressionType": {
+            "type": "expression"
+          }
+        },
+        {
+          "fullName": "Position on the road",
+          "functionType": "Condition",
+          "name": "IsOnRoad",
+          "sentence": "The position _PARAM1_; _PARAM2_ is on _PARAM0_",
+          "description": "Check if a position is on the road (whatever its height).",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const object = objects[0];",
+                "const nearest = object.__road3D.findNearest(eventsFunctionContext.getArgument(\"X\"), eventsFunctionContext.getArgument(\"Y\"));",
+                "eventsFunctionContext.returnValue = Math.abs(nearest.side) < object._getRoadWidth() / 2;"
+              ],
+              "parameterObjects": "Object",
+              "useStrict": true,
+              "eventsSheetExpanded": false
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object",
+              "supplementaryInformation": "Road3D::Road"
+            },
+            {
+              "description": "X position",
+              "name": "X",
+              "type": "expression"
+            },
+            {
+              "description": "Y position",
+              "name": "Y",
+              "type": "expression"
+            }
+          ],
+          "objectGroups": []
+        }
+      ],
+      "propertyDescriptors": [
+        {
+          "value": "0;500;0\n350;300;0\n650;700;0\n1000;500;0",
+          "type": "MultilineString",
+          "label": "Points",
+          "name": "Points",
+          "description": "One point of the center of the road by line: X;Y;Z, in pixels from the position of the object. An optional 4th value is how wet the road is there, from 0 to 1.",
+          "group": "Path"
+        },
+        {
+          "value": "false",
+          "type": "Boolean",
+          "label": "Loop",
+          "name": "IsLoop",
+          "description": "Link the last point to the first one.",
+          "group": "Path"
+        },
+        {
+          "value": "50",
+          "type": "Number",
+          "label": "Segment length",
+          "name": "SegmentLength",
+          "description": "Distance between the vertices along the road. Shorter is smoother but slower.",
+          "group": "Path",
+          "unit": "Pixel",
+          "advanced": true
+        },
+        {
+          "value": "240",
+          "type": "Number",
+          "label": "Width",
+          "name": "RoadWidth",
+          "group": "Shape",
+          "unit": "Pixel"
+        },
+        {
+          "value": "40",
+          "type": "Number",
+          "label": "Soft edges",
+          "name": "EdgeSoftness",
+          "description": "Width of the edges dissolving in the ground.",
+          "group": "Shape",
+          "unit": "Pixel"
+        },
+        {
+          "value": "3",
+          "type": "Number",
+          "label": "Edge drop",
+          "name": "EdgeDrop",
+          "description": "How much lower the edges are than the center.",
+          "group": "Shape",
+          "unit": "Pixel"
+        },
+        {
+          "value": "16",
+          "type": "Number",
+          "label": "Wheel tracks",
+          "name": "TrackOffset",
+          "description": "Distance of the wheel tracks from the center.",
+          "group": "Shape",
+          "unit": "Pixel"
+        },
+        {
+          "value": "2",
+          "type": "Number",
+          "label": "Rut depth",
+          "name": "RutDepth",
+          "description": "How deep the wheel tracks are, on unpaved sections.",
+          "group": "Shape",
+          "unit": "Pixel"
+        },
+        {
+          "value": "",
+          "type": "Resource",
+          "label": "Texture",
+          "name": "Texture",
+          "group": "Surface",
+          "extraInformation": [
+            "image"
+          ]
+        },
+        {
+          "value": "",
+          "type": "Resource",
+          "label": "Normal map",
+          "name": "NormalMap",
+          "group": "Surface",
+          "extraInformation": [
+            "image"
+          ]
+        },
+        {
+          "value": "120",
+          "type": "Number",
+          "label": "Texture size",
+          "name": "TextureSize",
+          "group": "Surface",
+          "unit": "Pixel"
+        },
+        {
+          "value": "255;255;255",
+          "type": "Color",
+          "label": "Color",
+          "name": "Color",
+          "group": "Surface"
+        },
+        {
+          "value": "",
+          "type": "MultilineString",
+          "label": "Paved sections",
+          "name": "PavedSections",
+          "description": "Distances from the start of the road where it is paved, like: 0-500, 2000-2300",
+          "group": "Paved sections"
+        },
+        {
+          "value": "",
+          "type": "Resource",
+          "label": "Paved texture",
+          "name": "PavedTexture",
+          "group": "Paved sections",
+          "extraInformation": [
+            "image"
+          ]
+        },
+        {
+          "value": "255;255;255",
+          "type": "Color",
+          "label": "Paved color",
+          "name": "PavedColor",
+          "group": "Paved sections"
+        },
+        {
+          "value": "1",
+          "type": "Number",
+          "label": "Wetness",
+          "name": "Wetness",
+          "description": "From 0 to 1, multiplying the wetness of the points.",
+          "group": "Water"
+        },
+        {
+          "value": "0.8",
+          "type": "Number",
+          "label": "Puddles",
+          "name": "Puddles",
+          "description": "From 0 to 1. Puddles reflect the skybox of the layer.",
+          "group": "Water"
+        }
+      ]
+    },
+    {
+      "areaMaxX": 1000,
+      "areaMaxY": 1000,
+      "areaMaxZ": 1000,
+      "areaMinX": 0,
+      "areaMinY": 0,
+      "areaMinZ": 0,
+      "defaultName": "Guardrail",
+      "assetStoreTag": "3d road",
+      "description": "A metal guardrail along the side of a 3D road. 3D physics cars are stopped by it.",
+      "fullName": "Guardrail",
+      "iconUrl": "data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz48IURPQ1RZUEUgc3ZnIFBVQkxJQyAiLS8vVzNDLy9EVEQgU1ZHIDEuMS8vRU4iICJodHRwOi8vd3d3LnczLm9yZy9HcmFwaGljcy9TVkcvMS4xL0RURC9zdmcxMS5kdGQiPjxzdmcgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiB4bWxuczp4bGluaz0iaHR0cDovL3d3dy53My5vcmcvMTk5OS94bGluayIgdmVyc2lvbj0iMS4xIiBpZD0ibWRpLXJvYWQtdmFyaWFudCIgd2lkdGg9IjI0IiBoZWlnaHQ9IjI0IiB2aWV3Qm94PSIwIDAgMjQgMjQiPjxwYXRoIGQ9Ik0xOC4xLDQuOEMxOCw0LjMgMTcuNiw0IDE3LjEsNEgxM0wxMy4yLDdIMTAuOEwxMSw0SDYuOEM2LjMsNCA1LjksNC40IDUuOCw0LjhMMy4xLDE4LjhDMywxOS40IDMuNSwyMCA0LjEsMjBIMTBMMTAuMywxNUgxMy43TDE0LDIwSDE5LjhDMjAuNCwyMCAyMC45LDE5LjQgMjAuOCwxOC44TDE4LjEsNC44TTEwLjQsMTNMMTAuNiw5SDEzLjJMMTMuNCwxM0gxMC40WiIgLz48L3N2Zz4=",
+      "is3D": true,
+      "isUsingLegacyInstancesRenderer": true,
+      "name": "RoadBarrier",
+      "previewIconUrl": "https://resources.gdevelop-app.com/assets/Icons/road-variant.svg",
+      "objects": [
+        {
+          "assetStoreId": "",
+          "name": "AreaPlaceholder",
+          "type": "Scene3D::Cube3DObject",
+          "variables": [],
+          "effects": [],
+          "behaviors": [],
+          "content": {
+            "width": 1000,
+            "height": 1000,
+            "depth": 1000,
+            "enableTextureTransparency": false,
+            "facesOrientation": "Y",
+            "backFaceUpThroughWhichAxisRotation": "X",
+            "materialType": "Basic",
+            "tint": "255;255;255",
+            "frontFaceResourceName": "",
+            "frontFaceVisible": false,
+            "frontFaceResourceRepeat": false,
+            "backFaceResourceName": "",
+            "backFaceVisible": false,
+            "backFaceResourceRepeat": false,
+            "leftFaceResourceName": "",
+            "leftFaceVisible": false,
+            "leftFaceResourceRepeat": false,
+            "rightFaceResourceName": "",
+            "rightFaceVisible": false,
+            "rightFaceResourceRepeat": false,
+            "topFaceResourceName": "",
+            "topFaceVisible": false,
+            "topFaceResourceRepeat": false,
+            "bottomFaceResourceName": "",
+            "bottomFaceVisible": false,
+            "bottomFaceResourceRepeat": false
+          }
+        }
+      ],
+      "objectsFolderStructure": {
+        "folderName": "__ROOT",
+        "children": [
+          {
+            "objectName": "AreaPlaceholder"
+          }
+        ]
+      },
+      "objectsGroups": [],
+      "layers": [
+        {
+          "ambientLightColorB": 200,
+          "ambientLightColorG": 200,
+          "ambientLightColorR": 200,
+          "camera2DPlaneMaxDrawingDistance": 5000,
+          "camera3DFarPlaneDistance": 10000,
+          "camera3DFieldOfView": 45,
+          "camera3DNearPlaneDistance": 3,
+          "cameraType": "",
+          "followBaseLayerCamera": false,
+          "isLightingLayer": false,
+          "isLocked": false,
+          "name": "",
+          "renderingType": "",
+          "visibility": true,
+          "cameras": [
+            {
+              "defaultSize": true,
+              "defaultViewport": true,
+              "height": 0,
+              "viewportBottom": 1,
+              "viewportLeft": 0,
+              "viewportRight": 1,
+              "viewportTop": 0,
+              "width": 0
+            }
+          ],
+          "effects": []
+        }
+      ],
+      "instances": [
+        {
+          "angle": 0,
+          "customSize": true,
+          "width": 1000,
+          "height": 1000,
+          "depth": 1000,
+          "keepRatio": true,
+          "layer": "",
+          "name": "AreaPlaceholder",
+          "persistentUuid": "5d7a8b1e-3c2f-4e6a-9b1d-001000001000",
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "zOrder": 1,
+          "numberProperties": [],
+          "stringProperties": [],
+          "initialVariables": []
+        }
+      ],
+      "editionSettings": {},
+      "searchPhrases": [],
+      "eventsFunctions": [
+        {
+          "fullName": "",
+          "functionType": "Action",
+          "name": "onCreated",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "Road3D::DefineHelperClasses"
+                  },
+                  "parameters": [
+                    "",
+                    ""
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const object = objects[0];",
+                "for (const child of object.getChildrenContainer().getAdhocListOfAllInstances()) {",
+                "    child.deleteFromScene();",
+                "}",
+                "if (object.__roadBarrier3D) object.__roadBarrier3D.dispose();",
+                "object.__roadBarrier3D = new gdjs.__road3DExtension.Barrier(object);"
+              ],
+              "parameterObjects": "Object",
+              "useStrict": true,
+              "eventsSheetExpanded": false
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object",
+              "supplementaryInformation": "Road3D::RoadBarrier"
+            }
+          ],
+          "objectGroups": []
+        },
+        {
+          "fullName": "",
+          "functionType": "Action",
+          "name": "onDestroy",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const object = objects[0];",
+                "object.__roadBarrier3D.dispose();"
+              ],
+              "parameterObjects": "Object",
+              "useStrict": true,
+              "eventsSheetExpanded": false
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object",
+              "supplementaryInformation": "Road3D::RoadBarrier"
+            }
+          ],
+          "objectGroups": []
+        },
+        {
+          "fullName": "",
+          "functionType": "Action",
+          "name": "doStepPostEvents",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const object = objects[0];",
+                "object.__roadBarrier3D.update();"
+              ],
+              "parameterObjects": "Object",
+              "useStrict": true,
+              "eventsSheetExpanded": false
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object",
+              "supplementaryInformation": "Road3D::RoadBarrier"
+            }
+          ],
+          "objectGroups": []
+        },
+        {
+          "fullName": "",
+          "functionType": "Action",
+          "name": "onHotReloading",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const object = objects[0];",
+                "object.__roadBarrier3D.updateFromProperties();"
+              ],
+              "parameterObjects": "Object",
+              "useStrict": true,
+              "eventsSheetExpanded": false
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object",
+              "supplementaryInformation": "Road3D::RoadBarrier"
+            }
+          ],
+          "objectGroups": []
+        }
+      ],
+      "propertyDescriptors": [
+        {
+          "value": "",
+          "type": "String",
+          "label": "Road",
+          "name": "RoadObject",
+          "description": "Name of the road object to follow (the first road of the scene if empty).",
+          "group": "Path"
+        },
+        {
+          "value": "0;500;1",
+          "type": "MultilineString",
+          "label": "Sections",
+          "name": "Sections",
+          "description": "One section by line: from;to;side, with distances from the start of the road and the side of the road: 1 (right) or -1 (left). An optional 4th value replaces the distance from the center.",
+          "group": "Path"
+        },
+        {
+          "value": "125",
+          "type": "Number",
+          "label": "Distance from the center of the road",
+          "name": "SideOffset",
+          "group": "Path",
+          "unit": "Pixel"
+        },
+        {
+          "value": "15",
+          "type": "Number",
+          "label": "Height",
+          "name": "PostHeight",
+          "group": "Shape",
+          "unit": "Pixel"
+        },
+        {
+          "value": "7",
+          "type": "Number",
+          "label": "Rail height",
+          "name": "RailHeight",
+          "group": "Shape",
+          "unit": "Pixel"
+        },
+        {
+          "value": "70",
+          "type": "Number",
+          "label": "Distance between posts",
+          "name": "PostSpacing",
+          "group": "Shape",
+          "unit": "Pixel"
+        },
+        {
+          "value": "",
+          "type": "Resource",
+          "label": "Texture",
+          "name": "Texture",
+          "group": "Surface",
+          "extraInformation": [
+            "image"
+          ]
+        },
+        {
+          "value": "235;232;224",
+          "type": "Color",
+          "label": "Color",
+          "name": "Color",
+          "group": "Surface"
+        },
+        {
+          "value": "true",
+          "type": "Boolean",
+          "label": "Cast shadows",
+          "name": "CastShadow",
+          "group": "Surface"
+        }
+      ]
+    },
+    {
+      "areaMaxX": 1000,
+      "areaMaxY": 1000,
+      "areaMaxZ": 1000,
+      "areaMinX": 0,
+      "areaMinY": 0,
+      "areaMinZ": 0,
+      "defaultName": "River",
+      "assetStoreTag": "3d river",
+      "description": "Water flowing down along points, with ripples and foam. It can go down slopes.",
+      "fullName": "3D river",
+      "iconUrl": "data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz48IURPQ1RZUEUgc3ZnIFBVQkxJQyAiLS8vVzNDLy9EVEQgU1ZHIDEuMS8vRU4iICJodHRwOi8vd3d3LnczLm9yZy9HcmFwaGljcy9TVkcvMS4xL0RURC9zdmcxMS5kdGQiPjxzdmcgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiB4bWxuczp4bGluaz0iaHR0cDovL3d3dy53My5vcmcvMTk5OS94bGluayIgdmVyc2lvbj0iMS4xIiBpZD0ibWRpLXdhdmVzIiB3aWR0aD0iMjQiIGhlaWdodD0iMjQiIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZD0iTTIwLDEySDIyVjE0SDIwQzE4LjYyLDE0IDE3LjI2LDEzLjY1IDE2LDEzQzEzLjUsMTQuMyAxMC41LDE0LjMgOCwxM0M2Ljc0LDEzLjY1IDUuMzcsMTQgNCwxNEgyVjEySDRDNS4zOSwxMiA2Ljc4LDExLjUzIDgsMTAuNjdDMTAuNDQsMTIuMzggMTMuNTYsMTIuMzggMTYsMTAuNjdDMTcuMjIsMTEuNTMgMTguNjEsMTIgMjAsMTJNMjAsNkgyMlY4SDIwQzE4LjYyLDggMTcuMjYsNy42NSAxNiw3QzEzLjUsOC4zIDEwLjUsOC4zIDgsN0M2Ljc0LDcuNjUgNS4zNyw4IDQsOEgyVjZINEM1LjM5LDYgNi43OCw1LjUzIDgsNC42N0MxMC40NCw2LjM4IDEzLjU2LDYuMzggMTYsNC42N0MxNy4yMiw1LjUzIDE4LjYxLDYgMjAsNk0yMCwxOEgyMlYyMEgyMEMxOC42MiwyMCAxNy4yNiwxOS42NSAxNiwxOUMxMy41LDIwLjMgMTAuNSwyMC4zIDgsMTlDNi43NCwxOS42NSA1LjM3LDIwIDQsMjBIMlYxOEg0QzUuMzksMTggNi43OCwxNy41MyA4LDE2LjY3QzEwLjQ0LDE4LjM4IDEzLjU2LDE4LjM4IDE2LDE2LjY3QzE3LjIyLDE3LjUzIDE4LjYxLDE4IDIwLDE4WiIgLz48L3N2Zz4=",
+      "is3D": true,
+      "isUsingLegacyInstancesRenderer": true,
+      "name": "River",
+      "previewIconUrl": "https://resources.gdevelop-app.com/assets/Icons/waves.svg",
+      "objects": [
+        {
+          "assetStoreId": "",
+          "name": "AreaPlaceholder",
+          "type": "Scene3D::Cube3DObject",
+          "variables": [],
+          "effects": [],
+          "behaviors": [],
+          "content": {
+            "width": 1000,
+            "height": 1000,
+            "depth": 1000,
+            "enableTextureTransparency": false,
+            "facesOrientation": "Y",
+            "backFaceUpThroughWhichAxisRotation": "X",
+            "materialType": "Basic",
+            "tint": "255;255;255",
+            "frontFaceResourceName": "",
+            "frontFaceVisible": false,
+            "frontFaceResourceRepeat": false,
+            "backFaceResourceName": "",
+            "backFaceVisible": false,
+            "backFaceResourceRepeat": false,
+            "leftFaceResourceName": "",
+            "leftFaceVisible": false,
+            "leftFaceResourceRepeat": false,
+            "rightFaceResourceName": "",
+            "rightFaceVisible": false,
+            "rightFaceResourceRepeat": false,
+            "topFaceResourceName": "",
+            "topFaceVisible": false,
+            "topFaceResourceRepeat": false,
+            "bottomFaceResourceName": "",
+            "bottomFaceVisible": false,
+            "bottomFaceResourceRepeat": false
+          }
+        }
+      ],
+      "objectsFolderStructure": {
+        "folderName": "__ROOT",
+        "children": [
+          {
+            "objectName": "AreaPlaceholder"
+          }
+        ]
+      },
+      "objectsGroups": [],
+      "layers": [
+        {
+          "ambientLightColorB": 200,
+          "ambientLightColorG": 200,
+          "ambientLightColorR": 200,
+          "camera2DPlaneMaxDrawingDistance": 5000,
+          "camera3DFarPlaneDistance": 10000,
+          "camera3DFieldOfView": 45,
+          "camera3DNearPlaneDistance": 3,
+          "cameraType": "",
+          "followBaseLayerCamera": false,
+          "isLightingLayer": false,
+          "isLocked": false,
+          "name": "",
+          "renderingType": "",
+          "visibility": true,
+          "cameras": [
+            {
+              "defaultSize": true,
+              "defaultViewport": true,
+              "height": 0,
+              "viewportBottom": 1,
+              "viewportLeft": 0,
+              "viewportRight": 1,
+              "viewportTop": 0,
+              "width": 0
+            }
+          ],
+          "effects": []
+        }
+      ],
+      "instances": [
+        {
+          "angle": 0,
+          "customSize": true,
+          "width": 1000,
+          "height": 1000,
+          "depth": 1000,
+          "keepRatio": true,
+          "layer": "",
+          "name": "AreaPlaceholder",
+          "persistentUuid": "5d7a8b1e-3c2f-4e6a-9b1d-001000001000",
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "zOrder": 1,
+          "numberProperties": [],
+          "stringProperties": [],
+          "initialVariables": []
+        }
+      ],
+      "editionSettings": {},
+      "searchPhrases": [],
+      "eventsFunctions": [
+        {
+          "fullName": "",
+          "functionType": "Action",
+          "name": "onCreated",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "Road3D::DefineHelperClasses"
+                  },
+                  "parameters": [
+                    "",
+                    ""
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const object = objects[0];",
+                "for (const child of object.getChildrenContainer().getAdhocListOfAllInstances()) {",
+                "    child.deleteFromScene();",
+                "}",
+                "if (object.__river3D) object.__river3D.dispose();",
+                "object.__river3D = new gdjs.__road3DExtension.River(object);"
+              ],
+              "parameterObjects": "Object",
+              "useStrict": true,
+              "eventsSheetExpanded": false
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object",
+              "supplementaryInformation": "Road3D::River"
+            }
+          ],
+          "objectGroups": []
+        },
+        {
+          "fullName": "",
+          "functionType": "Action",
+          "name": "onDestroy",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const object = objects[0];",
+                "object.__river3D.dispose();"
+              ],
+              "parameterObjects": "Object",
+              "useStrict": true,
+              "eventsSheetExpanded": false
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object",
+              "supplementaryInformation": "Road3D::River"
+            }
+          ],
+          "objectGroups": []
+        },
+        {
+          "fullName": "",
+          "functionType": "Action",
+          "name": "doStepPostEvents",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const object = objects[0];",
+                "const game = runtimeScene.getGame();",
+                "// Time does not pass in the scene editor: real time is used to show the flow.",
+                "object.__river3D.update(",
+                "    game.isInGameEdition && game.isInGameEdition()",
+                "        ? performance.now() / 1000",
+                "        : object.getRuntimeScene().getTimeManager().getTimeFromStart() / 1000",
+                ");"
+              ],
+              "parameterObjects": "Object",
+              "useStrict": true,
+              "eventsSheetExpanded": false
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object",
+              "supplementaryInformation": "Road3D::River"
+            }
+          ],
+          "objectGroups": []
+        },
+        {
+          "fullName": "",
+          "functionType": "Action",
+          "name": "onHotReloading",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const object = objects[0];",
+                "object.__river3D.updateFromProperties();"
+              ],
+              "parameterObjects": "Object",
+              "useStrict": true,
+              "eventsSheetExpanded": false
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object",
+              "supplementaryInformation": "Road3D::River"
+            }
+          ],
+          "objectGroups": []
+        }
+      ],
+      "propertyDescriptors": [
+        {
+          "value": "500;0;0;200\n400;500;0;240\n500;1000;0;200",
+          "type": "MultilineString",
+          "label": "Points",
+          "name": "Points",
+          "description": "One point of the center of the river by line, going downstream: X;Y;Z;width, in pixels from the position of the object.",
+          "group": "Path"
+        },
+        {
+          "value": "1",
+          "type": "Number",
+          "label": "Width factor",
+          "name": "WidthFactor",
+          "description": "Multiplies the width of the points.",
+          "group": "Path"
+        },
+        {
+          "value": "80",
+          "type": "Number",
+          "label": "Segment length",
+          "name": "SegmentLength",
+          "group": "Path",
+          "unit": "Pixel",
+          "advanced": true
+        },
+        {
+          "value": "38;72;78",
+          "type": "Color",
+          "label": "Color",
+          "name": "Color",
+          "group": "Water"
+        },
+        {
+          "value": "0.85",
+          "type": "Number",
+          "label": "Opacity",
+          "name": "OpacityRatio",
+          "description": "From 0 to 1.",
+          "group": "Water"
+        },
+        {
+          "value": "",
+          "type": "Resource",
+          "label": "Ripples normal map",
+          "name": "NormalMap",
+          "group": "Water",
+          "extraInformation": [
+            "image"
+          ]
+        },
+        {
+          "value": "260",
+          "type": "Number",
+          "label": "Ripples size",
+          "name": "TextureSize",
+          "group": "Water",
+          "unit": "Pixel"
+        },
+        {
+          "value": "90",
+          "type": "Number",
+          "label": "Flow speed",
+          "name": "FlowSpeed",
+          "group": "Water",
+          "unit": "PixelSpeed"
+        },
+        {
+          "value": "0.8",
+          "type": "Number",
+          "label": "Foam",
+          "name": "Foam",
+          "description": "From 0 to 1.",
+          "group": "Water"
+        },
+        {
+          "value": "226;236;238",
+          "type": "Color",
+          "label": "Foam color",
+          "name": "FoamColor",
+          "group": "Water"
+        },
+        {
+          "value": "30",
+          "type": "Number",
+          "label": "Soft edges",
+          "name": "EdgeSoftness",
+          "group": "Water",
+          "unit": "Pixel"
+        }
+      ]
+    }
+  ],
+  "author": ""
+}
