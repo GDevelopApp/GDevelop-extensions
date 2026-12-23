@@ -585,6 +585,12 @@ const extensionsAllowedProperties = {
       runtimeSceneAllowedProperties: [],
       javaScriptObjectAllowedProperties: [],
     },
+    Reflections3D: {
+      gdjsAllowedProperties: ['__reflections3DExtension', 'RuntimeObject3D'],
+      gdjsEvtToolsAllowedProperties: [],
+      runtimeSceneAllowedProperties: [],
+      javaScriptObjectAllowedProperties: [],
+    },
     Road3D: {
       gdjsAllowedProperties: [
         '__road3DExtension',

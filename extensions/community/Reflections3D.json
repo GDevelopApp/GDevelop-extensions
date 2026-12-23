@@ -1,0 +1,567 @@
+{
+  "category": "Visual effect",
+  "dimension": "3D",
+  "extensionNamespace": "",
+  "fullName": "3D reflections",
+  "gdevelopVersion": ">=5.5.222",
+  "helpPath": "",
+  "iconUrl": "data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz48IURPQ1RZUEUgc3ZnIFBVQkxJQyAiLS8vVzNDLy9EVEQgU1ZHIDEuMS8vRU4iICJodHRwOi8vd3d3LnczLm9yZy9HcmFwaGljcy9TVkcvMS4xL0RURC9zdmcxMS5kdGQiPjxzdmcgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiB4bWxuczp4bGluaz0iaHR0cDovL3d3dy53My5vcmcvMTk5OS94bGluayIgdmVyc2lvbj0iMS4xIiBpZD0ibWRpLW1pcnJvciIgd2lkdGg9IjI0IiBoZWlnaHQ9IjI0IiB2aWV3Qm94PSIwIDAgMjQgMjQiPjxwYXRoIGQ9Ik0xMiAxQzE2LjY5IDEgMjAuNSA1LjkzIDIwLjUgMTJDMjAuNSAxOC4wOCAxNi42OSAyMyAxMiAyM0M3LjMxIDIzIDMuNSAxOC4wOCAzLjUgMTJDMy41IDUuOTMgNy4zMSAxIDEyIDFNMTIgM0M4LjQxIDMgNS41IDcuMDMgNS41IDEyQzUuNSAxNi45NyA4LjQxIDIxIDEyIDIxQzE1LjU5IDIxIDE4LjUgMTYuOTcgMTguNSAxMkMxOC41IDcuMDMgMTUuNTkgMyAxMiAzTTguMjkgMTAuMjhMMTEuNTMgNy4wM0wxMi41OSA4LjA5TDkuMzUgMTEuMzRMOC4yOSAxMC4yOE04LjcgMTQuNjFMMTQuMzYgOC45NUwxNS40MiAxMEw5Ljc2IDE1LjY3TDguNyAxNC42MVoiIC8+PC9zdmc+",
+  "name": "Reflections3D",
+  "previewIconUrl": "https://resources.gdevelop-app.com/assets/Icons/mirror.svg",
+  "shortDescription": "Real-time reflections of the surroundings on 3D models, like on the paint of a car.",
+  "version": "0.1.0",
+  "description": [
+    "Add the \"Real-time reflections\" behavior to a 3D model to see its surroundings reflected on its shiny materials: the paint and the windows of a car, a metal robot...",
+    "",
+    "Only one of the 6 directions around the object is drawn at each frame, in a small image, to be fast enough for mobiles. Use it on one or two objects, not on a crowd."
+  ],
+  "origin": {
+    "identifier": "Reflections3D",
+    "name": "gdevelop-extension-store"
+  },
+  "tags": [
+    "3d",
+    "reflection",
+    "mirror",
+    "car",
+    "shiny",
+    "metal"
+  ],
+  "authorIds": [],
+  "dependencies": [],
+  "globalVariables": [],
+  "sceneVariables": [],
+  "eventsFunctions": [
+    {
+      "fullName": "Define helper classes",
+      "functionType": "Action",
+      "name": "DefineHelperClasses",
+      "sentence": "Define helper classes JavaScript code",
+      "description": "Define helper classes JavaScript code.",
+      "private": true,
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "if (gdjs.__reflections3DExtension || typeof THREE === 'undefined') {",
+            "    return;",
+            "}",
+            "",
+            "const clamp = (value, min, max) => (value < min ? min : value > max ? max : value);",
+            "",
+            "const FACE_COUNT = 6;",
+            "",
+            "const reflectionDeclarations = `",
+            "uniform samplerCube reflectionOldMap;",
+            "uniform samplerCube reflectionNewMap;",
+            "uniform float reflectionBlend;",
+            "uniform float reflectionMaxLevel;",
+            "uniform float reflectionStrength;",
+            "uniform float reflectionGloss;",
+            "uniform mat3 reflectionToWorld;",
+            "",
+            "vec3 getReflectionColor(vec3 direction, float roughness) {",
+            "    float level = roughness * reflectionMaxLevel;",
+            "    return mix(",
+            "        textureLod(reflectionOldMap, direction, level).rgb,",
+            "        textureLod(reflectionNewMap, direction, level).rgb,",
+            "        reflectionBlend",
+            "    );",
+            "}",
+            "`;",
+            "// The varnish of a car: it reflects little when seen from the front, and a lot at grazing angles.",
+            "const reflectionCode = `",
+            "{",
+            "    vec3 reflectionViewDirection = normalize(vViewPosition);",
+            "    vec3 reflectionDirection = reflectionToWorld * reflect(-reflectionViewDirection, normal);",
+            "    float reflectionFacing = clamp(dot(normal, reflectionViewDirection), 0.0, 1.0);",
+            "    float reflectionFresnel = 0.04 + 0.96 * pow(1.0 - reflectionFacing, 5.0);",
+            "    float reflectionAmount = clamp(reflectionStrength * mix(reflectionFresnel, 1.0, reflectionGloss), 0.0, 1.0);",
+            "    vec3 reflectionColor = min(getReflectionColor(reflectionDirection, roughnessFactor * 0.35), vec3(4.0));",
+            "    outgoingLight = outgoingLight * (1.0 - reflectionAmount) + reflectionColor * reflectionAmount;",
+            "    #ifdef USE_TRANSPARENCY_REFLECTION",
+            "    diffuseColor.a = max(diffuseColor.a, reflectionAmount);",
+            "    #endif",
+            "}",
+            "#include <opaque_fragment>`;",
+            "",
+            "/**",
+            " * Reflections of the surroundings of an object on its own materials.",
+            " *",
+            " * The surroundings are drawn in a cube, a single face at each frame. A new cube then",
+            " * progressively replaces the previous one, so that this isn't visible.",
+            " */",
+            "class Reflections {",
+            "    /**",
+            "     * @param {gdjs.RuntimeObject3D} object",
+            "     * @param {{resolution: number, materialNames: string[]}} options",
+            "     */",
+            "    constructor(object, { resolution, materialNames }) {",
+            "        this.object = object;",
+            "        this.materialNames = materialNames;",
+            "        this.cubes = [0, 1, 2].map(",
+            "            () =>",
+            "                new THREE.WebGLCubeRenderTarget(resolution, {",
+            "                    type: THREE.HalfFloatType,",
+            "                    generateMipmaps: false,",
+            "                    minFilter: THREE.LinearMipmapLinearFilter,",
+            "                    magFilter: THREE.LinearFilter,",
+            "                })",
+            "        );",
+            "        this.camera = new THREE.CubeCamera(1, 1000, this.cubes[0]);",
+            "        // The cube is read in the coordinates of the world.",
+            "        this.camera.coordinateSystem = THREE.WebGLCoordinateSystem;",
+            "        this.camera.updateCoordinateSystem();",
+            "        this.face = 0;",
+            "        this.drawnCubeCount = 0;",
+            "        this.uniforms = {",
+            "            reflectionOldMap: { value: this.cubes[0].texture },",
+            "            reflectionNewMap: { value: this.cubes[0].texture },",
+            "            reflectionBlend: { value: 1 },",
+            "            reflectionMaxLevel: { value: Math.log2(resolution) },",
+            "            reflectionStrength: { value: 0 },",
+            "            reflectionToWorld: { value: new THREE.Matrix3() },",
+            "        };",
+            "        /** @type {Map<THREE.Material, THREE.Material>} The original materials, by patched material. */",
+            "        this.originalMaterials = new Map();",
+            "        /** @type {THREE.Mesh[]} */",
+            "        this.meshes = [];",
+            "        this.modelObject = null;",
+            "        this._position = new THREE.Vector3();",
+            "    }",
+            "",
+            "    _isReflective(material) {",
+            "        if (!material.isMeshStandardMaterial) return false;",
+            "        return this.materialNames.length > 0 ? this.materialNames.includes(material.name) : material.roughness < 0.5;",
+            "    }",
+            "",
+            "    /** The 3D model can change: its materials are replaced again. */",
+            "    _replaceMaterials() {",
+            "        const modelObject = this.object.get3DRendererObject();",
+            "        const firstChild = modelObject && modelObject.children[0];",
+            "        if (!modelObject || firstChild === this.modelObject) return;",
+            "        this._restoreMaterials();",
+            "        this.modelObject = firstChild;",
+            "        /** @type {Map<THREE.Material, THREE.Material>} */",
+            "        const patchedMaterials = new Map();",
+            "        const patch = (material) => {",
+            "            if (!this._isReflective(material)) return material;",
+            "            const existingMaterial = patchedMaterials.get(material);",
+            "            if (existingMaterial) return existingMaterial;",
+            "            const patchedMaterial = material.clone();",
+            "            const uniforms = {",
+            "                ...this.uniforms,",
+            "                // Metals and glass reflect more than paint when seen from the front.",
+            "                reflectionGloss: { value: material.metalness > 0.6 ? 0.5 : material.transparent ? 0.22 : 0.1 },",
+            "            };",
+            "            if (material.transparent) patchedMaterial.defines = { ...material.defines, USE_TRANSPARENCY_REFLECTION: '' };",
+            "            patchedMaterial.onBeforeCompile = (shader) => {",
+            "                Object.assign(shader.uniforms, uniforms);",
+            "                shader.fragmentShader = shader.fragmentShader",
+            "                    .replace('#include <common>', () => '#include <common>\\n' + reflectionDeclarations)",
+            "                    .replace('#include <opaque_fragment>', () => reflectionCode);",
+            "            };",
+            "            patchedMaterial.customProgramCacheKey = () => 'Reflections3D';",
+            "            patchedMaterials.set(material, patchedMaterial);",
+            "            this.originalMaterials.set(patchedMaterial, material);",
+            "            return patchedMaterial;",
+            "        };",
+            "        modelObject.traverse((node) => {",
+            "            if (!node.isMesh) return;",
+            "            node.material = Array.isArray(node.material) ? node.material.map(patch) : patch(node.material);",
+            "            this.meshes.push(node);",
+            "        });",
+            "    }",
+            "",
+            "    _restoreMaterials() {",
+            "        const restore = (material) => this.originalMaterials.get(material) || material;",
+            "        for (const mesh of this.meshes) {",
+            "            mesh.material = Array.isArray(mesh.material) ? mesh.material.map(restore) : restore(mesh.material);",
+            "        }",
+            "        for (const material of this.originalMaterials.keys()) material.dispose();",
+            "        this.originalMaterials.clear();",
+            "        this.meshes.length = 0;",
+            "    }",
+            "",
+            "    /**",
+            "     * @param {{strength: number, distance: number, isMoving: boolean}} settings",
+            "     */",
+            "    update({ strength, distance, isMoving }) {",
+            "        this._replaceMaterials();",
+            "        const runtimeScene = this.object.getRuntimeScene();",
+            "        const layerRenderer = runtimeScene.getLayer(this.object.getLayer()).getRenderer();",
+            "        const scene = layerRenderer.getThreeScene();",
+            "        const viewCamera = layerRenderer.getThreeCamera();",
+            "        const renderer = runtimeScene.getGame().getRenderer().getThreeRenderer();",
+            "        const modelObject = this.object.get3DRendererObject();",
+            "        if (!scene || !viewCamera || !renderer || !modelObject) return;",
+            "",
+            "        this.uniforms.reflectionToWorld.value.setFromMatrix4(viewCamera.matrixWorld);",
+            "        // Nothing to show until a first cube is complete.",
+            "        this.uniforms.reflectionStrength.value = this.drawnCubeCount > 0 ? strength : 0;",
+            "        if (strength <= 0 || (!isMoving && this.drawnCubeCount > 1 && this.face === 0)) return;",
+            "",
+            "        // Materials can't be drawn with shadows before the first shadows are.",
+            "        if (scene.children.some((child) => child.isLight && child.castShadow && child.shadow && !child.shadow.map)) return;",
+            "",
+            "        // Everything is drawn once at the beginning.",
+            "        const faceCount = this.drawnCubeCount === 0 ? FACE_COUNT : 1;",
+            "        this._drawFaces(faceCount, renderer, scene, modelObject, distance);",
+            "        this.uniforms.reflectionBlend.value = this.drawnCubeCount > 1 ? (this.face + 1) / FACE_COUNT : 1;",
+            "    }",
+            "",
+            "    _drawFaces(faceCount, renderer, scene, modelObject, distance) {",
+            "        const { camera } = this;",
+            "        const cube = this.cubes[this.drawnCubeCount % this.cubes.length];",
+            "        const worldScale = modelObject.getWorldScale(this._position).x > 0 ? scene.matrixWorld.getMaxScaleOnAxis() : 1;",
+            "        const near = this.object.getHeight() * 0.1 * worldScale;",
+            "        const far = Math.max(distance * worldScale, near * 2);",
+            "        if (this.face === 0) {",
+            "            // All the faces must be seen from the same place.",
+            "            scene.updateMatrixWorld();",
+            "            this._position.set(",
+            "                this.object.getCenterXInScene(),",
+            "                this.object.getCenterYInScene(),",
+            "                this.object.getUnrotatedAABBMaxZ ? this.object.getUnrotatedAABBMaxZ() : this.object.getZ()",
+            "            );",
+            "            camera.position.copy(this._position.applyMatrix4(scene.matrixWorld));",
+            "            camera.updateMatrixWorld(true);",
+            "        }",
+            "",
+            "        // Objects can choose to be drawn in a simpler way.",
+            "        const simplifiedObjects = [];",
+            "        for (const child of scene.children) {",
+            "            child.traverse((node) => {",
+            "                if (node.userData.setSimplifiedForReflections) simplifiedObjects.push(node);",
+            "            });",
+            "        }",
+            "        for (const node of simplifiedObjects) node.userData.setSimplifiedForReflections(true);",
+            "        const wasVisible = modelObject.visible;",
+            "        const hadShadowUpdate = renderer.shadowMap.autoUpdate;",
+            "        const previousTarget = renderer.getRenderTarget();",
+            "        modelObject.visible = false;",
+            "        renderer.shadowMap.autoUpdate = false;",
+            "        renderer.resetState();",
+            "",
+            "        for (let i = 0; i < faceCount; i++) {",
+            "            const faceCamera = camera.children[this.face];",
+            "            if (faceCamera.near !== near || faceCamera.far !== far) {",
+            "                faceCamera.near = near;",
+            "                faceCamera.far = far;",
+            "                faceCamera.updateProjectionMatrix();",
+            "            }",
+            "            const isLast = this.face === FACE_COUNT - 1;",
+            "            // Blurry reflections are read in the mipmaps, computed once the cube is complete.",
+            "            cube.texture.generateMipmaps = isLast;",
+            "            renderer.setRenderTarget(cube, this.face);",
+            "            renderer.clear();",
+            "            renderer.render(scene, faceCamera);",
+            "            this.face++;",
+            "            if (isLast) {",
+            "                this.face = 0;",
+            "                this.uniforms.reflectionOldMap.value =",
+            "                    this.drawnCubeCount === 0 ? cube.texture : this.uniforms.reflectionNewMap.value;",
+            "                this.uniforms.reflectionNewMap.value = cube.texture;",
+            "                this.drawnCubeCount++;",
+            "            }",
+            "        }",
+            "",
+            "        renderer.setRenderTarget(previousTarget);",
+            "        renderer.shadowMap.autoUpdate = hadShadowUpdate;",
+            "        modelObject.visible = wasVisible;",
+            "        for (const node of simplifiedObjects) node.userData.setSimplifiedForReflections(false);",
+            "        renderer.resetState();",
+            "        // 2D and 3D rendering share the same WebGL context.",
+            "        const pixiRenderer = this.object.getRuntimeScene().getGame().getRenderer().getPIXIRenderer();",
+            "        if (pixiRenderer) pixiRenderer.reset();",
+            "    }",
+            "",
+            "    dispose() {",
+            "        this._restoreMaterials();",
+            "        for (const cube of this.cubes) cube.dispose();",
+            "    }",
+            "}",
+            "",
+            "gdjs.__reflections3DExtension = { Reflections, clamp };",
+            ""
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ],
+      "parameters": [],
+      "objectGroups": []
+    }
+  ],
+  "eventsBasedBehaviors": [
+    {
+      "description": "The surroundings are reflected on the shiny materials of a 3D model, like the paint and the windows of a car. The materials of the object must be set to \"Keep the ones of the 3D model\".",
+      "fullName": "Real-time reflections",
+      "name": "RealTimeReflections",
+      "objectType": "Scene3D::Model3DObject",
+      "eventsFunctions": [
+        {
+          "fullName": "",
+          "functionType": "Action",
+          "name": "onCreated",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "Reflections3D::DefineHelperClasses"
+                  },
+                  "parameters": [
+                    "",
+                    ""
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object",
+              "supplementaryInformation": "Scene3D::Model3DObject"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "type": "behavior",
+              "supplementaryInformation": "Reflections3D::RealTimeReflections"
+            }
+          ],
+          "objectGroups": []
+        },
+        {
+          "fullName": "",
+          "functionType": "Action",
+          "name": "doStepPostEvents",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const object = objects[0];",
+                "const behavior = object.getBehavior(eventsFunctionContext.getBehaviorName(\"Behavior\"));",
+                "const extension = gdjs.__reflections3DExtension;",
+                "if (!extension) return;",
+                "if (!behavior.__reflections) {",
+                "    behavior.__reflections = new extension.Reflections(object, {",
+                "        resolution: parseInt(behavior._getResolution(), 10) || 128,",
+                "        materialNames: behavior._getMaterialNames().split(',').map((name) => name.trim()).filter(Boolean),",
+                "    });",
+                "}",
+                "behavior.__reflections.update({",
+                "    strength: Math.max(behavior._getStrength(), 0),",
+                "    distance: behavior._getDistance(),",
+                "    isMoving: behavior._getIsUpdated(),",
+                "});"
+              ],
+              "parameterObjects": "Object",
+              "useStrict": true,
+              "eventsSheetExpanded": false
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object",
+              "supplementaryInformation": "Scene3D::Model3DObject"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "type": "behavior",
+              "supplementaryInformation": "Reflections3D::RealTimeReflections"
+            }
+          ],
+          "objectGroups": []
+        },
+        {
+          "fullName": "",
+          "functionType": "Action",
+          "name": "onDestroy",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const object = objects[0];",
+                "const behavior = object.getBehavior(eventsFunctionContext.getBehaviorName(\"Behavior\"));",
+                "if (behavior.__reflections) {",
+                "    behavior.__reflections.dispose();",
+                "    behavior.__reflections = null;",
+                "}"
+              ],
+              "parameterObjects": "Object",
+              "useStrict": true,
+              "eventsSheetExpanded": false
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object",
+              "supplementaryInformation": "Scene3D::Model3DObject"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "type": "behavior",
+              "supplementaryInformation": "Reflections3D::RealTimeReflections"
+            }
+          ],
+          "objectGroups": []
+        },
+        {
+          "fullName": "Strength of the reflections",
+          "functionType": "Action",
+          "name": "SetStrength",
+          "sentence": "Change the strength of the reflections of _PARAM0_ to _PARAM2_",
+          "description": "Change the strength of the reflections.",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const object = objects[0];",
+                "const behavior = object.getBehavior(eventsFunctionContext.getBehaviorName(\"Behavior\"));",
+                "behavior._setStrength(eventsFunctionContext.getArgument(\"NewStrength\"));"
+              ],
+              "parameterObjects": "Object",
+              "useStrict": true,
+              "eventsSheetExpanded": false
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object",
+              "supplementaryInformation": "Scene3D::Model3DObject"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "type": "behavior",
+              "supplementaryInformation": "Reflections3D::RealTimeReflections"
+            },
+            {
+              "description": "Strength",
+              "name": "NewStrength",
+              "type": "expression"
+            }
+          ],
+          "objectGroups": []
+        },
+        {
+          "fullName": "Update of the reflections",
+          "functionType": "Action",
+          "name": "SetUpdated",
+          "sentence": "Update the reflections of _PARAM0_: _PARAM2_",
+          "description": "Keep the reflections as they are, or update them while the object moves.",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const object = objects[0];",
+                "const behavior = object.getBehavior(eventsFunctionContext.getBehaviorName(\"Behavior\"));",
+                "behavior._setIsUpdated(eventsFunctionContext.getArgument(\"IsUpdated\"));"
+              ],
+              "parameterObjects": "Object",
+              "useStrict": true,
+              "eventsSheetExpanded": false
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object",
+              "supplementaryInformation": "Scene3D::Model3DObject"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "type": "behavior",
+              "supplementaryInformation": "Reflections3D::RealTimeReflections"
+            },
+            {
+              "description": "Update the reflections",
+              "name": "IsUpdated",
+              "type": "yesorno"
+            }
+          ],
+          "objectGroups": []
+        }
+      ],
+      "propertyDescriptors": [
+        {
+          "value": "1",
+          "type": "Number",
+          "label": "Strength",
+          "name": "Strength",
+          "description": "0 for no reflection. 1 is realistic, higher values are shinier.",
+          "group": "Look"
+        },
+        {
+          "value": "",
+          "type": "String",
+          "label": "Shiny materials",
+          "name": "MaterialNames",
+          "description": "Names of the materials of the 3D model separated by commas. Leave empty to use all the ones with a roughness under 0.5.",
+          "group": "Look"
+        },
+        {
+          "value": "3000",
+          "type": "Number",
+          "label": "Distance",
+          "name": "Distance",
+          "description": "Objects farther than this are not reflected (the sky always is). Lower values are faster.",
+          "group": "Performance",
+          "unit": "Pixel"
+        },
+        {
+          "value": "128",
+          "type": "Choice",
+          "label": "Resolution",
+          "name": "Resolution",
+          "group": "Performance",
+          "choices": [
+            {
+              "label": "Low (64)",
+              "value": "64"
+            },
+            {
+              "label": "Medium (128)",
+              "value": "128"
+            },
+            {
+              "label": "High (256)",
+              "value": "256"
+            }
+          ]
+        },
+        {
+          "value": "true",
+          "type": "Boolean",
+          "label": "Update the reflections while the game runs",
+          "name": "IsUpdated",
+          "description": "When disabled, the surroundings are only drawn once.",
+          "group": "Performance"
+        }
+      ],
+      "sharedPropertyDescriptors": []
+    }
+  ],
+  "eventsBasedObjects": [],
+  "author": ""
+}
