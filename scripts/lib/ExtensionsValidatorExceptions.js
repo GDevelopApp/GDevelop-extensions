@@ -203,6 +203,15 @@ const extensionsAllowedProperties = {
       runtimeSceneAllowedProperties: ['getAllLayerNames'],
       javaScriptObjectAllowedProperties: [],
     },
+    CarEffects3D: {
+      gdjsAllowedProperties: [
+        '__carEffects3DExtension',
+        'PhysicsCar3DRuntimeBehavior',
+      ],
+      gdjsEvtToolsAllowedProperties: [],
+      runtimeSceneAllowedProperties: [],
+      javaScriptObjectAllowedProperties: [],
+    },
     Collision3D: {
       gdjsAllowedProperties: [
         '_collision3DExtension',
@@ -576,6 +585,17 @@ const extensionsAllowedProperties = {
       runtimeSceneAllowedProperties: [],
       javaScriptObjectAllowedProperties: [],
     },
+    Road3D: {
+      gdjsAllowedProperties: [
+        '__road3DExtension',
+        'CustomRuntimeObject3D',
+        'RuntimeGame',
+        'Surface',
+      ],
+      gdjsEvtToolsAllowedProperties: [],
+      runtimeSceneAllowedProperties: [],
+      javaScriptObjectAllowedProperties: [],
+    },
     ShakeObject3D: {
       gdjsAllowedProperties: ['_shakeObjectExtension'],
       gdjsEvtToolsAllowedProperties: [],
@@ -634,6 +654,7 @@ const extensionsAllowedProperties = {
         'Physics3DRuntimeBehavior',
         'RuntimeGame',
         'RuntimeObject',
+        'RuntimeObject3D',
         'RuntimeScene',
         'Surface',
         'SurfaceArea',
@@ -641,7 +662,7 @@ const extensionsAllowedProperties = {
         'registerInGameEditorPostStepCallback',
       ],
       gdjsEvtToolsAllowedProperties: ['input'],
-      runtimeSceneAllowedProperties: [],
+      runtimeSceneAllowedProperties: ['getObjects'],
       javaScriptObjectAllowedProperties: [],
     },
     Text3D: {
