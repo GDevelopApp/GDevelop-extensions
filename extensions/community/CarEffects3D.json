@@ -1,0 +1,2068 @@
+{
+  "category": "Movement",
+  "dimension": "3D",
+  "extensionNamespace": "",
+  "fullName": "3D car effects",
+  "gdevelopVersion": ">=5.6.288-0",
+  "helpPath": "",
+  "iconUrl": "data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz48IURPQ1RZUEUgc3ZnIFBVQkxJQyAiLS8vVzNDLy9EVEQgU1ZHIDEuMS8vRU4iICJodHRwOi8vd3d3LnczLm9yZy9HcmFwaGljcy9TVkcvMS4xL0RURC9zdmcxMS5kdGQiPjxzdmcgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiB4bWxuczp4bGluaz0iaHR0cDovL3d3dy53My5vcmcvMTk5OS94bGluayIgdmVyc2lvbj0iMS4xIiBpZD0ibWRpLWNhci1oYXRjaGJhY2siIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0Ij48cGF0aCBkPSJNMTYsNkg2TDEsMTJWMTVIM0EzLDMgMCAwLDAgNiwxOEEzLDMgMCAwLDAgOSwxNUgxNUEzLDMgMCAwLDAgMTgsMThBMywzIDAgMCwwIDIxLDE1SDIzVjEyQzIzLDEwLjg5IDIyLjExLDEwIDIxLDEwSDE5TDE2LDZNNi41LDcuNUgxMC41VjEwSDQuNUw2LjUsNy41TTEyLDcuNUgxNS41TDE3LjQ2LDEwSDEyVjcuNU02LDEzLjVBMS41LDEuNSAwIDAsMSA3LjUsMTVBMS41LDEuNSAwIDAsMSA2LDE2LjVBMS41LDEuNSAwIDAsMSA0LjUsMTVBMS41LDEuNSAwIDAsMSA2LDEzLjVNMTgsMTMuNUExLjUsMS41IDAgMCwxIDE5LjUsMTVBMS41LDEuNSAwIDAsMSAxOCwxNi41QTEuNSwxLjUgMCAwLDEgMTYuNSwxNUExLjUsMS41IDAgMCwxIDE4LDEzLjVaIiAvPjwvc3ZnPg==",
+  "name": "CarEffects3D",
+  "previewIconUrl": "https://resources.gdevelop-app.com/assets/Icons/car-hatchback.svg",
+  "shortDescription": "Drifts, animated wheels, dust, tire tracks and engine sound for 3D physics cars.",
+  "version": "0.1.0",
+  "description": [
+    "Behaviors to add to an object with the 3D physics car behavior:",
+    "",
+    "* **Animated wheels**: the wheels of the 3D model turn, steer and follow the suspension.",
+    "* **Drift handling**: easy drifts, started with the hand brake.",
+    "* **Wheel dust**: dust, smoke or water spray behind the wheels, in a single draw call.",
+    "* **Tire tracks**: marks on the ground.",
+    "* **Engine sound**: an engine synthesized in real time (from the open-source game Fuji Drift, by Diffusion Studio, MIT License).",
+    "",
+    "Each one works alone: only use what your game needs."
+  ],
+  "origin": {
+    "identifier": "CarEffects3D",
+    "name": "gdevelop-extension-store"
+  },
+  "tags": [
+    "3d",
+    "car",
+    "drift",
+    "dust",
+    "engine",
+    "racing"
+  ],
+  "authorIds": [],
+  "dependencies": [],
+  "globalVariables": [],
+  "sceneVariables": [],
+  "eventsFunctions": [
+    {
+      "fullName": "Define helper classes",
+      "functionType": "Action",
+      "name": "DefineHelperClasses",
+      "sentence": "Define helper classes JavaScript code",
+      "description": "Define helper classes JavaScript code.",
+      "private": true,
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "if (gdjs.__carEffects3DExtension) {",
+            "    return;",
+            "}",
+            "",
+            "const clamp = (value, min, max) => (value < min ? min : value > max ? max : value);",
+            "const smoothstep = (value, from, to) => {",
+            "    const t = clamp((value - from) / (to - from), 0, 1);",
+            "    return t * t * (3 - 2 * t);",
+            "};",
+            "const wheelNames = ['front left', 'front right', 'rear left', 'rear right'];",
+            "",
+            "/**",
+            " * What a wheel of a car does, in scene units.",
+            " * @typedef {{",
+            " *   hasContact: boolean, x: number, y: number, z: number,",
+            " *   velocityX: number, velocityY: number, slip: number, suspensionLength: number,",
+            " * }} WheelState",
+            " * `slip` is the speed (meters by second) at which the tire rubs the ground.",
+            " */",
+            "",
+            "/**",
+            " * The motion of a car simulated by the 3D physics car behavior. Values are in meters by second.",
+            " * @typedef {{",
+            " *   forwardSpeed: number, sideSpeed: number, speed: number, driftAngle: number, wheels: WheelState[],",
+            " * }} CarState",
+            " */",
+            "",
+            "/** @returns {any} The simulated wheels, or null when the physics car isn't created yet. */",
+            "const getVehicleConstraint = (car) => {",
+            "    const controller = car && car._vehicleController;",
+            "    return controller ? controller.GetConstraint() : null;",
+            "};",
+            "",
+            "/**",
+            " * @param {gdjs.PhysicsCar3DRuntimeBehavior} car",
+            " * @returns {CarState | null}",
+            " */",
+            "const getCarState = (car) => {",
+            "    const constraint = getVehicleConstraint(car);",
+            "    const physics3D = car && car.getPhysics3D();",
+            "    if (!constraint || !physics3D || !physics3D.behavior._body) return null;",
+            "    const body = physics3D.behavior._body;",
+            "    const { worldScale } = car._sharedData;",
+            "    const velocity = body.GetLinearVelocity();",
+            "    const velocityX = velocity.GetX();",
+            "    const velocityY = velocity.GetY();",
+            "    const velocityZ = velocity.GetZ();",
+            "    const forward = body.GetRotation().RotateAxisX();",
+            "    const forwardLength = Math.hypot(forward.GetX(), forward.GetY()) || 1;",
+            "    const forwardX = forward.GetX() / forwardLength;",
+            "    const forwardY = forward.GetY() / forwardLength;",
+            "    const forwardSpeed = velocityX * forwardX + velocityY * forwardY;",
+            "    const sideSpeed = velocityY * forwardX - velocityX * forwardY;",
+            "    const angularVelocityZ = body.GetAngularVelocity().GetZ();",
+            "    const center = body.GetCenterOfMassPosition();",
+            "    const centerX = center.GetX();",
+            "    const centerY = center.GetY();",
+            "    const wheels = wheelNames.map((_, index) => {",
+            "        const wheel = constraint.GetWheel(index);",
+            "        const hasContact = wheel.HasContact();",
+            "        /** @type {WheelState} */",
+            "        const state = {",
+            "            hasContact, x: 0, y: 0, z: 0, velocityX: 0, velocityY: 0, slip: 0,",
+            "            suspensionLength: wheel.GetSuspensionLength() * worldScale,",
+            "        };",
+            "        if (!hasContact) return state;",
+            "        const contact = wheel.GetContactPosition();",
+            "        const contactX = contact.GetX();",
+            "        const contactY = contact.GetY();",
+            "        // The contact position is the one before the last physics step, and it jumps from a side of the tire to",
+            "        // the other: the wheel itself tells where the tire is drawn.",
+            "        const wheelCenter = constraint.GetWheelWorldTransform(index, Jolt.Vec3.prototype.sAxisY(), Jolt.Vec3.prototype.sAxisZ()).GetTranslation();",
+            "        state.x = wheelCenter.GetX() * worldScale;",
+            "        state.y = wheelCenter.GetY() * worldScale;",
+            "        state.z = contact.GetZ() * worldScale;",
+            "        const wheelVelocityX = velocityX - angularVelocityZ * (contactY - centerY);",
+            "        const wheelVelocityY = velocityY + angularVelocityZ * (contactX - centerX);",
+            "        state.velocityX = wheelVelocityX * worldScale;",
+            "        state.velocityY = wheelVelocityY * worldScale;",
+            "        const angle = Math.atan2(forwardY, forwardX) - wheel.GetSteerAngle();",
+            "        const wheelX = Math.cos(angle);",
+            "        const wheelY = Math.sin(angle);",
+            "        const rolling = wheelVelocityX * wheelX + wheelVelocityY * wheelY;",
+            "        const sliding = wheelVelocityY * wheelX - wheelVelocityX * wheelY;",
+            "        const spinning = wheel.GetAngularVelocity() * wheel.GetSettings().get_mRadius() - rolling;",
+            "        state.slip = Math.hypot(sliding, Math.max(Math.abs(spinning) - 1, 0) * 0.5);",
+            "        return state;",
+            "    });",
+            "    return {",
+            "        forwardSpeed,",
+            "        sideSpeed,",
+            "        speed: Math.hypot(velocityX, velocityY, velocityZ),",
+            "        driftAngle: Math.abs(forwardSpeed) < 2 ? 0 : gdjs.toDegrees(Math.atan2(sideSpeed, Math.abs(forwardSpeed))),",
+            "        wheels,",
+            "    };",
+            "};",
+            "",
+            "/** @returns {number} How much the driver accelerates, from 0 to 1. */",
+            "const getThrottle = (car) =>",
+            "    Math.max(car.wasForwardKeyPressed() ? 1 : 0, car.getPreviousAcceleratorStickForce(), 0);",
+            "",
+            "/** @returns {number} The steering asked by the driver, from -1 (left) to 1 (right). */",
+            "const getSteering = (car) =>",
+            "    car.getPreviousSteeringStickForce() || (car.wasRightKeyPressed() ? 1 : 0) - (car.wasLeftKeyPressed() ? 1 : 0);",
+            "",
+            "/** @returns {THREE.Object3D} The group of a layer, where positions are the ones of the scene. */",
+            "const getLayerGroup = (object) =>",
+            "    object.getInstanceContainer().getLayer(object.getLayer()).getRenderer().getThreeGroup();",
+            "",
+            "/** Spins, steers and moves the wheels of a 3D model like the simulated ones. */",
+            "class WheelsAnimation {",
+            "    constructor(object, wheelNodeNames) {",
+            "        this.object = object;",
+            "        const model = object.get3DRendererObject();",
+            "        this.nodes = wheelNodeNames.map((name) => {",
+            "            const node = name ? model.getObjectByName(name) : null;",
+            "            if (!node) return null;",
+            "            node.rotation.order = 'YZX';",
+            "            return { node, restY: node.position.y };",
+            "        });",
+            "        this.unitScale = 0;",
+            "    }",
+            "",
+            "    update(car) {",
+            "        const constraint = getVehicleConstraint(car);",
+            "        if (!constraint) return;",
+            "        const { worldScale } = car._sharedData;",
+            "        this.nodes.forEach((entry, index) => {",
+            "            if (!entry) return;",
+            "            const wheel = constraint.GetWheel(index);",
+            "            const { node, restY } = entry;",
+            "            node.rotation.z = -wheel.GetRotationAngle();",
+            "            // The model is mirrored on Y in the scene: it turns the opposite way of the physics wheel.",
+            "            if (index < 2) node.rotation.y = -wheel.GetSteerAngle();",
+            "            if (!this.unitScale) {",
+            "                // Pixels by unit of the model.",
+            "                const scale = new THREE.Vector3();",
+            "                node.parent.updateWorldMatrix(true, false);",
+            "                node.parent.matrixWorld.decompose(new THREE.Vector3(), new THREE.Quaternion(), scale);",
+            "                const scene = this.object.getRuntimeScene();",
+            "                const sceneScale = typeof scene.getRenderer3DWorldScale === 'function' ? scene.getRenderer3DWorldScale() : 1;",
+            "                this.unitScale = Math.abs(scale.y) * sceneScale || 1;",
+            "                this.restLength = null;",
+            "            }",
+            "            const length = wheel.GetSuspensionLength() * worldScale;",
+            "            // The wheels of the model are placed for a car at rest.",
+            "            const settings = wheel.GetSettings();",
+            "            const travel = (settings.get_mSuspensionMaxLength() - settings.get_mSuspensionMinLength()) * worldScale;",
+            "            const restLength = settings.get_mSuspensionMaxLength() * worldScale - travel * 0.45;",
+            "            const targetY = restY - clamp(length - restLength, -travel, travel) / this.unitScale;",
+            "            node.position.y += (targetY - node.position.y) * 0.5;",
+            "        });",
+            "    }",
+            "}",
+            "",
+            "/** @type {THREE.DataTexture | null} */",
+            "let trackTexture = null;",
+            "/** @returns {THREE.DataTexture} A mark with soft sides and the uneven print of a tread, repeating along the track. */",
+            "const getTrackTexture = () => {",
+            "    if (trackTexture) return trackTexture;",
+            "    const width = 32;",
+            "    const length = 64;",
+            "    const data = new Uint8Array(width * length * 4).fill(255);",
+            "    let seed = 5;",
+            "    const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;",
+            "    for (let y = 0; y < length; y++) {",
+            "        for (let x = 0; x < width; x++) {",
+            "            const side = Math.abs((x + 0.5) / width - 0.5) * 2;",
+            "            const groove = 0.78 + 0.22 * Math.cos(side * Math.PI * 5);",
+            "            const block = 0.88 + 0.12 * Math.sin(((y / length) * 8 + side) * Math.PI * 2);",
+            "            data[(y * width + x) * 4 + 3] = Math.round(",
+            "                255 * (1 - smoothstep(side, 0.62, 1)) * groove * block * (0.8 + 0.2 * random())",
+            "            );",
+            "        }",
+            "    }",
+            "    trackTexture = new THREE.DataTexture(data, width, length, THREE.RGBAFormat);",
+            "    trackTexture.wrapT = THREE.RepeatWrapping;",
+            "    trackTexture.magFilter = THREE.LinearFilter;",
+            "    trackTexture.minFilter = THREE.LinearMipmapLinearFilter;",
+            "    trackTexture.generateMipmaps = true;",
+            "    trackTexture.needsUpdate = true;",
+            "    return trackTexture;",
+            "};",
+            "",
+            "/**",
+            " * An edge across a track, shared by the 2 pieces it links.",
+            " * @typedef {{",
+            " *   x: number, y: number, z: number, directionX: number, directionY: number, opacity: number, distance: number,",
+            " * }} TrackEdge",
+            " */",
+            "",
+            "/**",
+            " * Marks left on the ground by the 4 tires: a strip of pieces by wheel, the oldest ones being replaced.",
+            " * The last piece of each strip always ends under the tire.",
+            " */",
+            "class TireTracks {",
+            "    constructor(object, { width, color, segmentCount }) {",
+            "        this.object = object;",
+            "        this.width = width;",
+            "        /** The number of pieces of each strip. */",
+            "        this.segmentCount = Math.max(Math.round(segmentCount), 4);",
+            "        const vertexCount = this.segmentCount * 4 * 4;",
+            "        this.positions = new THREE.BufferAttribute(new Float32Array(vertexCount * 3), 3);",
+            "        this.colors = new THREE.BufferAttribute(new Float32Array(vertexCount * 4), 4);",
+            "        this.uvs = new THREE.BufferAttribute(new Float32Array(vertexCount * 2), 2);",
+            "        for (const attribute of [this.positions, this.colors, this.uvs]) attribute.setUsage(THREE.DynamicDrawUsage);",
+            "        const indices = [];",
+            "        for (let piece = 0; piece < this.segmentCount * 4; piece++) {",
+            "            const first = piece * 4;",
+            "            indices.push(first, first + 1, first + 2, first + 2, first + 1, first + 3);",
+            "        }",
+            "        const geometry = new THREE.BufferGeometry();",
+            "        geometry.setAttribute('position', this.positions);",
+            "        geometry.setAttribute('color', this.colors);",
+            "        geometry.setAttribute('uv', this.uvs);",
+            "        geometry.setIndex(indices);",
+            "        this.color = new THREE.Color(color);",
+            "        const material = new THREE.MeshBasicMaterial({",
+            "            map: getTrackTexture(),",
+            "            vertexColors: true,",
+            "            transparent: true,",
+            "            depthWrite: false,",
+            "            side: THREE.DoubleSide,",
+            "            polygonOffset: true,",
+            "            polygonOffsetFactor: -4,",
+            "            polygonOffsetUnits: -4,",
+            "        });",
+            "        this.mesh = new THREE.Mesh(geometry, material);",
+            "        this.mesh.frustumCulled = false;",
+            "        // Just after roads, before water and particles.",
+            "        this.mesh.renderOrder = -9;",
+            "        getLayerGroup(object).add(this.mesh);",
+            "        /** The strip of each wheel: the piece being drawn, and the edge where it starts. */",
+            "        this.strips = wheelNames.map(() => ({ piece: 0, /** @type {TrackEdge | null} */ start: null }));",
+            "    }",
+            "",
+            "    /**",
+            "     * @param {CarState} state",
+            "     * @param {number} rollingOpacity The opacity of the marks of wheels rolling without sliding.",
+            "     */",
+            "    update(state, rollingOpacity) {",
+            "        const pieceLength = this.width * 1.6;",
+            "        state.wheels.forEach((wheel, index) => {",
+            "            const strip = this.strips[index];",
+            "            if (!wheel.hasContact) {",
+            "                strip.start = null;",
+            "                return;",
+            "            }",
+            "            const opacity = clamp(rollingOpacity + smoothstep(wheel.slip, 1.5, 7) * 0.65, 0, 1);",
+            "            const z = wheel.z + 0.6;",
+            "            const { start } = strip;",
+            "            const dx = start ? wheel.x - start.x : 0;",
+            "            const dy = start ? wheel.y - start.y : 0;",
+            "            const length = Math.hypot(dx, dy);",
+            "            // A new strip after a jump, or when the car is moved somewhere else.",
+            "            if (!start || length > pieceLength * 12) {",
+            "                const speed = Math.hypot(wheel.velocityX, wheel.velocityY);",
+            "                strip.start = {",
+            "                    x: wheel.x, y: wheel.y, z, opacity, distance: 0,",
+            "                    directionX: speed ? wheel.velocityX / speed : 1,",
+            "                    directionY: speed ? wheel.velocityY / speed : 0,",
+            "                };",
+            "                strip.piece = (strip.piece + 1) % this.segmentCount;",
+            "                this._hidePiece(index, strip.piece);",
+            "                return;",
+            "            }",
+            "            // Too short to have a direction.",
+            "            if (length < 0.5) return;",
+            "            // Turning the edges progressively avoids zigzags.",
+            "            let directionX = start.directionX + (2 * dx) / length;",
+            "            let directionY = start.directionY + (2 * dy) / length;",
+            "            const size = Math.hypot(directionX, directionY) || 1;",
+            "            directionX /= size;",
+            "            directionY /= size;",
+            "            /** @type {TrackEdge} */",
+            "            const end = { x: wheel.x, y: wheel.y, z, opacity, distance: start.distance + length, directionX, directionY };",
+            "            this._drawPiece(index, strip.piece, start, end);",
+            "            if (length < pieceLength) return;",
+            "            strip.start = end;",
+            "            strip.piece = (strip.piece + 1) % this.segmentCount;",
+            "            this._hidePiece(index, strip.piece);",
+            "            this._fadeOldestPieces(index, strip.piece);",
+            "        });",
+            "        this.positions.needsUpdate = true;",
+            "        this.colors.needsUpdate = true;",
+            "        this.uvs.needsUpdate = true;",
+            "    }",
+            "",
+            "    _getFirstVertex(wheelIndex, piece) {",
+            "        return (wheelIndex * this.segmentCount + piece) * 4;",
+            "    }",
+            "",
+            "    /**",
+            "     * @param {TrackEdge} start",
+            "     * @param {TrackEdge} end",
+            "     */",
+            "    _drawPiece(wheelIndex, piece, start, end) {",
+            "        const firstVertex = this._getFirstVertex(wheelIndex, piece);",
+            "        const { r, g, b } = this.color;",
+            "        [start, end].forEach((edge, edgeIndex) => {",
+            "            const sideX = -edge.directionY * this.width * 0.5;",
+            "            const sideY = edge.directionX * this.width * 0.5;",
+            "            for (const side of [0, 1]) {",
+            "                const vertex = firstVertex + edgeIndex * 2 + side;",
+            "                const sign = side ? 1 : -1;",
+            "                this.positions.setXYZ(vertex, edge.x + sideX * sign, edge.y + sideY * sign, edge.z);",
+            "                this.colors.setXYZW(vertex, r, g, b, edge.opacity);",
+            "                this.uvs.setXY(vertex, side, edge.distance / (this.width * 4));",
+            "            }",
+            "        });",
+            "    }",
+            "",
+            "    _hidePiece(wheelIndex, piece) {",
+            "        const firstVertex = this._getFirstVertex(wheelIndex, piece);",
+            "        for (let vertex = firstVertex; vertex < firstVertex + 4; vertex++) this.colors.setW(vertex, 0);",
+            "    }",
+            "",
+            "    /** The end of the strip fades instead of being cut. */",
+            "    _fadeOldestPieces(wheelIndex, newestPiece) {",
+            "        const fadedCount = Math.min(Math.floor(this.segmentCount / 4), 16);",
+            "        for (let age = 1; age <= fadedCount; age++) {",
+            "            const firstVertex = this._getFirstVertex(wheelIndex, (newestPiece + age) % this.segmentCount);",
+            "            for (let vertex = firstVertex; vertex < firstVertex + 4; vertex++) {",
+            "                this.colors.setW(vertex, this.colors.getW(vertex) * 0.82);",
+            "            }",
+            "        }",
+            "    }",
+            "",
+            "    dispose() {",
+            "        this.mesh.removeFromParent();",
+            "        this.mesh.geometry.dispose();",
+            "        this.mesh.material.dispose();",
+            "    }",
+            "}",
+            "",
+            "/** Puffs of dust (or water spray) thrown by the wheels, drawn in a single draw call. */",
+            "class WheelDust {",
+            "    constructor(object, texture, maxCount) {",
+            "        this.object = object;",
+            "        this.maxCount = Math.max(Math.round(maxCount), 4);",
+            "        /** Position, size | velocity, rotation | age, lifespan, opacity. */",
+            "        this.places = new THREE.InstancedBufferAttribute(new Float32Array(this.maxCount * 4), 4);",
+            "        this.looks = new THREE.InstancedBufferAttribute(new Float32Array(this.maxCount * 4), 4);",
+            "        this.tints = new THREE.InstancedBufferAttribute(new Float32Array(this.maxCount * 3), 3);",
+            "        for (const attribute of [this.places, this.looks, this.tints]) attribute.setUsage(THREE.DynamicDrawUsage);",
+            "        const geometry = new THREE.InstancedBufferGeometry();",
+            "        geometry.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0], 3));",
+            "        geometry.setIndex([0, 1, 2, 2, 1, 3]);",
+            "        geometry.setAttribute('place', this.places);",
+            "        geometry.setAttribute('look', this.looks);",
+            "        geometry.setAttribute('tint', this.tints);",
+            "        geometry.instanceCount = 0;",
+            "        const material = new THREE.ShaderMaterial({",
+            "            uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { map: { value: null } }]),",
+            "            transparent: true,",
+            "            depthWrite: false,",
+            "            side: THREE.DoubleSide,",
+            "            fog: true,",
+            "            vertexShader: `",
+            "                attribute vec4 place;",
+            "                attribute vec4 look; // Opacity, rotation.",
+            "                attribute vec3 tint;",
+            "                varying vec2 vUv;",
+            "                varying vec4 vColor;",
+            "                #include <fog_pars_vertex>",
+            "                void main() {",
+            "                    vUv = position.xy * 0.5 + 0.5;",
+            "                    vColor = vec4(tint, look.x);",
+            "                    vec4 mvPosition = modelViewMatrix * vec4(place.xyz, 1.0);",
+            "                    float size = place.w * length(modelMatrix[0].xyz);",
+            "                    float c = cos(look.y);",
+            "                    float s = sin(look.y);",
+            "                    mvPosition.xy += vec2(position.x * c - position.y * s, position.x * s + position.y * c) * size;",
+            "                    // Slightly in front of the ground, which would cut it.",
+            "                    mvPosition.z += size * 0.5;",
+            "                    // Too close to the camera, it would hide everything.",
+            "                    vColor.a *= smoothstep(size * 0.4, size * 2.5, -mvPosition.z);",
+            "                    gl_Position = projectionMatrix * mvPosition;",
+            "                    #include <fog_vertex>",
+            "                }`,",
+            "            fragmentShader: `",
+            "                uniform sampler2D map;",
+            "                varying vec2 vUv;",
+            "                varying vec4 vColor;",
+            "                #include <common>",
+            "                #include <fog_pars_fragment>",
+            "                void main() {",
+            "                    vec4 texel = texture2D(map, vUv);",
+            "                    gl_FragColor = vec4(texel.rgb * vColor.rgb, texel.a * vColor.a);",
+            "                    if (gl_FragColor.a < 0.004) discard;",
+            "                    #include <tonemapping_fragment>",
+            "                    #include <colorspace_fragment>",
+            "                    #include <fog_fragment>",
+            "                }`,",
+            "        });",
+            "        material.uniforms.map.value = texture;",
+            "        this.mesh = new THREE.Mesh(geometry, material);",
+            "        this.mesh.frustumCulled = false;",
+            "        getLayerGroup(object).add(this.mesh);",
+            "        /** @type {Array<{x: number, y: number, z: number, vx: number, vy: number, vz: number, size: number, growth: number, age: number, lifespan: number, opacity: number, angle: number, spin: number, color: THREE.Color}>} */",
+            "        this.puffs = [];",
+            "        this.debts = [0, 0, 0, 0];",
+            "    }",
+            "",
+            "    /**",
+            "     * @param {CarState | null} state",
+            "     * @param {number} elapsedSeconds",
+            "     * @param {{amount: number, size: number, lifespan: number, color: THREE.Color, rollingAmount: number}} settings",
+            "     */",
+            "    update(state, elapsedSeconds, settings) {",
+            "        if (state) {",
+            "            state.wheels.forEach((wheel, index) => {",
+            "                if (!wheel.hasContact) return;",
+            "                const slip = smoothstep(wheel.slip, 1, 9);",
+            "                const rolling = settings.rollingAmount * smoothstep(state.speed, 6, 28) * (index >= 2 ? 1 : 0.35);",
+            "                // Wheels spinning at the start only throw a little dust: it takes speed to raise a cloud.",
+            "                const lift = 0.12 + 0.88 * smoothstep(state.speed, 3, 17);",
+            "                const strength = clamp(slip * 0.8 + rolling, 0, 1) * lift * settings.amount;",
+            "                this.debts[index] = Math.min(this.debts[index] + strength * 26 * elapsedSeconds, 3);",
+            "                while (this.debts[index] >= 1) {",
+            "                    this.debts[index]--;",
+            "                    if (this.puffs.length >= this.maxCount) this.puffs.shift();",
+            "                    this.puffs.push({",
+            "                        x: wheel.x + (Math.random() - 0.5) * settings.size * 0.4,",
+            "                        y: wheel.y + (Math.random() - 0.5) * settings.size * 0.4,",
+            "                        z: wheel.z + settings.size * 0.15,",
+            "                        vx: wheel.velocityX * (0.12 + Math.random() * 0.2) + (Math.random() - 0.5) * 30,",
+            "                        vy: wheel.velocityY * (0.12 + Math.random() * 0.2) + (Math.random() - 0.5) * 30,",
+            "                        vz: 12 + Math.random() * 26,",
+            "                        size: settings.size * (0.3 + Math.random() * 0.25) * (0.5 + 0.5 * lift),",
+            "                        growth: settings.size * (0.9 + Math.random() * 0.8) * (0.35 + 0.65 * lift),",
+            "                        age: 0,",
+            "                        lifespan: settings.lifespan * (0.6 + Math.random() * 0.7),",
+            "                        opacity: (0.16 + 0.5 * strength) * (0.6 + Math.random() * 0.4),",
+            "                        angle: Math.random() * Math.PI * 2,",
+            "                        spin: (Math.random() - 0.5) * 1.2,",
+            "                        color: settings.color.clone().multiplyScalar(0.88 + Math.random() * 0.2),",
+            "                    });",
+            "                }",
+            "            });",
+            "        }",
+            "        this.puffs = this.puffs.filter((puff) => (puff.age += elapsedSeconds) < puff.lifespan);",
+            "        const drag = Math.exp(-1.6 * elapsedSeconds);",
+            "        this.puffs.forEach((puff, index) => {",
+            "            puff.vx *= drag;",
+            "            puff.vy *= drag;",
+            "            puff.vz *= drag;",
+            "            puff.x += puff.vx * elapsedSeconds;",
+            "            puff.y += puff.vy * elapsedSeconds;",
+            "            puff.z += puff.vz * elapsedSeconds;",
+            "            puff.angle += puff.spin * elapsedSeconds;",
+            "            const life = puff.age / puff.lifespan;",
+            "            const size = puff.size + puff.growth * Math.sqrt(life);",
+            "            this.places.setXYZW(index, puff.x, puff.y, puff.z + size * 0.35, size);",
+            "            this.looks.setXYZW(index, puff.opacity * smoothstep(life, 0, 0.12) * Math.pow(1 - life, 1.5), puff.angle, 0, 0);",
+            "            this.tints.setXYZ(index, puff.color.r, puff.color.g, puff.color.b);",
+            "        });",
+            "        this.places.needsUpdate = true;",
+            "        this.looks.needsUpdate = true;",
+            "        this.tints.needsUpdate = true;",
+            "        this.mesh.geometry.instanceCount = this.puffs.length;",
+            "        // Never hidden, even without puffs, so that its shader is compiled when the scene starts.",
+            "    }",
+            "",
+            "    dispose() {",
+            "        this.mesh.removeFromParent();",
+            "        this.mesh.geometry.dispose();",
+            "        this.mesh.material.dispose();",
+            "    }",
+            "}",
+            "",
+            "/** Lets the rear tires slide when the driver asks for a drift, and helps to hold it. */",
+            "class DriftControl {",
+            "    constructor() {",
+            "        this.isDrifting = false;",
+            "        this.grip = 1;",
+            "        this.appliedGrip = 1;",
+            "        this.angle = 0;",
+            "        this.duration = 0;",
+            "    }",
+            "",
+            "    /** Scale the friction curve of the rear tires on their sides. */",
+            "    applyGrip(car, grip) {",
+            "        if (Math.abs(grip - this.appliedGrip) < 0.01) return;",
+            "        const constraint = getVehicleConstraint(car);",
+            "        this.appliedGrip = grip;",
+            "        for (let index = 2; index < 4; index++) {",
+            "            const settings = Jolt.castObject(constraint.GetWheel(index), Jolt.WheelWV).GetSettings();",
+            "            const curve = settings.get_mLateralFriction();",
+            "            // The default curve of the physics engine: the friction by slip angle.",
+            "            curve.Clear();",
+            "            curve.AddPoint(0, 0);",
+            "            curve.AddPoint(3, 1.2 * grip);",
+            "            curve.AddPoint(20, 1 * grip);",
+            "        }",
+            "    }",
+            "",
+            "    /**",
+            "     * @param {gdjs.PhysicsCar3DRuntimeBehavior} car",
+            "     * @param {{driftGrip: number, minSpeed: number, maxAngle: number, turnSpeed: number, push: number}} settings",
+            "     */",
+            "    update(car, elapsedSeconds, settings) {",
+            "        const state = getCarState(car);",
+            "        if (!state || elapsedSeconds <= 0) return;",
+            "        const body = car.getPhysics3D().behavior._body;",
+            "        const isOnGround = state.wheels.some((wheel) => wheel.hasContact);",
+            "        const throttle = getThrottle(car);",
+            "        const steering = getSteering(car);",
+            "        this.angle = state.forwardSpeed > 2 ? state.driftAngle : 0;",
+            "        const size = Math.abs(this.angle);",
+            "        const minSpeed = settings.minSpeed / 3.6;",
+            "        if (!this.isDrifting) {",
+            "            const isAsked = car.wasHandBrakeKeyPressed() && (steering !== 0 || size > 5);",
+            "            this.isDrifting = isOnGround && state.forwardSpeed > minSpeed && (isAsked || (size > 16 && throttle > 0.3));",
+            "            this.duration = 0;",
+            "        } else {",
+            "            this.duration += elapsedSeconds;",
+            "            const isStraight = size < 5 && !car.wasHandBrakeKeyPressed() && this.duration > 0.5;",
+            "            if (state.forwardSpeed < minSpeed * 0.6 || isStraight || (throttle < 0.1 && size < 9 && this.duration > 0.5)) {",
+            "                this.isDrifting = false;",
+            "            }",
+            "        }",
+            "        const targetGrip = this.isDrifting ? settings.driftGrip : 1;",
+            "        this.grip += (targetGrip - this.grip) * (1 - Math.exp(-elapsedSeconds * (this.isDrifting ? 9 : 4)));",
+            "        this.applyGrip(car, this.grip);",
+            "        if (!this.isDrifting || !isOnGround) return;",
+            "",
+            "        // The car turns towards the asked angle: more by steering inside the turn, less by counter-steering.",
+            "        const { bodyInterface } = car._sharedData;",
+            "        const rotation = body.GetAngularVelocity();",
+            "        const rotationX = rotation.GetX();",
+            "        const rotationY = rotation.GetY();",
+            "        const rotationZ = rotation.GetZ();",
+            "        // A car turning to the right slides to its left: the drift angle is negative.",
+            "        const excess = Math.max(size - settings.maxAngle * 0.75, 0) / (settings.maxAngle * 0.25);",
+            "        let target = steering * gdjs.toRad(settings.turnSpeed);",
+            "        if (steering * -this.angle > 0) target *= clamp(1 - excess, 0, 1);",
+            "        target += Math.sign(this.angle) * gdjs.toRad(settings.turnSpeed) * 0.5 * clamp(excess, 0, 1.5);",
+            "        // Without steering, the car aligns itself with where it goes.",
+            "        target += gdjs.toRad(this.angle) * 2.2 * (1 - Math.abs(steering));",
+            "        // Sliding cars follow the curve: the path turns with the push of the tires.",
+            "        // Near the maximum angle, the car is held more firmly to not spin.",
+            "        const blend = 1 - Math.exp(-elapsedSeconds * (4.5 + 12 * clamp(excess, 0, 1.5)));",
+            "        const newRotationZ = rotationZ + (target - rotationZ) * blend;",
+            "        bodyInterface.SetAngularVelocity(body.GetID(), car._sharedData.getVec3(rotationX, rotationY, newRotationZ));",
+            "",
+            "        // Tires sliding on the side slow the car a lot: the engine compensates a part of it.",
+            "        if (throttle > 0 && settings.push > 0) {",
+            "            const forward = body.GetRotation().RotateAxisX();",
+            "            const acceleration = settings.push * throttle * smoothstep(size, 4, 30);",
+            "            const force = acceleration / Math.max(body.GetMotionProperties().GetInverseMass(), 0.00001);",
+            "            const forceVector = car._sharedData.getVec3(forward.GetX() * force, forward.GetY() * force, forward.GetZ() * force);",
+            "            bodyInterface.AddForce(body.GetID(), forceVector, Jolt.EActivation_Activate);",
+            "        }",
+            "    }",
+            "}",
+            "",
+            "// The synthesizer, from the game Fuji Drift by Diffusion Studio (MIT License), running on the audio thread.",
+            "const ENGINE_WORKLET = `",
+            "// Procedural exhaust and contact sounds, running at the device sample rate on",
+            "// the audio thread. Six combustion events per two turns. Each cylinder drives",
+            "// one of two collectors, which meet in the longer resonant exhaust.",
+            "const tau = 2 * Math.PI",
+            "const decay = (seconds) => Math.exp(-1 / (seconds * sampleRate))",
+            "const slew = (seconds) => 1 - decay(seconds)",
+            "const pole = (hz) => 1 - Math.exp((-tau * hz) / sampleRate)",
+            "const power = [1, 0.72, 0.89, 0.78, 1.12, 0.68]",
+            "const timing = [0.019, -0.039, 0.035, -0.011, -0.026, 0.021]",
+            "",
+            "class Resonance {",
+            "  constructor(frequency, q) {",
+            "    const w = (frequency * tau) / sampleRate",
+            "    const a = Math.sin(w) / (2 * q)",
+            "    this.b = a / (1 + a)",
+            "    this.c = (2 * Math.cos(w)) / (1 + a)",
+            "    this.d = (1 - a) / (1 + a)",
+            "    this.x1 = this.x2 = this.y1 = this.y2 = 0",
+            "  }",
+            "  filter(x) {",
+            "    const y = this.b * (x - this.x2) + this.c * this.y1 - this.d * this.y2",
+            "    this.x2 = this.x1",
+            "    this.x1 = x",
+            "    this.y2 = this.y1",
+            "    this.y1 = y",
+            "    return y",
+            "  }",
+            "}",
+            "",
+            "class CarEngine extends AudioWorkletProcessor {",
+            "  constructor() {",
+            "    super()",
+            "    this.port.onmessage = ({ data }) => {",
+            "      if (data.isStopped) {",
+            "        this.isStopped = true",
+            "        return",
+            "      }",
+            "      if (data.shift !== this.lastGear && this.target) this.clunk = 0.68",
+            "      if (data.lift > 0.1) this.release = Math.max(this.release, data.lift)",
+            "      if (data.impact > (this.target?.impact ?? 0) + 0.08) this.hit = data.impact",
+            "      this.lastGear = data.shift",
+            "      this.target = data",
+            "      this.lastUpdate = currentTime",
+            "    }",
+            "    this.seed = 918273",
+            "    this.rpm = 935",
+            "    this.phase = this.turbine = this.whine = this.scrub = this.cylinder = 0",
+            "    this.pulseA = this.pulseB = this.throat = this.pipe = this.hiss = 0",
+            "    this.chamber = this.intake = this.backPressure = this.spark = this.late = 0",
+            "    this.charge = this.nitro = this.release = this.gas = this.hit = this.clunk = this.squeal = 0",
+            "    this.speed = this.gravel = this.spray = this.road = this.master = this.woods = 0",
+            "    this.airL = this.airR = this.spin = this.hunt = this.dc = 0",
+            "    this.delay = new Float32Array(16384)",
+            "    this.cursor = 0",
+            "    this.left = Math.round(0.0467 * sampleRate)",
+            "    this.right = Math.round(0.0731 * sampleRate)",
+            "    this.tail = Math.round(0.126 * sampleRate)",
+            "    this.shell = new Resonance(84, 1.62)",
+            "    this.collector = new Resonance(184, 1.45)",
+            "    this.bore = new Resonance(510, 1.75)",
+            "    this.valves = new Resonance(1190, 1.8)",
+            "    this.chest = new Resonance(128, 1.6)",
+            "    this.plenum = new Resonance(260, 0.96)",
+            "    this.overrun = new Resonance(368, 2.2)",
+            "    this.wastegate = new Resonance(2860, 0.87)",
+            "    this.rubber = new Resonance(1100, 1.25)",
+            "    this.rattle = new Resonance(620, 1.1)",
+            "    this.stoneL = new Resonance(1860, 4)",
+            "    this.stoneR = new Resonance(1490, 5)",
+            "    this.kickL = this.kickR = 0",
+            "  }",
+            "  noise() {",
+            "    this.seed = (Math.imul(this.seed, 1664525) + 1013904223) >>> 0",
+            "    return this.seed / 2147483648 - 1",
+            "  }",
+            "  process(_, outputs) {",
+            "    const [left, right] = outputs[0]",
+            "    if (this.isStopped) return false",
+            "    const t = this.target",
+            "    if (!t) return true",
+            "    // Fade safely on a stalled or background tab, even without animation ticks.",
+            "    const active = t.audible && currentTime - this.lastUpdate < 0.4",
+            "    if (!active && this.master < 0.0001) return true",
+            "    const smooth = slew(0.026),",
+            "      fast = slew(0.012),",
+            "      coast = slew(0.074)",
+            "    const close = decay(0.00103),",
+            "      burn = decay(0.00057),",
+            "      pluck = decay(0.006)",
+            "    const flutter = decay(0.078),",
+            "      release = decay(0.142),",
+            "      strike = decay(0.032),",
+            "      popDecay = decay(0.009)",
+            "    const dc = pole(36),",
+            "      rumble = pole(290),",
+            "      high = pole(2750)",
+            "    const hiss = pole(1350),",
+            "      wind = pole(218),",
+            "      wobble = pole(8)",
+            "    const stoneRate = (t.gravel * (39 + t.speed * 130 + 80 * t.skid)) / sampleRate",
+            "    for (let i = 0; i < left.length; i++) {",
+            "      const n = this.noise(),",
+            "        v = this.noise()",
+            "      this.master += (Number(active) - this.master) * fast",
+            "      this.gas += (t.load - this.gas) * fast",
+            "      this.rpm += (t.rpm - this.rpm) * smooth",
+            "      this.speed += (t.speed - this.speed) * smooth",
+            "      this.charge += (t.boost - this.charge) * coast",
+            "      this.nitro += (t.nitro - this.nitro) * smooth",
+            "      this.squeal += (t.skid - this.squeal) * smooth",
+            "      this.gravel += (t.gravel - this.gravel) * smooth",
+            "      this.spray += (t.spray - this.spray) * coast",
+            "      this.road += (t.road - this.road) * fast",
+            "      this.woods += (t.woods - this.woods) * coast",
+            "      this.hunt += (n - this.hunt) * wobble",
+            "      this.spin += (v - this.spin) * rumble",
+            "      const rpm = this.rpm * (1 + (0.56 + 0.34 * (1 - this.gas)) * this.hunt + 0.044 * this.spin)",
+            "      this.phase += rpm / (20 * sampleRate)",
+            "      if (this.phase >= 1 + timing[this.cylinder] + this.late) {",
+            "        this.phase -= 1",
+            "        this.cylinder = (this.cylinder + 1) % 6",
+            "        this.late = n * (0.032 + 0.046 * (1 - this.gas))",
+            "        const pressure = power[this.cylinder] * (0.94 + 0.29 * n + 0.17 * v)",
+            "        if (this.gas < 0.08 && rpm > 3500 && v > 0.93) this.spark = 0.75 + 0.25 * n",
+            "        if (this.cylinder % 2) this.pulseA += pressure",
+            "        else this.pulseB += pressure",
+            "      }",
+            "      this.pulseA *= burn",
+            "      this.pulseB *= close",
+            "      const valves = this.pulseA + 0.66 * this.pulseB",
+            "      // The exhaust gets brighter at wide throttle, with air turbulence",
+            "      // in the expansion pulse. Remove the mean flow before the pipe banks.",
+            "      this.dc += (valves - this.dc) * dc",
+            "      const pulse = valves - this.dc + (0.59 * valves + 0.067) * n",
+            "      this.throat += (pulse - this.throat) * high",
+            "      this.pipe += (this.throat - this.pipe) * (rumble + 0.104 * this.gas)",
+            "      const bass = this.shell.filter(this.pipe)",
+            "      // Alternating banks feed the intake and the shared plenum out of",
+            "      // phase. The common pipe is driven both by pressure and by flow noise.",
+            "      this.chamber += (this.pulseA - 0.6 * this.pulseB - this.chamber) * rumble",
+            "      const low = this.chest.filter(this.chamber)",
+            "      this.backPressure += (this.spin - this.backPressure) * dc",
+            "      const breath = (this.spin - this.backPressure) * (0.63 + 2 * valves)",
+            "      const collector = this.collector.filter(this.pipe + 0.47 * breath)",
+            "      this.intake += (breath - this.intake) * high",
+            "      const growl = this.plenum.filter(this.intake + 0.22 * this.chamber)",
+            "      const body = this.bore.filter(this.throat)",
+            "      const rasp = this.valves.filter(this.throat)",
+            "      const motor =",
+            "        (0.62 + 0.41 * this.gas + 0.22 * this.charge) *",
+            "        (1.45 * bass +",
+            "          2.42 * low +",
+            "          0.76 * collector +",
+            "          0.44 * body +",
+            "          (0.091 + 0.26 * this.gas) * rasp +",
+            "          0.22 * this.pipe)",
+            "      const crank = ((this.phase + this.cylinder) * Math.PI) / 3",
+            "      const induction =",
+            "        (0.034 + 0.052 * this.gas) * Math.sin(2 * crank + 0.42 * Math.sin(3 * crank)) +",
+            "        (0.68 + 0.84 * this.gas) * growl",
+            "      // Separate shaft inertia from engine pitch so the whistle continues",
+            "      // briefly when the throttle snaps shut.",
+            "      this.turbine = (this.turbine + (680 + 1820 * this.charge + 150 * this.spin) / sampleRate) % 1",
+            "      this.whine = (this.whine + (this.speed * 1320) / sampleRate) % 1",
+            "      this.scrub = (this.scrub + (710 + 238 * this.squeal + 710 * this.spin) / sampleRate) % 1",
+            "      const wheel = this.speed * (0.009 * Math.sin(tau * this.whine) + 0.005 * Math.sin(tau * 2 * this.whine))",
+            "      const whine = 0.013 * this.charge * Math.sin(tau * this.turbine)",
+            "      this.release *= release",
+            "      this.clunk *= strike",
+            "      this.hit *= flutter",
+            "      this.spark *= popDecay",
+            "      const pop = this.overrun.filter(this.spark * n) * 2",
+            "      const exhale = this.wastegate.filter(v) * (0.47 * this.release + 0.038 * this.charge + 0.31 * this.nitro)",
+            "      const squeak = (0.13 * Math.sin(tau * this.scrub) + 0.32 * this.rubber.filter(n)) * this.squeal",
+            "      const chassis =",
+            "        (this.hit + 0.33 * this.clunk + 0.078 * this.road) * (this.spin * 4.1 + 0.87 * this.rattle.filter(n))",
+            "      this.airL += (n - this.airL) * wind",
+            "      this.airR += (v - this.airR) * wind",
+            "      this.hiss += (v - this.hiss) * hiss",
+            "      // Random short undertray hits are independent in the two channels.",
+            "      if (n > 1 - stoneRate) this.kickL += 0.28 + 0.7 * v * v",
+            "      if (v > 1 - stoneRate) this.kickR += 0.28 + 0.7 * n * n",
+            "      this.kickL *= pluck",
+            "      this.kickR *= pluck",
+            "      const chipL = this.stoneL.filter(n * this.kickL)",
+            "      const chipR = this.stoneR.filter(v * this.kickR)",
+            "      const tread = this.road * (0.15 + 0.28 * this.gravel) + this.spray * 0.34",
+            "      const air = 1.34 * this.speed * this.speed + 0.32 * this.road + 0.65 * this.nitro",
+            "      const full = motor + induction + chassis + squeak + whine + wheel + exhale + pop",
+            "      const j = this.cursor,",
+            "        buffer = this.delay",
+            "      const echoL = buffer[(j - this.left) & 16383],",
+            "        echoR = buffer[(j - this.right) & 16383]",
+            "      const reflection = 0.16 + 0.25 * this.woods",
+            "      buffer[j] = full + buffer[(j - this.tail) & 16383] * 0.24",
+            "      this.cursor = (j + 1) & 16383",
+            "      const mid = full + 0.62 * this.hiss * tread",
+            "      const l = mid + air * this.airL + 0.71 * chipL + tread * 0.27 * n + echoL * reflection",
+            "      const r = mid + air * this.airR + 0.71 * chipR + tread * 0.27 * v + echoR * reflection",
+            "      left[i] = this.master * 0.82 * Math.tanh(0.51 * l)",
+            "      right[i] = this.master * 0.82 * Math.tanh(0.51 * r)",
+            "    }",
+            "    return true",
+            "  }",
+            "}",
+            "registerProcessor('car-engine', CarEngine)",
+            "`;",
+            "",
+            "/** @type {Promise<void> | null} */",
+            "let engineModuleLoading = null;",
+            "",
+            "/** A 6 cylinders turbo engine, with its tires and wind, synthesized on the audio thread: there is no file to load. */",
+            "class EngineSound {",
+            "    constructor() {",
+            "        /** @type {AudioWorkletNode | null} */",
+            "        this.node = null;",
+            "        /** @type {GainNode | null} */",
+            "        this.gain = null;",
+            "        this.isDisposed = false;",
+            "        this.boost = 0;",
+            "        this.lastThrottle = 0;",
+            "        this.lastSpeed = 0;",
+            "        this.impact = 0;",
+            "        this.gravel = 0;",
+            "        this.wetness = 0;",
+            "        this.isUsingNitro = false;",
+            "        this.isStarting = false;",
+            "    }",
+            "",
+            "    _start() {",
+            "        if (typeof Howler === 'undefined' || Howler.noAudio) return;",
+            "        // The audio context is created with the first sound: ask for it if the game has not played any yet.",
+            "        if (!Howler.ctx) Howler.volume(Howler.volume());",
+            "        const context = Howler.ctx;",
+            "        if (!context) return;",
+            "        // It would be suspended when no other sound is played.",
+            "        Howler.autoSuspend = false;",
+            "        if (context.state !== 'running') {",
+            "            // Browsers only allow sounds after an interaction of the player.",
+            "            const { userActivation } = navigator;",
+            "            if (!userActivation || userActivation.hasBeenActive) context.resume().catch(() => {});",
+            "            return;",
+            "        }",
+            "        if (this.isStarting) return;",
+            "        this.isStarting = true;",
+            "        if (!context.audioWorklet) {",
+            "            console.warn('The engine sound needs a secure (https) page: it is not played.');",
+            "            return;",
+            "        }",
+            "        if (!engineModuleLoading) {",
+            "            const url = URL.createObjectURL(new Blob([ENGINE_WORKLET], { type: 'text/javascript' }));",
+            "            engineModuleLoading = context.audioWorklet.addModule(url).finally(() => URL.revokeObjectURL(url));",
+            "        }",
+            "        engineModuleLoading",
+            "            .then(() => {",
+            "                if (this.isDisposed) return;",
+            "                this.node = new AudioWorkletNode(context, 'car-engine', { numberOfInputs: 0, outputChannelCount: [2] });",
+            "                this.gain = context.createGain();",
+            "                this.node.connect(this.gain);",
+            "                // The volume of the whole game applies too.",
+            "                this.gain.connect(Howler.masterGain || context.destination);",
+            "            })",
+            "            .catch((error) => console.warn('The engine sound could not be started:', error));",
+            "    }",
+            "",
+            "    /**",
+            "     * @param {gdjs.PhysicsCar3DRuntimeBehavior} car",
+            "     * @param {{volume: number, idleSpeed: number, maxSpeed: number}} settings",
+            "     */",
+            "    update(car, elapsedSeconds, settings) {",
+            "        this._start();",
+            "        const state = getCarState(car);",
+            "        if (!this.node || !state) return;",
+            "        const throttle = getThrottle(car);",
+            "        // The synthesizer is tuned for an engine turning from 900 to 8400 rpm.",
+            "        const ratio = clamp((car.getEngineSpeed() - settings.idleSpeed) / (settings.maxSpeed - settings.idleSpeed), 0, 1.05);",
+            "        const rpm = 900 + 7500 * ratio;",
+            "        const spool = smoothstep(rpm, 2100, 4970) * throttle;",
+            "        const previousBoost = this.boost;",
+            "        this.boost += (spool - this.boost) * (1 - Math.exp(-elapsedSeconds * (spool > this.boost ? 6 : 9)));",
+            "        const lift = this.lastThrottle > 0.5 && throttle < 0.2 ? previousBoost : 0;",
+            "        this.lastThrottle = throttle;",
+            "        const lostSpeed = this.lastSpeed - state.speed;",
+            "        this.lastSpeed = state.speed;",
+            "        this.impact = Math.max(this.impact * Math.exp(-elapsedSeconds * 6), lostSpeed > 1.5 ? clamp(lostSpeed * 0.14, 0, 1.2) : 0);",
+            "        const contactCount = state.wheels.filter((wheel) => wheel.hasContact).length;",
+            "        const rolling = smoothstep(state.speed, 0.8, 11) * (contactCount / 4);",
+            "        const slip = state.wheels.reduce((sum, wheel) => sum + wheel.slip, 0) / 4;",
+            "        const slide = smoothstep(slip, 1, 8);",
+            "        this.node.port.postMessage({",
+            "            audible: true,",
+            "            rpm,",
+            "            load: throttle,",
+            "            shift: car.getCurrentGear(),",
+            "            boost: this.boost,",
+            "            nitro: this.isUsingNitro ? 1 : 0,",
+            "            lift,",
+            "            speed: clamp(state.speed / 46, 0, 1.3),",
+            "            skid: rolling * slide * (1 - 0.68 * this.gravel),",
+            "            woods: 0.4,",
+            "            impact: this.impact,",
+            "            gravel: rolling * this.gravel * (1 - 0.64 * this.wetness),",
+            "            spray: rolling * this.wetness,",
+            "            road: rolling * (0.2 + 0.27 * slide + 0.31 * smoothstep(state.speed, 5, 32)),",
+            "        });",
+            "        this.gain.gain.value = clamp(settings.volume, 0, 100) / 100;",
+            "    }",
+            "",
+            "    dispose() {",
+            "        this.isDisposed = true;",
+            "        if (this.node) {",
+            "            this.node.port.postMessage({ isStopped: true });",
+            "            this.node.disconnect();",
+            "            this.gain.disconnect();",
+            "        }",
+            "    }",
+            "}",
+            "",
+            "gdjs.__carEffects3DExtension = {",
+            "    getCarState,",
+            "    getThrottle,",
+            "    getSteering,",
+            "    WheelsAnimation,",
+            "    TireTracks,",
+            "    WheelDust,",
+            "    DriftControl,",
+            "    EngineSound,",
+            "};",
+            ""
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ],
+      "parameters": [],
+      "objectGroups": []
+    }
+  ],
+  "eventsBasedBehaviors": [
+    {
+      "description": "Spin, steer and move up and down the wheels of a 3D model like the wheels simulated by the 3D physics car behavior. The wheels must be separate nodes of the 3D model, which must face to the right (X+).",
+      "fullName": "Animated wheels",
+      "name": "AnimatedWheels",
+      "objectType": "Scene3D::Model3DObject",
+      "eventsFunctions": [
+        {
+          "fullName": "",
+          "functionType": "Action",
+          "name": "onCreated",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "CarEffects3D::DefineHelperClasses"
+                  },
+                  "parameters": [
+                    "",
+                    ""
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object",
+              "supplementaryInformation": "Scene3D::Model3DObject"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "type": "behavior",
+              "supplementaryInformation": "CarEffects3D::AnimatedWheels"
+            }
+          ],
+          "objectGroups": []
+        },
+        {
+          "fullName": "",
+          "functionType": "Action",
+          "name": "doStepPostEvents",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const object = objects[0];",
+                "const behavior = object.getBehavior(eventsFunctionContext.getBehaviorName(\"Behavior\"));",
+                "const car = object.getBehavior(behavior._getPhysicsCar3D());",
+                "if (!behavior.__wheels) {",
+                "    behavior.__wheels = new gdjs.__carEffects3DExtension.WheelsAnimation(object, [",
+                "        behavior._getFrontLeftWheel(),",
+                "        behavior._getFrontRightWheel(),",
+                "        behavior._getRearLeftWheel(),",
+                "        behavior._getRearRightWheel(),",
+                "    ]);",
+                "}",
+                "behavior.__wheels.update(car);"
+              ],
+              "parameterObjects": "Object",
+              "useStrict": true,
+              "eventsSheetExpanded": false
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object",
+              "supplementaryInformation": "Scene3D::Model3DObject"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "type": "behavior",
+              "supplementaryInformation": "CarEffects3D::AnimatedWheels"
+            }
+          ],
+          "objectGroups": []
+        }
+      ],
+      "propertyDescriptors": [
+        {
+          "value": "",
+          "type": "Behavior",
+          "label": "3D car",
+          "name": "PhysicsCar3D",
+          "extraInformation": [
+            "Physics3D::PhysicsCar3D"
+          ]
+        },
+        {
+          "value": "WheelFL",
+          "type": "String",
+          "label": "Front left wheel",
+          "name": "FrontLeftWheel",
+          "description": "Name of the node in the 3D model.",
+          "group": "Nodes"
+        },
+        {
+          "value": "WheelFR",
+          "type": "String",
+          "label": "Front right wheel",
+          "name": "FrontRightWheel",
+          "group": "Nodes"
+        },
+        {
+          "value": "WheelRL",
+          "type": "String",
+          "label": "Rear left wheel",
+          "name": "RearLeftWheel",
+          "group": "Nodes"
+        },
+        {
+          "value": "WheelRR",
+          "type": "String",
+          "label": "Rear right wheel",
+          "name": "RearRightWheel",
+          "group": "Nodes"
+        }
+      ],
+      "sharedPropertyDescriptors": []
+    },
+    {
+      "description": "Arcade drifts for a 3D physics car: a tap on the hand brake while steering makes the rear slide, then steering and accelerating hold the angle. Counter-steer to go straight again.",
+      "fullName": "Drift handling",
+      "name": "DriftHandling",
+      "objectType": "",
+      "eventsFunctions": [
+        {
+          "fullName": "",
+          "functionType": "Action",
+          "name": "onCreated",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "CarEffects3D::DefineHelperClasses"
+                  },
+                  "parameters": [
+                    "",
+                    ""
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "type": "behavior",
+              "supplementaryInformation": "CarEffects3D::DriftHandling"
+            }
+          ],
+          "objectGroups": []
+        },
+        {
+          "fullName": "",
+          "functionType": "Action",
+          "name": "doStepPreEvents",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const object = objects[0];",
+                "const behavior = object.getBehavior(eventsFunctionContext.getBehaviorName(\"Behavior\"));",
+                "const car = object.getBehavior(behavior._getPhysicsCar3D());",
+                "const elapsedSeconds = object.getElapsedTime() / 1000;",
+                "if (!behavior.__drift) behavior.__drift = new gdjs.__carEffects3DExtension.DriftControl();",
+                "behavior.__drift.update(car, elapsedSeconds, {",
+                "    driftGrip: behavior._getDriftGrip(),",
+                "    minSpeed: behavior._getMinSpeed(),",
+                "    maxAngle: Math.max(behavior._getMaxAngle(), 1),",
+                "    turnSpeed: behavior._getTurnSpeed(),",
+                "    push: behavior._getPush(),",
+                "});"
+              ],
+              "parameterObjects": "Object",
+              "useStrict": true,
+              "eventsSheetExpanded": false
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "type": "behavior",
+              "supplementaryInformation": "CarEffects3D::DriftHandling"
+            }
+          ],
+          "objectGroups": []
+        },
+        {
+          "fullName": "Drift angle",
+          "functionType": "ExpressionAndCondition",
+          "name": "DriftAngle",
+          "sentence": "the drift angle of _PARAM0_",
+          "description": "the angle between the direction of the car and where it goes (in degrees, positive when it slides to its right).",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const object = objects[0];",
+                "const behavior = object.getBehavior(eventsFunctionContext.getBehaviorName(\"Behavior\"));",
+                "eventsFunctionContext.returnValue = behavior.__drift ? behavior.__drift.angle : 0;"
+              ],
+              "parameterObjects": "Object",
+              "useStrict": true,
+              "eventsSheetExpanded": false
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "type": "behavior",
+              "supplementaryInformation": "CarEffects3D::DriftHandling"
+            }
+          ],
+          "objectGroups": [],
+          "expressionType": {
+            "type": "expression"
+          }
+        },
+        {
+          "fullName": "Is drifting",
+          "functionType": "Condition",
+          "name": "IsDrifting",
+          "sentence": "_PARAM0_ is drifting",
+          "description": "Check if the car is drifting.",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const object = objects[0];",
+                "const behavior = object.getBehavior(eventsFunctionContext.getBehaviorName(\"Behavior\"));",
+                "eventsFunctionContext.returnValue = !!behavior.__drift && behavior.__drift.isDrifting;"
+              ],
+              "parameterObjects": "Object",
+              "useStrict": true,
+              "eventsSheetExpanded": false
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "type": "behavior",
+              "supplementaryInformation": "CarEffects3D::DriftHandling"
+            }
+          ],
+          "objectGroups": []
+        }
+      ],
+      "propertyDescriptors": [
+        {
+          "value": "",
+          "type": "Behavior",
+          "label": "3D car",
+          "name": "PhysicsCar3D",
+          "extraInformation": [
+            "Physics3D::PhysicsCar3D"
+          ]
+        },
+        {
+          "value": "0.55",
+          "type": "Number",
+          "label": "Rear grip in a drift",
+          "name": "DriftGrip",
+          "description": "The grip of the rear tires on their sides while drifting, from 0 to 1. Lower values slide more.",
+          "group": "Drift"
+        },
+        {
+          "value": "35",
+          "type": "Number",
+          "label": "Minimum speed",
+          "name": "MinSpeed",
+          "description": "In kilometers per hour.",
+          "group": "Drift"
+        },
+        {
+          "value": "50",
+          "type": "Number",
+          "label": "Maximum angle",
+          "name": "MaxAngle",
+          "description": "The car is helped to not spin over this angle.",
+          "group": "Drift",
+          "unit": "DegreeAngle"
+        },
+        {
+          "value": "62",
+          "type": "Number",
+          "label": "Turn speed",
+          "name": "TurnSpeed",
+          "description": "How fast the car turns while drifting.",
+          "group": "Drift",
+          "unit": "AngularSpeed"
+        },
+        {
+          "value": "7",
+          "type": "Number",
+          "label": "Engine push",
+          "name": "Push",
+          "description": "Compensates the speed lost by sliding, in meters per second squared.",
+          "group": "Drift"
+        }
+      ],
+      "sharedPropertyDescriptors": []
+    },
+    {
+      "description": "Dust, smoke or water spray thrown by the wheels of a 3D physics car when they slide or roll fast. Change its color and amount with actions according to the ground.",
+      "fullName": "Wheel dust",
+      "name": "WheelDust",
+      "objectType": "",
+      "eventsFunctions": [
+        {
+          "fullName": "",
+          "functionType": "Action",
+          "name": "onCreated",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "CarEffects3D::DefineHelperClasses"
+                  },
+                  "parameters": [
+                    "",
+                    ""
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "type": "behavior",
+              "supplementaryInformation": "CarEffects3D::WheelDust"
+            }
+          ],
+          "objectGroups": []
+        },
+        {
+          "fullName": "",
+          "functionType": "Action",
+          "name": "doStepPostEvents",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const object = objects[0];",
+                "const behavior = object.getBehavior(eventsFunctionContext.getBehaviorName(\"Behavior\"));",
+                "const car = object.getBehavior(behavior._getPhysicsCar3D());",
+                "const elapsedSeconds = object.getElapsedTime() / 1000;",
+                "const extension = gdjs.__carEffects3DExtension;",
+                "if (!behavior.__dust) {",
+                "    if (!behavior._getTexture()) return;",
+                "    const texture = runtimeScene.getGame().getImageManager().getThreeTexture(behavior._getTexture());",
+                "    behavior.__dust = new extension.WheelDust(object, texture, behavior._getMaxCount());",
+                "    behavior.__dustColor = new THREE.Color();",
+                "}",
+                "behavior.__dustColor.set(gdjs.rgbOrHexStringToNumber(behavior._getColor()));",
+                "behavior.__dust.update(extension.getCarState(car), elapsedSeconds, {",
+                "    amount: behavior._getAmount(),",
+                "    rollingAmount: behavior._getRollingAmount(),",
+                "    size: behavior._getSize(),",
+                "    lifespan: Math.max(behavior._getLifespan(), 0.05),",
+                "    color: behavior.__dustColor,",
+                "});"
+              ],
+              "parameterObjects": "Object",
+              "useStrict": true,
+              "eventsSheetExpanded": false
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "type": "behavior",
+              "supplementaryInformation": "CarEffects3D::WheelDust"
+            }
+          ],
+          "objectGroups": []
+        },
+        {
+          "fullName": "",
+          "functionType": "Action",
+          "name": "onDestroy",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const object = objects[0];",
+                "const behavior = object.getBehavior(eventsFunctionContext.getBehaviorName(\"Behavior\"));",
+                "if (behavior.__dust) {",
+                "    behavior.__dust.dispose();",
+                "    behavior.__dust = null;",
+                "}"
+              ],
+              "parameterObjects": "Object",
+              "useStrict": true,
+              "eventsSheetExpanded": false
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "type": "behavior",
+              "supplementaryInformation": "CarEffects3D::WheelDust"
+            }
+          ],
+          "objectGroups": []
+        },
+        {
+          "fullName": "Color of the dust",
+          "functionType": "Action",
+          "name": "SetDustColor",
+          "sentence": "Change the color of the dust of _PARAM0_ to _PARAM2_",
+          "description": "Change the color of the dust.",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const object = objects[0];",
+                "const behavior = object.getBehavior(eventsFunctionContext.getBehaviorName(\"Behavior\"));",
+                "behavior._setColor(eventsFunctionContext.getArgument(\"NewColor\"));"
+              ],
+              "parameterObjects": "Object",
+              "useStrict": true,
+              "eventsSheetExpanded": false
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "type": "behavior",
+              "supplementaryInformation": "CarEffects3D::WheelDust"
+            },
+            {
+              "description": "Color",
+              "name": "NewColor",
+              "type": "color"
+            }
+          ],
+          "objectGroups": []
+        },
+        {
+          "fullName": "Amount of dust",
+          "functionType": "Action",
+          "name": "SetDustAmount",
+          "sentence": "Change the amount of dust of _PARAM0_ to _PARAM2_ (without sliding: _PARAM3_)",
+          "description": "Change the amount of dust.",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const object = objects[0];",
+                "const behavior = object.getBehavior(eventsFunctionContext.getBehaviorName(\"Behavior\"));",
+                "behavior._setAmount(eventsFunctionContext.getArgument(\"NewAmount\"));",
+                "behavior._setRollingAmount(eventsFunctionContext.getArgument(\"NewRollingAmount\"));"
+              ],
+              "parameterObjects": "Object",
+              "useStrict": true,
+              "eventsSheetExpanded": false
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "type": "behavior",
+              "supplementaryInformation": "CarEffects3D::WheelDust"
+            },
+            {
+              "description": "Amount, from 0 to 1",
+              "name": "NewAmount",
+              "type": "expression"
+            },
+            {
+              "description": "Amount without sliding, from 0 to 1",
+              "name": "NewRollingAmount",
+              "type": "expression"
+            }
+          ],
+          "objectGroups": []
+        }
+      ],
+      "propertyDescriptors": [
+        {
+          "value": "",
+          "type": "Behavior",
+          "label": "3D car",
+          "name": "PhysicsCar3D",
+          "extraInformation": [
+            "Physics3D::PhysicsCar3D"
+          ]
+        },
+        {
+          "value": "",
+          "type": "Resource",
+          "label": "Texture",
+          "name": "Texture",
+          "description": "A soft puff, white or in color, with a transparent background.",
+          "group": "Look",
+          "extraInformation": [
+            "image"
+          ]
+        },
+        {
+          "value": "214;190;158",
+          "type": "Color",
+          "label": "Color",
+          "name": "Color",
+          "group": "Look"
+        },
+        {
+          "value": "26",
+          "type": "Number",
+          "label": "Size",
+          "name": "Size",
+          "group": "Look",
+          "unit": "Pixel"
+        },
+        {
+          "value": "1.1",
+          "type": "Number",
+          "label": "Lifespan",
+          "name": "Lifespan",
+          "group": "Look",
+          "unit": "Second"
+        },
+        {
+          "value": "1",
+          "type": "Number",
+          "label": "Amount",
+          "name": "Amount",
+          "description": "From 0 (nothing) to 1.",
+          "group": "Amount"
+        },
+        {
+          "value": "0.35",
+          "type": "Number",
+          "label": "Amount without sliding",
+          "name": "RollingAmount",
+          "description": "Dust thrown by wheels that roll fast without sliding, from 0 to 1.",
+          "group": "Amount"
+        },
+        {
+          "value": "160",
+          "type": "Number",
+          "label": "Maximum number of puffs",
+          "name": "MaxCount",
+          "description": "Less is faster, especially on mobiles.",
+          "group": "Amount"
+        }
+      ],
+      "sharedPropertyDescriptors": []
+    },
+    {
+      "description": "Marks left on the ground by the tires of a 3D physics car, darker when they slide.",
+      "fullName": "Tire tracks",
+      "name": "TireTracks",
+      "objectType": "",
+      "eventsFunctions": [
+        {
+          "fullName": "",
+          "functionType": "Action",
+          "name": "onCreated",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "CarEffects3D::DefineHelperClasses"
+                  },
+                  "parameters": [
+                    "",
+                    ""
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "type": "behavior",
+              "supplementaryInformation": "CarEffects3D::TireTracks"
+            }
+          ],
+          "objectGroups": []
+        },
+        {
+          "fullName": "",
+          "functionType": "Action",
+          "name": "doStepPostEvents",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const object = objects[0];",
+                "const behavior = object.getBehavior(eventsFunctionContext.getBehaviorName(\"Behavior\"));",
+                "const car = object.getBehavior(behavior._getPhysicsCar3D());",
+                "const extension = gdjs.__carEffects3DExtension;",
+                "if (!behavior.__tracks) {",
+                "    behavior.__tracks = new extension.TireTracks(object, {",
+                "        width: Math.max(behavior._getTireWidth(), 0.1),",
+                "        color: gdjs.rgbOrHexStringToNumber(behavior._getColor()),",
+                "        segmentCount: behavior._getSegmentCount(),",
+                "    });",
+                "}",
+                "const state = extension.getCarState(car);",
+                "if (state) behavior.__tracks.update(state, behavior._getRollingOpacity());"
+              ],
+              "parameterObjects": "Object",
+              "useStrict": true,
+              "eventsSheetExpanded": false
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "type": "behavior",
+              "supplementaryInformation": "CarEffects3D::TireTracks"
+            }
+          ],
+          "objectGroups": []
+        },
+        {
+          "fullName": "",
+          "functionType": "Action",
+          "name": "onDestroy",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const object = objects[0];",
+                "const behavior = object.getBehavior(eventsFunctionContext.getBehaviorName(\"Behavior\"));",
+                "if (behavior.__tracks) {",
+                "    behavior.__tracks.dispose();",
+                "    behavior.__tracks = null;",
+                "}"
+              ],
+              "parameterObjects": "Object",
+              "useStrict": true,
+              "eventsSheetExpanded": false
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "type": "behavior",
+              "supplementaryInformation": "CarEffects3D::TireTracks"
+            }
+          ],
+          "objectGroups": []
+        },
+        {
+          "fullName": "Opacity without sliding",
+          "functionType": "Action",
+          "name": "SetRollingOpacity",
+          "sentence": "Change the opacity of the tracks of _PARAM0_ to _PARAM2_ without sliding",
+          "description": "Change the opacity of the marks of tires that do not slide.",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const object = objects[0];",
+                "const behavior = object.getBehavior(eventsFunctionContext.getBehaviorName(\"Behavior\"));",
+                "behavior._setRollingOpacity(eventsFunctionContext.getArgument(\"NewOpacity\"));"
+              ],
+              "parameterObjects": "Object",
+              "useStrict": true,
+              "eventsSheetExpanded": false
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "type": "behavior",
+              "supplementaryInformation": "CarEffects3D::TireTracks"
+            },
+            {
+              "description": "Opacity, from 0 to 1",
+              "name": "NewOpacity",
+              "type": "expression"
+            }
+          ],
+          "objectGroups": []
+        }
+      ],
+      "propertyDescriptors": [
+        {
+          "value": "",
+          "type": "Behavior",
+          "label": "3D car",
+          "name": "PhysicsCar3D",
+          "extraInformation": [
+            "Physics3D::PhysicsCar3D"
+          ]
+        },
+        {
+          "value": "4.8",
+          "type": "Number",
+          "label": "Tire width",
+          "name": "TireWidth",
+          "group": "Look",
+          "unit": "Pixel"
+        },
+        {
+          "value": "38;30;24",
+          "type": "Color",
+          "label": "Color",
+          "name": "Color",
+          "group": "Look"
+        },
+        {
+          "value": "0.18",
+          "type": "Number",
+          "label": "Opacity without sliding",
+          "name": "RollingOpacity",
+          "description": "From 0 to 1. Use 0 on hard grounds.",
+          "group": "Look"
+        },
+        {
+          "value": "220",
+          "type": "Number",
+          "label": "Length",
+          "name": "SegmentCount",
+          "description": "The number of marks kept for each wheel. The oldest ones disappear.",
+          "group": "Look"
+        }
+      ],
+      "sharedPropertyDescriptors": []
+    },
+    {
+      "description": "The sound of a 6 cylinders turbo engine, its tires and the wind, synthesized from the 3D physics car: no audio file to load, and no loop to hear.",
+      "fullName": "Engine sound",
+      "name": "EngineSound",
+      "objectType": "",
+      "eventsFunctions": [
+        {
+          "fullName": "",
+          "functionType": "Action",
+          "name": "onCreated",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "CarEffects3D::DefineHelperClasses"
+                  },
+                  "parameters": [
+                    "",
+                    ""
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "type": "behavior",
+              "supplementaryInformation": "CarEffects3D::EngineSound"
+            }
+          ],
+          "objectGroups": []
+        },
+        {
+          "fullName": "",
+          "functionType": "Action",
+          "name": "doStepPostEvents",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const object = objects[0];",
+                "const behavior = object.getBehavior(eventsFunctionContext.getBehaviorName(\"Behavior\"));",
+                "const car = object.getBehavior(behavior._getPhysicsCar3D());",
+                "const elapsedSeconds = object.getElapsedTime() / 1000;",
+                "if (!behavior.__engineSound) behavior.__engineSound = new gdjs.__carEffects3DExtension.EngineSound();",
+                "behavior.__engineSound.update(car, elapsedSeconds, {",
+                "    volume: behavior._getVolume(),",
+                "    idleSpeed: behavior._getIdleSpeed(),",
+                "    maxSpeed: behavior._getMaxSpeed(),",
+                "});"
+              ],
+              "parameterObjects": "Object",
+              "useStrict": true,
+              "eventsSheetExpanded": false
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "type": "behavior",
+              "supplementaryInformation": "CarEffects3D::EngineSound"
+            }
+          ],
+          "objectGroups": []
+        },
+        {
+          "fullName": "",
+          "functionType": "Action",
+          "name": "onDestroy",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const object = objects[0];",
+                "const behavior = object.getBehavior(eventsFunctionContext.getBehaviorName(\"Behavior\"));",
+                "if (behavior.__engineSound) {",
+                "    behavior.__engineSound.dispose();",
+                "    behavior.__engineSound = null;",
+                "}"
+              ],
+              "parameterObjects": "Object",
+              "useStrict": true,
+              "eventsSheetExpanded": false
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "type": "behavior",
+              "supplementaryInformation": "CarEffects3D::EngineSound"
+            }
+          ],
+          "objectGroups": []
+        },
+        {
+          "fullName": "Volume",
+          "functionType": "Action",
+          "name": "SetVolume",
+          "sentence": "Change the volume of the engine of _PARAM0_ to _PARAM2_",
+          "description": "Change the volume of the engine sound.",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const object = objects[0];",
+                "const behavior = object.getBehavior(eventsFunctionContext.getBehaviorName(\"Behavior\"));",
+                "behavior._setVolume(eventsFunctionContext.getArgument(\"NewVolume\"));"
+              ],
+              "parameterObjects": "Object",
+              "useStrict": true,
+              "eventsSheetExpanded": false
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "type": "behavior",
+              "supplementaryInformation": "CarEffects3D::EngineSound"
+            },
+            {
+              "description": "Volume, from 0 to 100",
+              "name": "NewVolume",
+              "type": "expression"
+            }
+          ],
+          "objectGroups": []
+        },
+        {
+          "fullName": "Ground heard under the tires",
+          "functionType": "Action",
+          "name": "SetGround",
+          "sentence": "Hear _PARAM0_ rolling on gravel: _PARAM2_, water: _PARAM3_",
+          "description": "Change what is heard under the tires: gravel and water.",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const object = objects[0];",
+                "const behavior = object.getBehavior(eventsFunctionContext.getBehaviorName(\"Behavior\"));",
+                "if (behavior.__engineSound) {",
+                "    behavior.__engineSound.gravel = Math.min(Math.max(eventsFunctionContext.getArgument(\"Gravel\"), 0), 1);",
+                "    behavior.__engineSound.wetness = Math.min(Math.max(eventsFunctionContext.getArgument(\"Wetness\"), 0), 1);",
+                "}"
+              ],
+              "parameterObjects": "Object",
+              "useStrict": true,
+              "eventsSheetExpanded": false
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "type": "behavior",
+              "supplementaryInformation": "CarEffects3D::EngineSound"
+            },
+            {
+              "description": "Gravel, from 0 (hard ground) to 1",
+              "name": "Gravel",
+              "type": "expression"
+            },
+            {
+              "description": "Water, from 0 to 1",
+              "name": "Wetness",
+              "type": "expression"
+            }
+          ],
+          "objectGroups": []
+        },
+        {
+          "fullName": "Nitro sound",
+          "functionType": "Action",
+          "name": "SetNitro",
+          "sentence": "Hear the nitro of _PARAM0_: _PARAM2_",
+          "description": "Play or stop the rush of a nitro boost.",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const object = objects[0];",
+                "const behavior = object.getBehavior(eventsFunctionContext.getBehaviorName(\"Behavior\"));",
+                "if (behavior.__engineSound) behavior.__engineSound.isUsingNitro = eventsFunctionContext.getArgument(\"IsUsed\");"
+              ],
+              "parameterObjects": "Object",
+              "useStrict": true,
+              "eventsSheetExpanded": false
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "type": "behavior",
+              "supplementaryInformation": "CarEffects3D::EngineSound"
+            },
+            {
+              "description": "Nitro used",
+              "name": "IsUsed",
+              "type": "yesorno"
+            }
+          ],
+          "objectGroups": []
+        }
+      ],
+      "propertyDescriptors": [
+        {
+          "value": "",
+          "type": "Behavior",
+          "label": "3D car",
+          "name": "PhysicsCar3D",
+          "extraInformation": [
+            "Physics3D::PhysicsCar3D"
+          ]
+        },
+        {
+          "value": "70",
+          "type": "Number",
+          "label": "Volume",
+          "name": "Volume",
+          "description": "From 0 to 100.",
+          "group": "Sound"
+        },
+        {
+          "value": "900",
+          "type": "Number",
+          "label": "Idle engine speed",
+          "name": "IdleSpeed",
+          "description": "In revolutions per minute.",
+          "group": "Engine"
+        },
+        {
+          "value": "8000",
+          "type": "Number",
+          "label": "Maximum engine speed",
+          "name": "MaxSpeed",
+          "description": "In revolutions per minute.",
+          "group": "Engine"
+        }
+      ],
+      "sharedPropertyDescriptors": []
+    }
+  ],
+  "eventsBasedObjects": [],
+  "author": ""
+}
