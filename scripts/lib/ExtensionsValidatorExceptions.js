@@ -586,7 +586,12 @@ const extensionsAllowedProperties = {
       javaScriptObjectAllowedProperties: [],
     },
     Reflections3D: {
-      gdjsAllowedProperties: ['__reflections3DExtension', 'RuntimeObject3D'],
+      gdjsAllowedProperties: [
+        '__reflections3DExtension',
+        'Model3DRuntimeObject',
+        'RuntimeBehavior',
+        'RuntimeScene',
+      ],
       gdjsEvtToolsAllowedProperties: [],
       runtimeSceneAllowedProperties: [],
       javaScriptObjectAllowedProperties: [],
