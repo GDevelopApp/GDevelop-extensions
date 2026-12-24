@@ -667,7 +667,6 @@ const extensionsAllowedProperties = {
         'Physics3DRuntimeBehavior',
         'RuntimeGame',
         'RuntimeObject',
-        'RuntimeObject3D',
         'RuntimeScene',
         'Surface',
         'SurfaceArea',
@@ -675,7 +674,7 @@ const extensionsAllowedProperties = {
         'registerInGameEditorPostStepCallback',
       ],
       gdjsEvtToolsAllowedProperties: ['input'],
-      runtimeSceneAllowedProperties: ['getObjects'],
+      runtimeSceneAllowedProperties: [],
       javaScriptObjectAllowedProperties: [],
     },
     Text3D: {
