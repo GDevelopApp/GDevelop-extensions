@@ -1,0 +1,939 @@
+{
+  "category": "Visual effect",
+  "dimension": "3D",
+  "extensionNamespace": "",
+  "fullName": "3D wet ground",
+  "gdevelopVersion": ">=5.6.288-0",
+  "helpPath": "",
+  "iconUrl": "data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz48IURPQ1RZUEUgc3ZnIFBVQkxJQyAiLS8vVzNDLy9EVEQgU1ZHIDEuMS8vRU4iICJodHRwOi8vd3d3LnczLm9yZy9HcmFwaGljcy9TVkcvMS4xL0RURC9zdmcxMS5kdGQiPjxzdmcgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiB4bWxuczp4bGluaz0iaHR0cDovL3d3dy53My5vcmcvMTk5OS94bGluayIgdmVyc2lvbj0iMS4xIiBpZD0ibWRpLXJvYWQtdmFyaWFudCIgd2lkdGg9IjI0IiBoZWlnaHQ9IjI0IiB2aWV3Qm94PSIwIDAgMjQgMjQiPjxwYXRoIGQ9Ik0xOC4xLDQuOEMxOCw0LjMgMTcuNiw0IDE3LjEsNEgxM0wxMy4yLDdIMTAuOEwxMSw0SDYuOEM2LjMsNCA1LjksNC40IDUuOCw0LjhMMy4xLDE4LjhDMywxOS40IDMuNSwyMCA0LjEsMjBIMTBMMTAuMywxNUgxMy43TDE0LDIwSDE5LjhDMjAuNCwyMCAyMC45LDE5LjQgMjAuOCwxOC44TDE4LjEsNC44TTEwLjQsMTNMMTAuNiw5SDEzLjJMMTMuNCwxM0gxMC40WiIgLz48L3N2Zz4=",
+  "name": "WetGround3D",
+  "previewIconUrl": "https://resources.gdevelop-app.com/assets/Icons/road-variant.svg",
+  "shortDescription": "Wet streets reflecting signs, lamps and headlights, with puddles and drops of rain.",
+  "version": "0.1.0",
+  "description": [
+    "Wet grounds for rainy or night scenes, with the long reflections of neon signs and street lamps.",
+    "",
+    "* Add the **Wet ground** behavior to the ground: a 3D road, a 3D terrain, a 3D box or a 3D model.",
+    "* Add the **Reflected lights** behavior to what shines: signs, lamps, windows, cars.",
+    "",
+    "Reflections are computed from the position, the size and the color of the lights: nothing is drawn twice, so it's much faster than a mirror. The 12 nearest lights are used at a time (or fewer, to be faster on phones), and the farthest ones fade, so a scene can have hundreds of them. Only the lights with this behavior are reflected."
+  ],
+  "origin": {
+    "identifier": "WetGround3D",
+    "name": "gdevelop-extension-store"
+  },
+  "tags": [
+    "3d",
+    "wet",
+    "rain",
+    "reflection",
+    "puddle",
+    "neon",
+    "road"
+  ],
+  "authorIds": [],
+  "dependencies": [],
+  "globalVariables": [],
+  "sceneVariables": [],
+  "eventsFunctions": [
+    {
+      "fullName": "Define helper classes",
+      "functionType": "Action",
+      "name": "DefineHelperClasses",
+      "sentence": "Define helper classes JavaScript code",
+      "description": "Define helper classes JavaScript code.",
+      "private": true,
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "if (gdjs.__wetGround3DExtension || typeof THREE === 'undefined') {",
+            "    return;",
+            "}",
+            "",
+            "// The number of lights that a point of the ground can reflect.",
+            "const MAX_LIGHTS = 12;",
+            "",
+            "/**",
+            " * Something bright, reflected by wet grounds: a vertical shape, like a sign, a window or a lamp.",
+            " * @typedef {Object} GroundLight",
+            " * @property {number} x In pixels of the scene.",
+            " * @property {number} y",
+            " * @property {number} z The middle of the light.",
+            " * @property {number} width",
+            " * @property {number} height",
+            " * @property {THREE.Color} color",
+            " * @property {number} intensity",
+            " * @property {number} glow How much it also lights the ground around it.",
+            " */",
+            "",
+            "/** @type {THREE.DataTexture | null} */",
+            "let noiseTexture = null;",
+            "",
+            "/** @returns {THREE.DataTexture} A smooth noise, repeating without seams. */",
+            "const getNoiseTexture = () => {",
+            "    if (noiseTexture) return noiseTexture;",
+            "    const size = 64;",
+            "    const values = new Float32Array(size * size);",
+            "    let seed = 11;",
+            "    const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;",
+            "    for (const [cells, weight] of [[4, 0.5], [8, 0.3], [16, 0.2]]) {",
+            "        const lattice = Array.from({ length: cells * cells }, random);",
+            "        for (let index = 0; index < values.length; index++) {",
+            "            const x = ((index % size) / size) * cells;",
+            "            const y = (Math.floor(index / size) / size) * cells;",
+            "            const [i, j] = [Math.floor(x), Math.floor(y)];",
+            "            const smooth = (value) => value * value * (3 - 2 * value);",
+            "            const [fx, fy] = [smooth(x - i), smooth(y - j)];",
+            "            const at = (a, b) => lattice[(b % cells) * cells + (a % cells)];",
+            "            const top = at(i, j) + fx * (at(i + 1, j) - at(i, j));",
+            "            const bottom = at(i, j + 1) + fx * (at(i + 1, j + 1) - at(i, j + 1));",
+            "            values[index] += weight * (top + fy * (bottom - top));",
+            "        }",
+            "    }",
+            "    const data = new Uint8Array(size * size * 4);",
+            "    values.forEach((value, index) => data.fill(Math.round(value * 255), index * 4, index * 4 + 4));",
+            "    noiseTexture = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);",
+            "    noiseTexture.wrapS = noiseTexture.wrapT = THREE.RepeatWrapping;",
+            "    noiseTexture.magFilter = THREE.LinearFilter;",
+            "    noiseTexture.minFilter = THREE.LinearMipmapLinearFilter;",
+            "    noiseTexture.generateMipmaps = true;",
+            "    noiseTexture.needsUpdate = true;",
+            "    return noiseTexture;",
+            "};",
+            "",
+            "const vertexDeclarations = 'uniform mat4 wetSceneMatrix;\\nvarying vec3 vWetPosition;';",
+            "const vertexCode = 'vWetPosition = (wetSceneMatrix * modelMatrix * vec4(transformed, 1.0)).xyz;';",
+            "const fragmentDeclarations = `",
+            "    varying vec3 vWetPosition;",
+            "    uniform sampler2D wetNoise;",
+            "    uniform vec4 wetSettings; // Wetness, strength of the reflections, amount of rain, time.",
+            "    uniform vec3 wetView;",
+            "    uniform vec4 wetLightPlaces[${MAX_LIGHTS}]; // Position in the scene and half of the width.",
+            "    uniform vec4 wetLightColors[${MAX_LIGHTS}]; // Color and half of the height.",
+            "    uniform float wetLightGlows[${MAX_LIGHTS}];",
+            "    uniform int wetLightCount;",
+            "",
+            "    // Rings made by the drops falling in the water.",
+            "    vec2 getWetRipples(vec2 place, float time) {",
+            "        vec2 cell = floor(place);",
+            "        vec3 random = fract(sin(vec3(dot(cell, vec2(127.1, 311.7)), dot(cell, vec2(269.5, 183.3)), dot(cell, vec2(419.2, 371.9)))) * 43758.5453);",
+            "        float age = fract(time * 1.3 + random.z);",
+            "        vec2 offset = fract(place) - 0.5 - (random.xy - 0.5) * 0.4;",
+            "        float ringDistance = length(offset);",
+            "        float ring = sin((ringDistance - age * 0.32) * 46.0) * smoothstep(0.075, 0.0, abs(ringDistance - age * 0.32)) * (1.0 - age);",
+            "        return offset / max(ringDistance, 0.001) * ring;",
+            "    }`;",
+            "const fragmentCode = `",
+            "    if (wetSettings.x > 0.001) {",
+            "        vec3 wetWay = vWetPosition - wetView;",
+            "        float wetViewDistance = length(wetWay);",
+            "        wetWay /= wetViewDistance;",
+            "        // Puddles, and less wet parts.",
+            "        float wetWaves = texture2D(wetNoise, vWetPosition.xy / 900.0).r;",
+            "        float wetGrain = texture2D(wetNoise, vWetPosition.xy / 70.0).r;",
+            "        float puddle = smoothstep(0.42, 0.62, wetWaves) * wetSettings.x;",
+            "        float wet = wetSettings.x * (0.55 + 0.45 * puddle);",
+            "        float roughness2 = mix(0.16, 0.03, puddle) + (1.0 - wetSettings.x) * 0.25;",
+            "        vec2 bumps = (vec2(wetGrain, texture2D(wetNoise, vWetPosition.yx / 57.0 + 0.4).r) - 0.5) * 0.09 * (1.0 - puddle * 0.8);",
+            "        float near = 1.0 - smoothstep(300.0, 1100.0, wetViewDistance);",
+            "        if (near > 0.0 && wetSettings.z > 0.0) {",
+            "            vec2 rings = getWetRipples(vWetPosition.xy / 21.0, wetSettings.w) + getWetRipples(vWetPosition.yx / 34.0 + 7.3, wetSettings.w * 0.83);",
+            "            bumps += rings * near * wetSettings.z * mix(0.05, 0.16, puddle);",
+            "        }",
+            "        vec3 wetNormal = normalize(vec3(bumps, 1.0));",
+            "        vec3 bounce = reflect(wetWay, wetNormal);",
+            "        bounce.z = abs(bounce.z);",
+            "        float flatLength = max(length(bounce.xy), 0.001);",
+            "        vec2 flatWay = bounce.xy / flatLength;",
+            "        float rise = bounce.z / flatLength;",
+            "        float facing = clamp(-wetWay.z, 0.0, 1.0);",
+            "        float fresnel = 0.1 + 0.9 * pow(1.0 - facing, 3.0);",
+            "        vec3 reflected = vec3(0.0);",
+            "        vec3 glow = vec3(0.0);",
+            "        for (int i = 0; i < ${MAX_LIGHTS}; i++) {",
+            "            if (i >= wetLightCount) break;",
+            "            vec3 toLight = wetLightPlaces[i].xyz - vWetPosition;",
+            "            float along = dot(toLight.xy, flatWay);",
+            "            float flatDistance = length(toLight.xy);",
+            "            float halfWidth = wetLightPlaces[i].w;",
+            "            float halfHeight = wetLightColors[i].w;",
+            "            // The reflection is as wide as the light, but gets much longer on a rough ground: the streaks of a wet street.",
+            "            float aside = abs(toLight.x * flatWay.y - toLight.y * flatWay.x);",
+            "            float blurWidth = halfWidth + along * roughness2 * 0.16 + 1.0;",
+            "            float blurHeight = halfHeight + along * roughness2 * 2.4 + 2.0;",
+            "            float across = exp(-aside * aside / (blurWidth * blurWidth)) * halfWidth / blurWidth;",
+            "            float above = (rise * along - toLight.z) / blurHeight;",
+            "            reflected += wetLightColors[i].rgb * across * exp(-above * above) * step(0.0, along) * (0.35 + 0.65 * halfHeight / blurHeight) * 2.2;",
+            "            // The lamps also light the ground under them.",
+            "            float squaredDistance = dot(toLight, toLight);",
+            "            float reach = wetLightGlows[i];",
+            "            glow += wetLightColors[i].rgb * max(toLight.z, 6.0) / sqrt(squaredDistance) * reach * reach / (reach * reach * 0.25 + squaredDistance);",
+            "        }",
+            "        outgoingLight *= 1.0 - 0.35 * wet;",
+            "        outgoingLight += diffuseColor.rgb * glow * 0.5 + reflected * fresnel * wet * wetSettings.y;",
+            "    }`;",
+            "",
+            "/** The lights of a scene, and the nearest ones given to the shaders of its wet grounds. */",
+            "class WetGrounds {",
+            "    constructor(runtimeScene) {",
+            "        this.runtimeScene = runtimeScene;",
+            "        /** Lists of lights, by the object or the behavior they come from. @type {Map<object, GroundLight[]>} */",
+            "        this.lightsByOwner = new Map();",
+            "        const vectors = () => Array.from({ length: MAX_LIGHTS }, () => new THREE.Vector4(0, 0, -100000, 1));",
+            "        this.uniforms = {",
+            "            wetNoise: { value: getNoiseTexture() },",
+            "            wetSceneMatrix: { value: new THREE.Matrix4() },",
+            "            wetView: { value: new THREE.Vector3() },",
+            "            wetLightPlaces: { value: vectors() },",
+            "            wetLightColors: { value: vectors() },",
+            "            wetLightGlows: { value: new Array(MAX_LIGHTS).fill(0) },",
+            "            wetLightCount: { value: MAX_LIGHTS },",
+            "        };",
+            "        this.time = 0;",
+            "        this.lightCount = MAX_LIGHTS;",
+            "        this.nearest = [];",
+            "    }",
+            "",
+            "    /** Must be called once per frame. */",
+            "    update() {",
+            "        const layer = this.runtimeScene.getLayer(this.layerName || '');",
+            "        const layerRenderer = layer.getRenderer();",
+            "        const camera = layerRenderer.getThreeCamera();",
+            "        const group = layerRenderer.getThreeGroup();",
+            "        if (!camera || !group) return;",
+            "        const { lightCount } = this;",
+            "        this.uniforms.wetLightCount.value = lightCount;",
+            "        this.time += this.runtimeScene.getTimeManager().getElapsedTime() / 1000;",
+            "        const { wetSceneMatrix, wetView, wetLightPlaces, wetLightColors, wetLightGlows } = this.uniforms;",
+            "        group.updateWorldMatrix(true, false);",
+            "        camera.updateMatrixWorld();",
+            "        wetSceneMatrix.value.copy(group.matrixWorld).invert();",
+            "        wetView.value.setFromMatrixPosition(camera.matrixWorld).applyMatrix4(wetSceneMatrix.value);",
+            "",
+            "        // Lights are chosen around a point in front of the camera.",
+            "        this._ahead = (this._ahead || new THREE.Vector3()).set(0, 0, -1).transformDirection(camera.matrixWorld);",
+            "        this._ahead.transformDirection(wetSceneMatrix.value);",
+            "        const focusX = wetView.value.x + this._ahead.x * 700;",
+            "        const focusY = wetView.value.y + this._ahead.y * 700;",
+            "        const { nearest } = this;",
+            "        nearest.length = 0;",
+            "        for (const lights of this.lightsByOwner.values()) {",
+            "            for (const light of lights) {",
+            "                if (light.intensity <= 0) continue;",
+            "                // Large lights are seen from farther.",
+            "                const size = 1 + (light.width + light.height) / 400;",
+            "                const distance = Math.hypot(light.x - focusX, light.y - focusY) / size;",
+            "                if (nearest.length > lightCount && distance >= nearest[lightCount].distance) continue;",
+            "                let index = nearest.length;",
+            "                while (index > 0 && nearest[index - 1].distance > distance) index--;",
+            "                nearest.splice(index, 0, { light, distance });",
+            "                if (nearest.length > lightCount + 1) nearest.pop();",
+            "            }",
+            "        }",
+            "        // The farthest ones fade, so that a light never appears suddenly.",
+            "        const limit = nearest.length > lightCount ? nearest[lightCount].distance : Infinity;",
+            "        for (let index = 0; index < MAX_LIGHTS; index++) {",
+            "            const place = wetLightPlaces.value[index];",
+            "            const color = wetLightColors.value[index];",
+            "            if (index >= Math.min(nearest.length, lightCount)) {",
+            "                color.set(0, 0, 0, 1);",
+            "                wetLightGlows.value[index] = 0;",
+            "                continue;",
+            "            }",
+            "            const { light, distance } = nearest[index];",
+            "            const strength = light.intensity * (limit === Infinity ? 1 : Math.min(Math.max((limit - distance) / (limit * 0.25), 0), 1));",
+            "            place.set(light.x, light.y, light.z, Math.max(light.width / 2, 0.5));",
+            "            color.set(light.color.r * strength, light.color.g * strength, light.color.b * strength, Math.max(light.height / 2, 0.5));",
+            "            wetLightGlows.value[index] = light.glow;",
+            "        }",
+            "    }",
+            "",
+            "    /**",
+            "     * Make a material reflect the lights.",
+            "     * @param {THREE.MeshStandardMaterial} material",
+            "     * @param {{value: THREE.Vector4}} settings",
+            "     */",
+            "    patchMaterial(material, settings) {",
+            "        if (material.userData.wetGroundSettings === settings) return;",
+            "        material.userData.wetGroundSettings = settings;",
+            "        const { onBeforeCompile, customProgramCacheKey } = material;",
+            "        const previousKey = customProgramCacheKey.call(material);",
+            "        material.onBeforeCompile = (shader, renderer) => {",
+            "            onBeforeCompile.call(material, shader, renderer);",
+            "            Object.assign(shader.uniforms, this.uniforms, { wetSettings: settings });",
+            "            shader.vertexShader = shader.vertexShader",
+            "                .replace('#include <common>', '#include <common>\\n' + vertexDeclarations)",
+            "                .replace('#include <project_vertex>', vertexCode + '\\n#include <project_vertex>');",
+            "            shader.fragmentShader = shader.fragmentShader",
+            "                .replace('#include <common>', '#include <common>\\n' + fragmentDeclarations)",
+            "                .replace('#include <opaque_fragment>', fragmentCode + '\\n#include <opaque_fragment>');",
+            "        };",
+            "        material.customProgramCacheKey = () => previousKey + '|WetGround3D';",
+            "        material.needsUpdate = true;",
+            "    }",
+            "}",
+            "",
+            "/** @type {Map<gdjs.RuntimeScene, WetGrounds>} */",
+            "const wetGroundsByScene = new Map();",
+            "",
+            "/** A behavior making a ground wet. */",
+            "class WetSurface {",
+            "    constructor(object, behavior, wetGrounds) {",
+            "        this.object = object;",
+            "        this.behavior = behavior;",
+            "        this.wetGrounds = wetGrounds;",
+            "        this.settings = { value: new THREE.Vector4() };",
+            "        this.frame = 0;",
+            "    }",
+            "",
+            "    update() {",
+            "        const { object, behavior, wetGrounds } = this;",
+            "        wetGrounds.layerName = object.getLayer();",
+            "        wetGrounds.lightCount = Math.round(Math.min(Math.max(behavior._getLightCount(), 0), MAX_LIGHTS));",
+            "        this.settings.value.set(",
+            "            Math.min(Math.max(behavior._getWetness(), 0), 1),",
+            "            Math.max(behavior._getReflection(), 0),",
+            "            Math.max(behavior._getRainAmount(), 0),",
+            "            wetGrounds.time % 1000",
+            "        );",
+            "        // The parts of a road or of a terrain can be created later.",
+            "        if (this.frame++ % 30 !== 0 && this.frame > 3) return;",
+            "        const threeObject = object.get3DRendererObject();",
+            "        if (!threeObject) return;",
+            "        threeObject.traverse((child) => {",
+            "            if (!child.isMesh) return;",
+            "            for (const material of Array.isArray(child.material) ? child.material : [child.material]) {",
+            "                if (material.isMeshStandardMaterial) wetGrounds.patchMaterial(material, this.settings);",
+            "            }",
+            "        });",
+            "    }",
+            "}",
+            "",
+            "/** Read lights, one by line. Their position is relative to an object, and must then be updated. */",
+            "const parseLights = (text) =>",
+            "    text",
+            "        .split('\\n')",
+            "        .map((line) => line.split(';').map((value) => value.trim()))",
+            "        .filter((values) => values.length >= 4)",
+            "        .map(([x, y, z, color, strength, width, height, glow]) => ({",
+            "            x: 0,",
+            "            y: 0,",
+            "            z: 0,",
+            "            intensity: 0,",
+            "            offsetX: parseFloat(x) || 0,",
+            "            offsetY: parseFloat(y) || 0,",
+            "            offsetZ: parseFloat(z) || 0,",
+            "            color: new THREE.Color(color.startsWith('#') ? color : '#' + color),",
+            "            strength: strength ? parseFloat(strength) || 0 : 1,",
+            "            width: parseFloat(width) || 20,",
+            "            height: parseFloat(height) || 20,",
+            "            glow: parseFloat(glow) || 0,",
+            "        }));",
+            "",
+            "gdjs.__wetGround3DExtension = {",
+            "    WetSurface,",
+            "    parseLights,",
+            "    /** @returns {WetGrounds} */",
+            "    getWetGrounds: (runtimeScene) => {",
+            "        let wetGrounds = wetGroundsByScene.get(runtimeScene);",
+            "        if (!wetGrounds) {",
+            "            wetGrounds = new WetGrounds(runtimeScene);",
+            "            wetGroundsByScene.set(runtimeScene, wetGrounds);",
+            "        }",
+            "        return wetGrounds;",
+            "    },",
+            "    updateScene: (runtimeScene) => {",
+            "        const wetGrounds = wetGroundsByScene.get(runtimeScene);",
+            "        if (wetGrounds) wetGrounds.update();",
+            "    },",
+            "    disposeScene: (runtimeScene) => wetGroundsByScene.delete(runtimeScene),",
+            "};",
+            ""
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ],
+      "parameters": [],
+      "objectGroups": []
+    },
+    {
+      "fullName": "",
+      "functionType": "Action",
+      "name": "onScenePostEvents",
+      "sentence": "",
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const extension = gdjs.__wetGround3DExtension;",
+            "if (extension) extension.updateScene(runtimeScene);"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ],
+      "parameters": [],
+      "objectGroups": []
+    },
+    {
+      "fullName": "",
+      "functionType": "Action",
+      "name": "onSceneUnloading",
+      "sentence": "",
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "const extension = gdjs.__wetGround3DExtension;",
+            "if (extension) extension.disposeScene(runtimeScene);"
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ],
+      "parameters": [],
+      "objectGroups": []
+    }
+  ],
+  "eventsBasedBehaviors": [
+    {
+      "description": "The ground is wet: it is darker, has puddles, and shows the long reflections of the objects with the \"Reflected lights\" behavior. For roads, terrains, 3D models and boxes with standard materials.",
+      "fullName": "Wet ground",
+      "name": "WetGround",
+      "objectType": "",
+      "eventsFunctions": [
+        {
+          "fullName": "",
+          "functionType": "Action",
+          "name": "onCreated",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "WetGround3D::DefineHelperClasses"
+                  },
+                  "parameters": [
+                    "",
+                    ""
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const object = objects[0];",
+                "const behavior = object.getBehavior(eventsFunctionContext.getBehaviorName(\"Behavior\"));",
+                "const { WetSurface, getWetGrounds } = gdjs.__wetGround3DExtension;",
+                "behavior.__wetSurface = new WetSurface(object, behavior, getWetGrounds(object.getRuntimeScene()));",
+                "behavior.__wetSurface.update();"
+              ],
+              "parameterObjects": "Object",
+              "useStrict": true,
+              "eventsSheetExpanded": false
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "type": "behavior",
+              "supplementaryInformation": "WetGround3D::WetGround"
+            }
+          ],
+          "objectGroups": []
+        },
+        {
+          "fullName": "",
+          "functionType": "Action",
+          "name": "doStepPostEvents",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const object = objects[0];",
+                "const behavior = object.getBehavior(eventsFunctionContext.getBehaviorName(\"Behavior\"));",
+                "behavior.__wetSurface.update();"
+              ],
+              "parameterObjects": "Object",
+              "useStrict": true,
+              "eventsSheetExpanded": false
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "type": "behavior",
+              "supplementaryInformation": "WetGround3D::WetGround"
+            }
+          ],
+          "objectGroups": []
+        },
+        {
+          "fullName": "Wetness",
+          "functionType": "Action",
+          "name": "SetWetness",
+          "sentence": "Change wetness of _PARAM0_ to _PARAM2_",
+          "description": "Change wetness.",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const object = objects[0];",
+                "const behavior = object.getBehavior(eventsFunctionContext.getBehaviorName(\"Behavior\"));",
+                "behavior._setWetness(eventsFunctionContext.getArgument(\"NewWetness\"));"
+              ],
+              "parameterObjects": "Object",
+              "useStrict": true,
+              "eventsSheetExpanded": false
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "type": "behavior",
+              "supplementaryInformation": "WetGround3D::WetGround"
+            },
+            {
+              "description": "Wetness",
+              "name": "NewWetness",
+              "type": "expression"
+            }
+          ],
+          "objectGroups": []
+        },
+        {
+          "fullName": "Strength of the reflections",
+          "functionType": "Action",
+          "name": "SetReflection",
+          "sentence": "Change strength of the reflections of _PARAM0_ to _PARAM2_",
+          "description": "Change strength of the reflections.",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const object = objects[0];",
+                "const behavior = object.getBehavior(eventsFunctionContext.getBehaviorName(\"Behavior\"));",
+                "behavior._setReflection(eventsFunctionContext.getArgument(\"NewReflection\"));"
+              ],
+              "parameterObjects": "Object",
+              "useStrict": true,
+              "eventsSheetExpanded": false
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "type": "behavior",
+              "supplementaryInformation": "WetGround3D::WetGround"
+            },
+            {
+              "description": "Strength of the reflections",
+              "name": "NewReflection",
+              "type": "expression"
+            }
+          ],
+          "objectGroups": []
+        },
+        {
+          "fullName": "Drops falling in the water",
+          "functionType": "Action",
+          "name": "SetRainAmount",
+          "sentence": "Change drops falling in the water of _PARAM0_ to _PARAM2_",
+          "description": "Change drops falling in the water.",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const object = objects[0];",
+                "const behavior = object.getBehavior(eventsFunctionContext.getBehaviorName(\"Behavior\"));",
+                "behavior._setRainAmount(eventsFunctionContext.getArgument(\"NewRainAmount\"));"
+              ],
+              "parameterObjects": "Object",
+              "useStrict": true,
+              "eventsSheetExpanded": false
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "type": "behavior",
+              "supplementaryInformation": "WetGround3D::WetGround"
+            },
+            {
+              "description": "Drops falling in the water",
+              "name": "NewRainAmount",
+              "type": "expression"
+            }
+          ],
+          "objectGroups": []
+        },
+        {
+          "fullName": "Number of reflected lights",
+          "functionType": "Action",
+          "name": "SetLightCount",
+          "sentence": "Change number of reflected lights of _PARAM0_ to _PARAM2_",
+          "description": "Change number of reflected lights.",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const object = objects[0];",
+                "const behavior = object.getBehavior(eventsFunctionContext.getBehaviorName(\"Behavior\"));",
+                "behavior._setLightCount(eventsFunctionContext.getArgument(\"NewLightCount\"));"
+              ],
+              "parameterObjects": "Object",
+              "useStrict": true,
+              "eventsSheetExpanded": false
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "type": "behavior",
+              "supplementaryInformation": "WetGround3D::WetGround"
+            },
+            {
+              "description": "Number of reflected lights",
+              "name": "NewLightCount",
+              "type": "expression"
+            }
+          ],
+          "objectGroups": []
+        }
+      ],
+      "propertyDescriptors": [
+        {
+          "value": "1",
+          "type": "Number",
+          "label": "Wetness",
+          "name": "Wetness",
+          "description": "From 0 (dry) to 1.",
+          "group": "Look"
+        },
+        {
+          "value": "1",
+          "type": "Number",
+          "label": "Strength of the reflections",
+          "name": "Reflection",
+          "group": "Look"
+        },
+        {
+          "value": "1",
+          "type": "Number",
+          "label": "Drops falling in the water",
+          "name": "RainAmount",
+          "description": "From 0 to 1: rings on the ground, near the camera.",
+          "group": "Look"
+        },
+        {
+          "value": "12",
+          "type": "Number",
+          "label": "Number of reflected lights",
+          "name": "LightCount",
+          "description": "The nearest ones, up to 12. Lower values are faster: use 6 on phones.",
+          "group": "Performance"
+        }
+      ],
+      "sharedPropertyDescriptors": []
+    },
+    {
+      "description": "The object is reflected by the wet grounds, like a sign, a lamp, a window or the headlights of a car. It can also light the ground around it.",
+      "fullName": "Reflected lights",
+      "name": "ReflectedLights",
+      "objectType": "",
+      "eventsFunctions": [
+        {
+          "fullName": "",
+          "functionType": "Action",
+          "name": "onCreated",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "WetGround3D::DefineHelperClasses"
+                  },
+                  "parameters": [
+                    "",
+                    ""
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "type": "behavior",
+              "supplementaryInformation": "WetGround3D::ReflectedLights"
+            }
+          ],
+          "objectGroups": []
+        },
+        {
+          "fullName": "",
+          "functionType": "Action",
+          "name": "doStepPostEvents",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const object = objects[0];",
+                "const behavior = object.getBehavior(eventsFunctionContext.getBehaviorName(\"Behavior\"));",
+                "const { parseLights, getWetGrounds } = gdjs.__wetGround3DExtension;",
+                "const toLines = behavior._getLights().trim() ||",
+                "    ['0', '0', '0', '#' + gdjs.rgbOrHexStringToNumber(behavior._getColor()).toString(16).padStart(6, '0'), 1, behavior._getWidth(), behavior._getHeight(), behavior._getGlow()].join(';');",
+                "if (behavior.__lightsText !== toLines) {",
+                "    behavior.__lightsText = toLines;",
+                "    behavior.__lights = parseLights(toLines);",
+                "}",
+                "const intensity = behavior._getIntensity();",
+                "const x = object.getX(), y = object.getY(), z = object.getZ();",
+                "const angle = gdjs.toRad(object.getAngle());",
+                "const cos = Math.cos(angle), sin = Math.sin(angle);",
+                "for (const light of behavior.__lights) {",
+                "    light.x = x + light.offsetX * cos - light.offsetY * sin;",
+                "    light.y = y + light.offsetX * sin + light.offsetY * cos;",
+                "    light.z = z + light.offsetZ;",
+                "    light.intensity = object.isHidden() ? 0 : light.strength * intensity;",
+                "}",
+                "getWetGrounds(object.getRuntimeScene()).lightsByOwner.set(behavior, behavior.__lights);"
+              ],
+              "parameterObjects": "Object",
+              "useStrict": true,
+              "eventsSheetExpanded": false
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "type": "behavior",
+              "supplementaryInformation": "WetGround3D::ReflectedLights"
+            }
+          ],
+          "objectGroups": []
+        },
+        {
+          "fullName": "",
+          "functionType": "Action",
+          "name": "onDeActivate",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const object = objects[0];",
+                "const behavior = object.getBehavior(eventsFunctionContext.getBehaviorName(\"Behavior\"));",
+                "gdjs.__wetGround3DExtension.getWetGrounds(object.getRuntimeScene()).lightsByOwner.delete(behavior);"
+              ],
+              "parameterObjects": "Object",
+              "useStrict": true,
+              "eventsSheetExpanded": false
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "type": "behavior",
+              "supplementaryInformation": "WetGround3D::ReflectedLights"
+            }
+          ],
+          "objectGroups": []
+        },
+        {
+          "fullName": "",
+          "functionType": "Action",
+          "name": "onDestroy",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const object = objects[0];",
+                "const behavior = object.getBehavior(eventsFunctionContext.getBehaviorName(\"Behavior\"));",
+                "gdjs.__wetGround3DExtension.getWetGrounds(object.getRuntimeScene()).lightsByOwner.delete(behavior);"
+              ],
+              "parameterObjects": "Object",
+              "useStrict": true,
+              "eventsSheetExpanded": false
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "type": "behavior",
+              "supplementaryInformation": "WetGround3D::ReflectedLights"
+            }
+          ],
+          "objectGroups": []
+        },
+        {
+          "fullName": "Intensity",
+          "functionType": "Action",
+          "name": "SetIntensity",
+          "sentence": "Change the intensity of the reflected lights of _PARAM0_ to _PARAM2_",
+          "description": "Change the intensity.",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const object = objects[0];",
+                "const behavior = object.getBehavior(eventsFunctionContext.getBehaviorName(\"Behavior\"));",
+                "behavior._setIntensity(eventsFunctionContext.getArgument(\"NewIntensity\"));"
+              ],
+              "parameterObjects": "Object",
+              "useStrict": true,
+              "eventsSheetExpanded": false
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object"
+            },
+            {
+              "description": "Behavior",
+              "name": "Behavior",
+              "type": "behavior",
+              "supplementaryInformation": "WetGround3D::ReflectedLights"
+            },
+            {
+              "description": "Intensity",
+              "name": "NewIntensity",
+              "type": "expression"
+            }
+          ],
+          "objectGroups": []
+        }
+      ],
+      "propertyDescriptors": [
+        {
+          "value": "255;200;120",
+          "type": "Color",
+          "label": "Color",
+          "name": "Color",
+          "group": "Light"
+        },
+        {
+          "value": "1",
+          "type": "Number",
+          "label": "Intensity",
+          "name": "Intensity",
+          "group": "Light"
+        },
+        {
+          "value": "20",
+          "type": "Number",
+          "label": "Width",
+          "name": "Width",
+          "group": "Light",
+          "unit": "Pixel"
+        },
+        {
+          "value": "40",
+          "type": "Number",
+          "label": "Height",
+          "name": "Height",
+          "group": "Light",
+          "unit": "Pixel"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "Lighted distance",
+          "name": "Glow",
+          "description": "How far the ground around is lighted, like under a street lamp. 0 to only be reflected.",
+          "group": "Light",
+          "unit": "Pixel"
+        },
+        {
+          "value": "",
+          "type": "MultilineString",
+          "label": "Several lights",
+          "name": "Lights",
+          "description": "To have several lights in one object, like all the signs of a street, write one by line: X;Y;Z;color (RRGGBB);intensity;width;height;lighted distance. Positions are relative to the object. The properties above are then ignored, except the intensity.",
+          "group": "Light",
+          "advanced": true
+        }
+      ],
+      "sharedPropertyDescriptors": []
+    }
+  ],
+  "eventsBasedObjects": [],
+  "author": ""
+}

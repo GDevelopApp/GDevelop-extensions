@@ -1,0 +1,810 @@
+{
+  "category": "Visual effect",
+  "dimension": "3D",
+  "extensionNamespace": "",
+  "fullName": "3D camera drops",
+  "gdevelopVersion": ">=5.6.288-0",
+  "helpPath": "",
+  "iconUrl": "data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz48IURPQ1RZUEUgc3ZnIFBVQkxJQyAiLS8vVzNDLy9EVEQgU1ZHIDEuMS8vRU4iICJodHRwOi8vd3d3LnczLm9yZy9HcmFwaGljcy9TVkcvMS4xL0RURC9zdmcxMS5kdGQiPjxzdmcgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiB4bWxuczp4bGluaz0iaHR0cDovL3d3dy53My5vcmcvMTk5OS94bGluayIgdmVyc2lvbj0iMS4xIiBpZD0ibWRpLXdhdGVyIiB3aWR0aD0iMjQiIGhlaWdodD0iMjQiIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZD0iTTEyLDIwQTYsNiAwIDAsMSA2LDE0QzYsMTAgMTIsMy4yNSAxMiwzLjI1QzEyLDMuMjUgMTgsMTAgMTgsMTRBNiw2IDAgMCwxIDEyLDIwWiIgLz48L3N2Zz4=",
+  "name": "CameraDrops3D",
+  "previewIconUrl": "https://resources.gdevelop-app.com/assets/Icons/water.svg",
+  "shortDescription": "Drops of water and splashes of dirt on the camera.",
+  "version": "0.1.0",
+  "description": [
+    "Water and dirt on the camera, for rain, puddles, dirt roads or water sports.",
+    "",
+    "* Add a **Drops on the camera** object to a 3D layer, anywhere.",
+    "* **Water**: drops show the scene through them. The large ones run down, or to the edges when the camera is fast (change the wind with the speed).",
+    "* **Dirt**: splashes stay for some seconds, and water washes them away.",
+    "* Use the actions to splash at once, when a car drives in a puddle for example, or to stop the rain in a tunnel.",
+    "",
+    "Nothing is computed when there is no drop."
+  ],
+  "origin": {
+    "identifier": "CameraDrops3D",
+    "name": "gdevelop-extension-store"
+  },
+  "tags": [
+    "3d",
+    "camera",
+    "rain",
+    "water",
+    "dirt",
+    "mud",
+    "lens"
+  ],
+  "authorIds": [],
+  "dependencies": [],
+  "globalVariables": [],
+  "sceneVariables": [],
+  "eventsFunctions": [
+    {
+      "fullName": "Define helper classes",
+      "functionType": "Action",
+      "name": "DefineHelperClasses",
+      "sentence": "Define helper classes JavaScript code",
+      "description": "Define helper classes JavaScript code.",
+      "private": true,
+      "events": [
+        {
+          "type": "BuiltinCommonInstructions::JsCode",
+          "inlineCode": [
+            "if (gdjs.__cameraDrops3DExtension || typeof THREE === 'undefined') {",
+            "    return;",
+            "}",
+            "",
+            "const MAX_DROPS = 400;",
+            "const MASK_HEIGHT = 360;",
+            "",
+            "const quadVertexShader = `",
+            "    attribute vec4 place; // Center and size, from 0 to 1 on the height of the screen.",
+            "    attribute vec4 look; // Opacity, dirt (0 or 1), random number, how much the drop is stretched.",
+            "    uniform float aspect;",
+            "    varying vec2 vPosition;",
+            "    varying vec4 vLook;",
+            "    void main() {",
+            "        vPosition = position.xy;",
+            "        vLook = look;",
+            "        vec2 center = vec2(place.x, place.y) * 2.0 - 1.0;",
+            "        gl_Position = vec4(center + position.xy * place.zw * vec2(2.0 / aspect, 2.0), 0.0, 1.0);",
+            "    }`;",
+            "",
+            "// Red and green: the direction of the refraction. Blue: dirt. Alpha: how much the pixel is covered.",
+            "const quadFragmentShader = `",
+            "    varying vec2 vPosition;",
+            "    varying vec4 vLook;",
+            "    void main() {",
+            "        float angle = atan(vPosition.y, vPosition.x);",
+            "        float uneven = sin(angle * 3.0 + vLook.z * 40.0) * 0.08 + sin(angle * 5.0 + vLook.z * 90.0) * 0.05;",
+            "        // Splashes of dirt have a torn edge.",
+            "        uneven += vLook.y * (sin(angle * 9.0 + vLook.z * 70.0) * 0.1 + sin(angle * 17.0 + vLook.z * 30.0) * 0.07);",
+            "        float radius = length(vPosition) * (1.18 + uneven);",
+            "        float shape = smoothstep(1.0, mix(0.8, 0.55, vLook.y), radius) * vLook.x;",
+            "        if (shape < 0.01) discard;",
+            "        gl_FragColor = vec4(vPosition * 0.5 * smoothstep(0.0, 1.0, radius) + 0.5, vLook.y, shape);",
+            "    }`;",
+            "",
+            "const screenShader = {",
+            "    name: 'CameraDropsShader',",
+            "    uniforms: {",
+            "        tDiffuse: { value: null },",
+            "        mask: { value: null },",
+            "        refraction: { value: 0.1 },",
+            "        dirtColor: { value: null },",
+            "    },",
+            "    vertexShader: `",
+            "        varying vec2 vUv;",
+            "        void main() {",
+            "            vUv = uv;",
+            "            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);",
+            "        }`,",
+            "    fragmentShader: `",
+            "        uniform sampler2D tDiffuse;",
+            "        uniform sampler2D mask;",
+            "        uniform float refraction;",
+            "        uniform vec3 dirtColor;",
+            "        varying vec2 vUv;",
+            "        void main() {",
+            "            vec4 drop = texture2D(mask, vUv);",
+            "            vec2 bend = (drop.rg - 0.5) * 2.0;",
+            "            float water = drop.a * (1.0 - drop.b);",
+            "            // A drop shows the scene upside down, like a small lens.",
+            "            vec4 color = texture2D(tDiffuse, vUv - bend * water * refraction);",
+            "            float edge = dot(bend, bend);",
+            "            color.rgb *= 1.0 - water * 0.45 * smoothstep(0.35, 1.0, edge);",
+            "            color.rgb += color.rgb * water * 0.35 * smoothstep(0.1, 0.8, bend.y) ;",
+            "            float light = 0.25 + dot(color.rgb, vec3(0.3, 0.5, 0.2));",
+            "            color.rgb = mix(color.rgb, dirtColor * light, drop.a * drop.b * 0.88);",
+            "            gl_FragColor = color;",
+            "        }`,",
+            "};",
+            "",
+            "/**",
+            " * @typedef {Object} Drop",
+            " * @property {number} x From 0 to 1.",
+            " * @property {number} y From 0 (bottom) to 1.",
+            " * @property {number} radius Relative to the height of the screen.",
+            " * @property {number} age In seconds.",
+            " * @property {number} lifespan In seconds.",
+            " * @property {number} speed Of the drops running down.",
+            " * @property {number} weight How easily the drop is moved.",
+            " * @property {boolean} isDirt",
+            " * @property {number} random",
+            " * @property {number} trail Distance since the last drop left behind.",
+            " */",
+            "",
+            "/** Drops of water and dirt on the camera. They are drawn in a small image, used once to change the picture of the layer. */",
+            "class CameraDrops {",
+            "    /** @param {gdjs.CustomRuntimeObject3D} object */",
+            "    constructor(object) {",
+            "        this.object = object;",
+            "        /** @type {Drop[]} */",
+            "        this.drops = [];",
+            "        this.waiting = 0;",
+            "        this.waitingDirt = 0;",
+            "        this.updatesCount = 0;",
+            "        this.geometry = new THREE.InstancedBufferGeometry();",
+            "        this.geometry.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0], 3));",
+            "        this.geometry.setIndex([0, 1, 2, 2, 1, 3]);",
+            "        this.places = new THREE.InstancedBufferAttribute(new Float32Array(MAX_DROPS * 4), 4).setUsage(THREE.DynamicDrawUsage);",
+            "        this.looks = new THREE.InstancedBufferAttribute(new Float32Array(MAX_DROPS * 4), 4).setUsage(THREE.DynamicDrawUsage);",
+            "        this.geometry.setAttribute('place', this.places);",
+            "        this.geometry.setAttribute('look', this.looks);",
+            "        this.geometry.instanceCount = 0;",
+            "        this.material = new THREE.ShaderMaterial({",
+            "            uniforms: { aspect: { value: 16 / 9 } },",
+            "            vertexShader: quadVertexShader,",
+            "            fragmentShader: quadFragmentShader,",
+            "            depthTest: false,",
+            "            depthWrite: false,",
+            "            transparent: true,",
+            "            blending: THREE.CustomBlending,",
+            "            blendSrc: THREE.SrcAlphaFactor,",
+            "            blendDst: THREE.OneMinusSrcAlphaFactor,",
+            "            blendSrcAlpha: THREE.OneFactor,",
+            "            blendDstAlpha: THREE.OneMinusSrcAlphaFactor,",
+            "        });",
+            "        const mesh = new THREE.Mesh(this.geometry, this.material);",
+            "        mesh.frustumCulled = false;",
+            "        this.scene = new THREE.Scene();",
+            "        this.scene.add(mesh);",
+            "        this.camera = new THREE.Camera();",
+            "        this.mask = new THREE.WebGLRenderTarget(640, MASK_HEIGHT, { depthBuffer: false });",
+            "        this.pass = new THREE_ADDONS.ShaderPass(screenShader);",
+            "        this.pass.uniforms.dirtColor.value = new THREE.Color();",
+            "        this.pass.uniforms.mask.value = this.mask.texture;",
+            "        this.isPassAdded = false;",
+            "        const previousColor = new THREE.Color();",
+            "        const render = this.pass.render;",
+            "        this.pass.render = (renderer, ...parameters) => {",
+            "            const target = renderer.getRenderTarget();",
+            "            const alpha = renderer.getClearAlpha();",
+            "            const autoClear = renderer.autoClear;",
+            "            renderer.getClearColor(previousColor);",
+            "            renderer.setRenderTarget(this.mask);",
+            "            renderer.setClearColor(0x808000, 0);",
+            "            renderer.autoClear = true;",
+            "            renderer.render(this.scene, this.camera);",
+            "            renderer.setClearColor(previousColor, alpha);",
+            "            renderer.autoClear = autoClear;",
+            "            renderer.setRenderTarget(target);",
+            "            render.call(this.pass, renderer, ...parameters);",
+            "        };",
+            "    }",
+            "",
+            "    _getLayerRenderer() {",
+            "        return this.object.getInstanceContainer().getLayer(this.object.getLayer()).getRenderer();",
+            "    }",
+            "",
+            "    /** @returns {Drop} */",
+            "    _addDrop(isDirt, sizeFactor = 1) {",
+            "        const { object, drops } = this;",
+            "        if (drops.length >= MAX_DROPS) drops.shift();",
+            "        const size = Math.max(isDirt ? object._getDirtSize() : object._getDropSize(), 0) / 100;",
+            "        const random = Math.random();",
+            "        const drop = {",
+            "            x: Math.random(),",
+            "            y: Math.random(),",
+            "            // Many small drops, and a few large ones.",
+            "            radius: size * (0.25 + 0.75 * random * random * random) * sizeFactor,",
+            "            age: 0,",
+            "            lifespan: (isDirt ? object._getDirtLifespan() : object._getDropLifespan()) * (0.6 + 0.8 * Math.random()),",
+            "            speed: 0,",
+            "            weight: random,",
+            "            isDirt,",
+            "            random: Math.random(),",
+            "            trail: 0,",
+            "        };",
+            "        drops.push(drop);",
+            "        return drop;",
+            "    }",
+            "",
+            "    splash(count, isDirt) {",
+            "        for (let index = 0; index < Math.min(count, MAX_DROPS); index++) this._addDrop(isDirt, 1.3);",
+            "    }",
+            "",
+            "    clear() {",
+            "        this.drops.length = 0;",
+            "    }",
+            "",
+            "    /** @param {number} elapsedTime In seconds. */",
+            "    update(elapsedTime) {",
+            "        const { object, drops } = this;",
+            "        const layerRenderer = this._getLayerRenderer();",
+            "        const wind = Math.min(Math.max(object._getWind(), 0), 1);",
+            "        this.waiting += Math.max(object._getWaterAmount(), 0) * elapsedTime;",
+            "        this.waitingDirt += Math.max(object._getDirtAmount(), 0) * elapsedTime;",
+            "        for (; this.waiting >= 1; this.waiting--) this._addDrop(false);",
+            "        for (; this.waitingDirt >= 1; this.waitingDirt--) this._addDrop(true);",
+            "",
+            "        const isRaining = object._getWaterAmount() > 0;",
+            "        for (let index = drops.length - 1; index >= 0; index--) {",
+            "            const drop = drops[index];",
+            "            // Water washes the dirt away.",
+            "            drop.age += elapsedTime * (drop.isDirt && isRaining ? 2 : 1);",
+            "            if (drop.age > drop.lifespan || drop.y < -0.1 || drop.y > 1.1 || drop.x < -0.1 || drop.x > 1.1) {",
+            "                drops.splice(index, 1);",
+            "                continue;",
+            "            }",
+            "            if (drop.isDirt || drop.weight < 0.72) continue;",
+            "            // Large drops run down by jerks, or to the sides with the wind.",
+            "            const jerk = Math.max(Math.sin(drop.age * 3 + drop.random * 20) + 0.35, 0);",
+            "            drop.speed += (jerk * (0.12 + 0.2 * drop.weight) - drop.speed) * Math.min(elapsedTime * 5, 1);",
+            "            const awayX = drop.x - 0.5;",
+            "            const awayY = drop.y - 0.45;",
+            "            const moveX = awayX * wind * 1.6 + Math.sin(drop.age * 5 + drop.random * 9) * 0.12;",
+            "            const moveY = awayY * wind * 1.6 - (1 - wind);",
+            "            drop.x += moveX * drop.speed * elapsedTime;",
+            "            drop.y += moveY * drop.speed * elapsedTime;",
+            "            drop.trail += Math.hypot(moveX, moveY) * drop.speed * elapsedTime;",
+            "            if (drop.trail > drop.radius * 1.6) {",
+            "                drop.trail = 0;",
+            "                const left = this._addDrop(false);",
+            "                Object.assign(left, { x: drop.x, y: drop.y + drop.radius * 0.7, radius: drop.radius * (0.2 + 0.25 * Math.random()), weight: 0, lifespan: 1.5 });",
+            "            }",
+            "        }",
+            "",
+            "        // The pass is only used when there is something to show, and in the first frames: its shaders are then compiled during the loading.",
+            "        const isNeeded = (drops.length > 0 && !object.isHidden()) || this.updatesCount < 4;",
+            "        this.updatesCount++;",
+            "        if (isNeeded !== this.isPassAdded) {",
+            "            this.isPassAdded = isNeeded;",
+            "            if (isNeeded) layerRenderer.addPostProcessingPass(this.pass, object.getName());",
+            "            else layerRenderer.removePostProcessingPass(this.pass);",
+            "        }",
+            "        if (!isNeeded) return;",
+            "",
+            "        const game = object.getRuntimeScene().getGame();",
+            "        const aspect = game.getGameResolutionWidth() / Math.max(game.getGameResolutionHeight(), 1);",
+            "        const width = Math.round(MASK_HEIGHT * aspect);",
+            "        if (this.mask.width !== width) this.mask.setSize(width, MASK_HEIGHT);",
+            "        this.material.uniforms.aspect.value = aspect;",
+            "        this.pass.uniforms.refraction.value = object._getRefraction() * 0.3;",
+            "        this.pass.uniforms.dirtColor.value.set(gdjs.rgbOrHexStringToNumber(object._getDirtColor()));",
+            "        drops.forEach((drop, index) => {",
+            "            const appearance = Math.min(drop.age / 0.06, 1);",
+            "            const end = Math.min((drop.lifespan - drop.age) / (drop.lifespan * 0.4), 1);",
+            "            const radius = drop.radius * (0.6 + 0.4 * appearance) * (drop.isDirt ? 1 : 0.5 + 0.5 * end);",
+            "            const stretch = 1 + Math.min(drop.speed * 2.5, 0.6);",
+            "            this.places.setXYZW(index, drop.x, drop.y, radius, radius * stretch);",
+            "            this.looks.setXYZW(index, appearance * end, drop.isDirt ? 1 : 0, drop.random, 0);",
+            "        });",
+            "        this.places.needsUpdate = true;",
+            "        this.looks.needsUpdate = true;",
+            "        this.geometry.instanceCount = drops.length;",
+            "    }",
+            "",
+            "    dispose() {",
+            "        if (this.isPassAdded) this._getLayerRenderer().removePostProcessingPass(this.pass);",
+            "        this.pass.dispose();",
+            "        this.mask.dispose();",
+            "        this.geometry.dispose();",
+            "        this.material.dispose();",
+            "    }",
+            "}",
+            "",
+            "gdjs.__cameraDrops3DExtension = { CameraDrops };",
+            ""
+          ],
+          "parameterObjects": "",
+          "useStrict": true,
+          "eventsSheetExpanded": false
+        }
+      ],
+      "parameters": [],
+      "objectGroups": []
+    }
+  ],
+  "eventsBasedBehaviors": [],
+  "eventsBasedObjects": [
+    {
+      "areaMaxX": 100,
+      "areaMaxY": 100,
+      "areaMaxZ": 100,
+      "areaMinX": 0,
+      "areaMinY": 0,
+      "areaMinZ": 0,
+      "defaultName": "CameraDrops",
+      "assetStoreTag": "3d camera drops",
+      "description": "Drops of water and dirt on the camera of the layer. Put a single one in the scene, anywhere.",
+      "fullName": "Drops on the camera",
+      "iconUrl": "data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz48IURPQ1RZUEUgc3ZnIFBVQkxJQyAiLS8vVzNDLy9EVEQgU1ZHIDEuMS8vRU4iICJodHRwOi8vd3d3LnczLm9yZy9HcmFwaGljcy9TVkcvMS4xL0RURC9zdmcxMS5kdGQiPjxzdmcgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiB4bWxuczp4bGluaz0iaHR0cDovL3d3dy53My5vcmcvMTk5OS94bGluayIgdmVyc2lvbj0iMS4xIiBpZD0ibWRpLXdhdGVyIiB3aWR0aD0iMjQiIGhlaWdodD0iMjQiIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZD0iTTEyLDIwQTYsNiAwIDAsMSA2LDE0QzYsMTAgMTIsMy4yNSAxMiwzLjI1QzEyLDMuMjUgMTgsMTAgMTgsMTRBNiw2IDAgMCwxIDEyLDIwWiIgLz48L3N2Zz4=",
+      "is3D": true,
+      "isUsingLegacyInstancesRenderer": true,
+      "name": "CameraDrops",
+      "previewIconUrl": "https://resources.gdevelop-app.com/assets/Icons/water.svg",
+      "objects": [
+        {
+          "assetStoreId": "",
+          "name": "AreaPlaceholder",
+          "type": "Scene3D::Cube3DObject",
+          "variables": [],
+          "effects": [],
+          "behaviors": [],
+          "content": {
+            "width": 100,
+            "height": 100,
+            "depth": 100,
+            "enableTextureTransparency": false,
+            "facesOrientation": "Y",
+            "backFaceUpThroughWhichAxisRotation": "X",
+            "materialType": "Basic",
+            "tint": "255;255;255",
+            "frontFaceResourceName": "",
+            "frontFaceVisible": false,
+            "frontFaceResourceRepeat": false,
+            "backFaceResourceName": "",
+            "backFaceVisible": false,
+            "backFaceResourceRepeat": false,
+            "leftFaceResourceName": "",
+            "leftFaceVisible": false,
+            "leftFaceResourceRepeat": false,
+            "rightFaceResourceName": "",
+            "rightFaceVisible": false,
+            "rightFaceResourceRepeat": false,
+            "topFaceResourceName": "",
+            "topFaceVisible": false,
+            "topFaceResourceRepeat": false,
+            "bottomFaceResourceName": "",
+            "bottomFaceVisible": false,
+            "bottomFaceResourceRepeat": false
+          }
+        }
+      ],
+      "objectsFolderStructure": {
+        "folderName": "__ROOT",
+        "children": [
+          {
+            "objectName": "AreaPlaceholder"
+          }
+        ]
+      },
+      "objectsGroups": [],
+      "layers": [
+        {
+          "ambientLightColorB": 200,
+          "ambientLightColorG": 200,
+          "ambientLightColorR": 200,
+          "camera2DPlaneMaxDrawingDistance": 5000,
+          "camera3DFarPlaneDistance": 10000,
+          "camera3DFieldOfView": 45,
+          "camera3DNearPlaneDistance": 3,
+          "cameraType": "",
+          "followBaseLayerCamera": false,
+          "isLightingLayer": false,
+          "isLocked": false,
+          "name": "",
+          "renderingType": "",
+          "visibility": true,
+          "cameras": [
+            {
+              "defaultSize": true,
+              "defaultViewport": true,
+              "height": 0,
+              "viewportBottom": 1,
+              "viewportLeft": 0,
+              "viewportRight": 1,
+              "viewportTop": 0,
+              "width": 0
+            }
+          ],
+          "effects": []
+        }
+      ],
+      "instances": [
+        {
+          "angle": 0,
+          "customSize": true,
+          "width": 100,
+          "height": 100,
+          "depth": 100,
+          "keepRatio": true,
+          "layer": "",
+          "name": "AreaPlaceholder",
+          "persistentUuid": "5d7a8b1e-3c2f-4e6a-9b1d-001000001000",
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "zOrder": 1,
+          "numberProperties": [],
+          "stringProperties": [],
+          "initialVariables": []
+        }
+      ],
+      "editionSettings": {},
+      "searchPhrases": [],
+      "eventsFunctions": [
+        {
+          "fullName": "",
+          "functionType": "Action",
+          "name": "onCreated",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::Standard",
+              "conditions": [],
+              "actions": [
+                {
+                  "type": {
+                    "value": "CameraDrops3D::DefineHelperClasses"
+                  },
+                  "parameters": [
+                    "",
+                    ""
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const object = objects[0];",
+                "for (const child of object.getChildrenContainer().getAdhocListOfAllInstances()) {",
+                "    child.deleteFromScene();",
+                "}",
+                "if (object.__cameraDrops3D) object.__cameraDrops3D.dispose();",
+                "object.__cameraDrops3D = new gdjs.__cameraDrops3DExtension.CameraDrops(object);"
+              ],
+              "parameterObjects": "Object",
+              "useStrict": true,
+              "eventsSheetExpanded": false
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object",
+              "supplementaryInformation": "CameraDrops3D::CameraDrops"
+            }
+          ],
+          "objectGroups": []
+        },
+        {
+          "fullName": "",
+          "functionType": "Action",
+          "name": "onDestroy",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const object = objects[0];",
+                "object.__cameraDrops3D.dispose();"
+              ],
+              "parameterObjects": "Object",
+              "useStrict": true,
+              "eventsSheetExpanded": false
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object",
+              "supplementaryInformation": "CameraDrops3D::CameraDrops"
+            }
+          ],
+          "objectGroups": []
+        },
+        {
+          "fullName": "",
+          "functionType": "Action",
+          "name": "doStepPostEvents",
+          "sentence": "",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const object = objects[0];",
+                "const elapsedTime = object.getRuntimeScene().getTimeManager().getElapsedTime() / 1000;",
+                "object.__cameraDrops3D.update(elapsedTime);"
+              ],
+              "parameterObjects": "Object",
+              "useStrict": true,
+              "eventsSheetExpanded": false
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object",
+              "supplementaryInformation": "CameraDrops3D::CameraDrops"
+            }
+          ],
+          "objectGroups": []
+        },
+        {
+          "fullName": "Drops of water per second",
+          "functionType": "Action",
+          "name": "SetWaterAmount",
+          "sentence": "Change the drops of water of _PARAM0_ to _PARAM1_ per second",
+          "description": "Change drops of water per second.",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const object = objects[0];",
+                "object._setWaterAmount(eventsFunctionContext.getArgument(\"NewWaterAmount\"));"
+              ],
+              "parameterObjects": "Object",
+              "useStrict": true,
+              "eventsSheetExpanded": false
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object",
+              "supplementaryInformation": "CameraDrops3D::CameraDrops"
+            },
+            {
+              "description": "Drops per second",
+              "name": "NewWaterAmount",
+              "type": "expression"
+            }
+          ],
+          "objectGroups": []
+        },
+        {
+          "fullName": "Splashes of dirt per second",
+          "functionType": "Action",
+          "name": "SetDirtAmount",
+          "sentence": "Change the splashes of dirt of _PARAM0_ to _PARAM1_ per second",
+          "description": "Change splashes of dirt per second.",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const object = objects[0];",
+                "object._setDirtAmount(eventsFunctionContext.getArgument(\"NewDirtAmount\"));"
+              ],
+              "parameterObjects": "Object",
+              "useStrict": true,
+              "eventsSheetExpanded": false
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object",
+              "supplementaryInformation": "CameraDrops3D::CameraDrops"
+            },
+            {
+              "description": "Splashes per second",
+              "name": "NewDirtAmount",
+              "type": "expression"
+            }
+          ],
+          "objectGroups": []
+        },
+        {
+          "fullName": "Wind on the drops",
+          "functionType": "Action",
+          "name": "SetWind",
+          "sentence": "Change the wind on the drops of _PARAM0_ to _PARAM1_",
+          "description": "Change wind on the drops.",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const object = objects[0];",
+                "object._setWind(eventsFunctionContext.getArgument(\"NewWind\"));"
+              ],
+              "parameterObjects": "Object",
+              "useStrict": true,
+              "eventsSheetExpanded": false
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object",
+              "supplementaryInformation": "CameraDrops3D::CameraDrops"
+            },
+            {
+              "description": "Wind (from 0 to 1)",
+              "name": "NewWind",
+              "type": "expression"
+            }
+          ],
+          "objectGroups": []
+        },
+        {
+          "fullName": "Splash water",
+          "functionType": "Action",
+          "name": "SplashWater",
+          "sentence": "Splash _PARAM1_ drops of water on the camera with _PARAM0_",
+          "description": "Splash water on the camera at once, like in a puddle.",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const object = objects[0];",
+                "object.__cameraDrops3D.splash(eventsFunctionContext.getArgument(\"Count\"), false);"
+              ],
+              "parameterObjects": "Object",
+              "useStrict": true,
+              "eventsSheetExpanded": false
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object",
+              "supplementaryInformation": "CameraDrops3D::CameraDrops"
+            },
+            {
+              "description": "Number of drops",
+              "name": "Count",
+              "type": "expression"
+            }
+          ],
+          "objectGroups": []
+        },
+        {
+          "fullName": "Splash dirt",
+          "functionType": "Action",
+          "name": "SplashDirt",
+          "sentence": "Splash dirt _PARAM1_ times on the camera with _PARAM0_",
+          "description": "Splash dirt on the camera at once.",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const object = objects[0];",
+                "object.__cameraDrops3D.splash(eventsFunctionContext.getArgument(\"Count\"), true);"
+              ],
+              "parameterObjects": "Object",
+              "useStrict": true,
+              "eventsSheetExpanded": false
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object",
+              "supplementaryInformation": "CameraDrops3D::CameraDrops"
+            },
+            {
+              "description": "Number of splashes",
+              "name": "Count",
+              "type": "expression"
+            }
+          ],
+          "objectGroups": []
+        },
+        {
+          "fullName": "Clean the camera",
+          "functionType": "Action",
+          "name": "Clean",
+          "sentence": "Clean the camera of _PARAM0_",
+          "description": "Remove all the drops of water and dirt.",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const object = objects[0];",
+                "object.__cameraDrops3D.clear();"
+              ],
+              "parameterObjects": "Object",
+              "useStrict": true,
+              "eventsSheetExpanded": false
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object",
+              "supplementaryInformation": "CameraDrops3D::CameraDrops"
+            }
+          ],
+          "objectGroups": []
+        }
+      ],
+      "propertyDescriptors": [
+        {
+          "value": "12",
+          "type": "Number",
+          "label": "Drops of water per second",
+          "name": "WaterAmount",
+          "description": "0 for none.",
+          "group": "Water"
+        },
+        {
+          "value": "3.2",
+          "type": "Number",
+          "label": "Size of the drops",
+          "name": "DropSize",
+          "description": "In % of the height of the screen.",
+          "group": "Water"
+        },
+        {
+          "value": "4",
+          "type": "Number",
+          "label": "Duration of the drops",
+          "name": "DropLifespan",
+          "description": "In seconds.",
+          "group": "Water",
+          "unit": "Second"
+        },
+        {
+          "value": "0.6",
+          "type": "Number",
+          "label": "Refraction",
+          "name": "Refraction",
+          "description": "How much the drops change what is seen through them.",
+          "group": "Water"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "Splashes of dirt per second",
+          "name": "DirtAmount",
+          "description": "0 for none. Water washes the dirt away.",
+          "group": "Dirt"
+        },
+        {
+          "value": "2.6",
+          "type": "Number",
+          "label": "Size of the splashes",
+          "name": "DirtSize",
+          "description": "In % of the height of the screen.",
+          "group": "Dirt"
+        },
+        {
+          "value": "7",
+          "type": "Number",
+          "label": "Duration of the dirt",
+          "name": "DirtLifespan",
+          "description": "In seconds.",
+          "group": "Dirt",
+          "unit": "Second"
+        },
+        {
+          "value": "74;56;40",
+          "type": "Color",
+          "label": "Color of the dirt",
+          "name": "DirtColor",
+          "group": "Dirt"
+        },
+        {
+          "value": "0",
+          "type": "Number",
+          "label": "Wind",
+          "name": "Wind",
+          "description": "From 0 to 1: drops run down, or to the edges of the screen when the camera is fast.",
+          "group": "Water"
+        }
+      ]
+    }
+  ],
+  "author": ""
+}
