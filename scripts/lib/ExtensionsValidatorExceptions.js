@@ -596,6 +596,16 @@ const extensionsAllowedProperties = {
       runtimeSceneAllowedProperties: [],
       javaScriptObjectAllowedProperties: [],
     },
+    Clouds3D: {
+      gdjsAllowedProperties: [
+        '__clouds3DExtension',
+        '__terrain3DExtension',
+        'CustomRuntimeObject3D',
+      ],
+      gdjsEvtToolsAllowedProperties: [],
+      runtimeSceneAllowedProperties: [],
+      javaScriptObjectAllowedProperties: [],
+    },
     Road3D: {
       gdjsAllowedProperties: [
         '__road3DExtension',
