@@ -158,7 +158,11 @@
             "    void main() {",
             "        vec3 large = texture2D(billows, vPosition / shape.x + drift.xy).rgb;",
             "        vec3 small = texture2D(billows, vPosition / (shape.x * 0.31) + drift.zw).rgb;",
-            "        vec3 tiny = texture2D(billows, vPosition / (shape.x * 0.083) + drift.zw * 1.9).rgb;",
+            "        #ifdef HIGH_DETAIL",
+            "            vec3 tiny = texture2D(billows, vPosition / (shape.x * 0.083) + drift.zw * 1.9).rgb;",
+            "        #else",
+            "            vec3 tiny = vec3(0.5);",
+            "        #endif",
             "        vec3 position = vec3(vPosition, vHeight);",
             "        vec3 toView = viewPosition - position;",
             "        float viewDistance = length(toView);",
@@ -182,6 +186,7 @@
             "        // The light goes through the clouds: their dark side is never black.",
             "        float light = clamp(dot(normal, sunDirection) * 0.62 + 0.42, 0.0, 1.0);",
             "        light = light * (0.3 + 0.7 * occlusion) * 1.3;",
+            "        #ifdef HIGH_DETAIL",
             "        // Billows shade the ones behind them, on a long distance when the sun is low.",
             "        vec2 sunWay = normalize(sunDirection.xy + 0.0001);",
             "        float sunSlope = sunDirection.z / max(length(sunDirection.xy), 0.05);",
@@ -192,6 +197,9 @@
             "            higher = max(higher, (height - large.r) * 0.78 * shape.y - reach * shape.x * sunSlope * 1.5);",
             "        }",
             "        light *= 1.0 - 0.7 * smoothstep(0.02 * shape.y, 0.5 * shape.y, higher);",
+            "        #else",
+            "        light *= 0.8;",
+            "        #endif",
             "        float towardSun = clamp(dot(-toView, sunDirection), 0.0, 1.0);",
             "        float lining = pow(towardSun, 7.0) * (0.35 + 0.65 * (1.0 - occlusion)) * 1.1 + pow(towardSun, 60.0) * 0.8;",
             "        vec3 color = cloudColor * (shadeColor * (0.35 + 0.65 * occlusion) + sunColor * light) + sunColor * lining * 0.55;",
@@ -263,6 +271,12 @@
             "        uniforms.cloudColor.value.set(gdjs.rgbOrHexStringToNumber(object._getColor()));",
             "        uniforms.shadeColor.value.set(gdjs.rgbOrHexStringToNumber(object._getShadeColor()));",
             "        uniforms.cloudOpacity.value = clamp(object._getOpacityRatio(), 0, 1);",
+            "        const isDetailed = object._getDetail() !== 'Low';",
+            "        if (this.isDetailed !== isDetailed) {",
+            "            this.isDetailed = isDetailed;",
+            "            this.material.defines = isDetailed ? { HIGH_DETAIL: '' } : {};",
+            "            this.material.needsUpdate = true;",
+            "        }",
             "        this._updateGeometry();",
             "    }",
             "",
@@ -270,7 +284,7 @@
             "        const { object } = this;",
             "        const width = object.getWidth();",
             "        const height = object.getHeight();",
-            "        const segments = clamp(Math.round(object._getSegmentCount()), 4, 250);",
+            "        const segments = clamp(Math.round(object._getSegmentCount() * (this.isDetailed ? 1 : 0.6)), 4, 250);",
             "        const key = [width, height, segments].join('|');",
             "        if (key === this.geometryKey) return;",
             "        this.geometryKey = key;",
@@ -683,6 +697,40 @@
             }
           ],
           "objectGroups": []
+        },
+        {
+          "fullName": "Detail of the clouds",
+          "functionType": "Action",
+          "name": "SetDetailed",
+          "sentence": "Draw the clouds of _PARAM0_ with a high detail: _PARAM1_",
+          "description": "Draw the clouds with a high or a low detail. A low detail is much faster: use it on phones.",
+          "events": [
+            {
+              "type": "BuiltinCommonInstructions::JsCode",
+              "inlineCode": [
+                "const object = objects[0];",
+                "object._setDetail(eventsFunctionContext.getArgument(\"IsDetailed\") ? \"High\" : \"Low\");",
+                "object.__cloudSea3D.updateFromProperties();"
+              ],
+              "parameterObjects": "Object",
+              "useStrict": true,
+              "eventsSheetExpanded": false
+            }
+          ],
+          "parameters": [
+            {
+              "description": "Object",
+              "name": "Object",
+              "type": "object",
+              "supplementaryInformation": "Clouds3D::SeaOfClouds"
+            },
+            {
+              "description": "High detail",
+              "name": "IsDetailed",
+              "type": "yesorno"
+            }
+          ],
+          "objectGroups": []
         }
       ],
       "propertyDescriptors": [
@@ -749,6 +797,24 @@
           "name": "WindAngle",
           "group": "Wind",
           "unit": "DegreeAngle"
+        },
+        {
+          "value": "High",
+          "type": "Choice",
+          "label": "Detail",
+          "name": "Detail",
+          "description": "Low is much faster: use it on phones.",
+          "group": "Performance",
+          "choices": [
+            {
+              "label": "High: small billows, and shadows between them",
+              "value": "High"
+            },
+            {
+              "label": "Low",
+              "value": "Low"
+            }
+          ]
         },
         {
           "value": "160",
