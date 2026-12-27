@@ -10,7 +10,7 @@
   "name": "Terrain3D",
   "previewIconUrl": "https://asset-resources.gdevelop.io/public-resources/Icons/10e0a26c0d500830dfe23b94138beb0ef61607ba62bca05a5aa5c849777f1b06_terrain.svg",
   "shortDescription": "A ground with hills and valleys that can be sculpted and painted in the editor, with collisions.",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": [
     "A 3D terrain object for open worlds, adventure or racing games: hills, mountains, islands or valleys, with painted layers of grass, dirt, rock or sand.",
     "",
@@ -3437,6 +3437,7 @@
             "// Height, random number, and order in which blades disappear with the distance (from 1 to 0).",
             "attribute vec3 grassShape;",
             "uniform float grassFadeDistance;",
+            "uniform float grassThinningLength;",
             "// The tint of the ground at the root (linear, from 0 to 1).",
             "attribute vec3 grassGroundTint;",
             "uniform mat3 grassWorldToLocal;",
@@ -3455,7 +3456,8 @@
             "// moved back in the (scaled) object space.",
             "float bladeHeight = position.z;",
             "float grassAngle = grassRoot.w;",
-            "float grassVisiblePart = clamp(2.0 - 2.0 * distance((modelMatrix * vec4(grassRoot.xyz, 1.0)).xyz, cameraPosition) / grassFadeDistance, 0.0, 1.0);",
+            "float grassVisiblePart = clamp(",
+            "  (grassFadeDistance - distance((modelMatrix * vec4(grassRoot.xyz, 1.0)).xyz, cameraPosition)) / grassThinningLength, 0.0, 1.0);",
             "// Blades get thinner before they disappear, instead of popping out.",
             "float bladeWidth = position.x * grassBladeWidth * clamp((grassVisiblePart * 1.15 - grassShape.z) / 0.15, 0.0, 1.0);",
             "vec3 blade = vec3(",
@@ -3539,6 +3541,7 @@
             "            grassBladeWidth: { value: 1 },",
             "            grassTime: { value: 0 },",
             "            grassFadeDistance: { value: 1 },",
+            "            grassThinningLength: { value: 1 },",
             "            grassWindStrength: { value: 1 },",
             "            grassWindSpeed: { value: 1 },",
             "            grassBenders: { value: Array.from({ length: MAX_BENDING_OBJECTS }, () => new THREE.Vector4()) },",
@@ -3837,13 +3840,18 @@
             "        this._updateChunksAroundCamera();",
             "        const chunkReach = (CHUNK_SIZE * Math.SQRT1_2) / getWorldScale(this.object);",
             "        this.uniforms.grassFadeDistance.value = fadeDistance;",
+            "        const thinningLength = Math.max(",
+            "            Math.min(this.object._getThinningLength() / getWorldScale(this.object), fadeDistance),",
+            "            0.00001",
+            "        );",
+            "        this.uniforms.grassThinningLength.value = thinningLength;",
             "        for (const chunk of this.chunks.values()) {",
             "            if (!chunk) continue;",
             "            // From the nearest blades of the chunk: the shader then hides each blade according to its own distance.",
             "            const distance =",
             "                this._chunkPosition.copy(chunk.center).applyMatrix4(this.group.matrixWorld).distanceTo(this._cameraPosition) -",
             "                chunkReach;",
-            "            const density = gdjs.evtTools.common.clamp((fadeDistance - distance) / (fadeDistance * 0.5), 0, 1);",
+            "            const density = gdjs.evtTools.common.clamp((fadeDistance - distance) / thinningLength, 0, 1);",
             "            chunk.mesh.visible = density > 0;",
             "            chunk.mesh.geometry.instanceCount = Math.ceil(chunk.blades * Math.min(density * 1.15, 1));",
             "        }",
@@ -3913,12 +3921,6 @@
             "// hide more copies out of the screen.",
             "const MIN_CHUNK_SIZE = 500;",
             "const MAX_CHUNK_SIZE = 2000;",
-            "// Copies fade in over this part of the draw distance, instead of popping up.",
-            "const FADE_PART = 0.2;",
-            "// The part of the draw distance where there are fewer and fewer copies.",
-            "const SPARSE_PART = 0.4;",
-            "// The part of the far model distance where a copy goes from a model to the other.",
-            "const MODEL_BLEND_PART = 0.12;",
             "const MAX_COPIES = 200000;",
             "// Cells of the grid where a copy can be placed, when only a small part of the object is painted.",
             "const MAX_CELLS = 1600000;",
@@ -4116,7 +4118,11 @@
             "",
             "const fadeShaderDeclarations = `",
             "uniform float scatterDrawDistance;",
+            "// Lengths of the transitions, in 3D world units like the distances. They are never 0.",
+            "uniform float scatterFadeLength;",
+            "uniform float scatterThinningLength;",
             "uniform float scatterFarModelDistance;",
+            "uniform float scatterTransitionLength;",
             "uniform float scatterTime;",
             "uniform float scatterWind;",
             "varying float scatterVisibility;",
@@ -4154,12 +4160,11 @@
             "}",
             "// Copies don't all disappear at the same distance: plants get sparser instead of ending on a line.",
             "float scatterRandom = fract(sin(dot(floor(scatterCopyPosition.xy * 64.0), vec2(0.129898, 0.78233))) * 43758.5453);",
-            "float scatterLastDistance = scatterDrawDistance * (1.0 - ${SPARSE_PART} * scatterRandom);",
-            "scatterVisibility = clamp((scatterLastDistance - scatterDistance) / (scatterDrawDistance * ${FADE_PART}), 0.0, 1.0);",
+            "float scatterLastDistance = scatterDrawDistance - scatterThinningLength * scatterRandom;",
+            "scatterVisibility = clamp((scatterLastDistance - scatterDistance) / scatterFadeLength, 0.0, 1.0);",
             "transformed *= step(0.0001, scatterVisibility);",
             "#if defined( SCATTER_NEAR_MODEL ) || defined( SCATTER_FAR_MODEL )",
-            "scatterFarModelPart = clamp(",
-            "  (scatterDistance / max(scatterFarModelDistance, 0.0001) - ${1 - MODEL_BLEND_PART}) / ${MODEL_BLEND_PART}, 0.0, 1.0);",
+            "scatterFarModelPart = clamp((scatterDistance - scatterFarModelDistance) / scatterTransitionLength + 1.0, 0.0, 1.0);",
             "#ifdef SCATTER_NEAR_MODEL",
             "transformed *= 1.0 - step(1.0, scatterFarModelPart);",
             "#else",
@@ -4368,7 +4373,10 @@
             "        this.uniforms = {",
             "            // In 3D world units.",
             "            scatterDrawDistance: { value: 1 },",
+            "            scatterFadeLength: { value: 1 },",
+            "            scatterThinningLength: { value: 1 },",
             "            scatterFarModelDistance: { value: 0 },",
+            "            scatterTransitionLength: { value: 1 },",
             "            scatterTime: { value: 0 },",
             "            scatterWind: { value: 0 },",
             "            leafTranslucency: { value: 0 },",
@@ -4993,6 +5001,14 @@
             "        const worldScale = getWorldScale(this.object);",
             "        const drawDistance = Math.max(this.object._getDrawDistance(), 1) / worldScale;",
             "        this.uniforms.scatterDrawDistance.value = drawDistance;",
+            "        // A length of 0 is an immediate change: shaders divide by a tiny length.",
+            "        const getLength = (length, maxLength) => Math.max(Math.min(length / worldScale, maxLength), 0.00001);",
+            "        this.uniforms.scatterFadeLength.value = getLength(this.object._getFadeLength(), drawDistance);",
+            "        this.uniforms.scatterThinningLength.value = getLength(this.object._getThinningLength(), drawDistance / 2);",
+            "        this.uniforms.scatterTransitionLength.value = getLength(",
+            "            this.object._getTransitionLength(),",
+            "            Math.max(this.object._getFarModelDistance(), 0) / worldScale",
+            "        );",
             "        this._cameraPosition.setFromMatrixPosition(camera.matrixWorld);",
             "        for (const chunk of this.chunks) {",
             "            const distance = this._chunkPosition",
@@ -8044,9 +8060,18 @@
           "type": "Number",
           "unit": "Pixel",
           "label": "Fade distance",
-          "description": "Blades are less and less dense up to this distance from the camera, and hidden after.",
+          "description": "Blades farther than this distance from the camera are hidden.",
           "group": "Rendering",
           "name": "FadeDistance"
+        },
+        {
+          "value": "1250",
+          "type": "Number",
+          "unit": "Pixel",
+          "label": "Thinning length",
+          "description": "Blades are less and less dense over this length, before the fade distance. Higher values are faster. 0 to keep the same density up to the fade distance.",
+          "group": "Rendering",
+          "name": "ThinningLength"
         }
       ],
       "propertiesFolderStructure": {
@@ -8114,6 +8139,9 @@
             "children": [
               {
                 "propertyName": "FadeDistance"
+              },
+              {
+                "propertyName": "ThinningLength"
               }
             ]
           }
@@ -9134,9 +9162,27 @@
           "type": "Number",
           "unit": "Pixel",
           "label": "Draw distance",
-          "description": "Copies fade out before this distance from the camera, and are then hidden.",
+          "description": "Copies farther than this distance from the camera are hidden.",
           "group": "Rendering",
           "name": "DrawDistance"
+        },
+        {
+          "value": "500",
+          "type": "Number",
+          "unit": "Pixel",
+          "label": "Fade length",
+          "description": "Each copy fades in over this length when the camera comes closer. 0 to make copies appear at once.",
+          "group": "Rendering",
+          "name": "FadeLength"
+        },
+        {
+          "value": "3200",
+          "type": "Number",
+          "unit": "Pixel",
+          "label": "Thinning length",
+          "description": "Copies are fewer and fewer over this length, before the draw distance. Half of the draw distance at most. Higher values are faster. 0 to keep all the copies up to the draw distance.",
+          "group": "Rendering",
+          "name": "ThinningLength"
         },
         {
           "value": "",
@@ -9158,6 +9204,15 @@
           "description": "Copies farther than this distance from the camera are drawn with the far model.",
           "group": "Rendering",
           "name": "FarModelDistance"
+        },
+        {
+          "value": "150",
+          "type": "Number",
+          "unit": "Pixel",
+          "label": "Transition length to the far model",
+          "description": "The far model progressively replaces the model over this length, before the far model distance. 0 to change at once.",
+          "group": "Rendering",
+          "name": "TransitionLength"
         },
         {
           "type": "Number",
@@ -9311,7 +9366,16 @@
                 "propertyName": "DrawDistance"
               },
               {
+                "propertyName": "FadeLength"
+              },
+              {
+                "propertyName": "ThinningLength"
+              },
+              {
                 "propertyName": "FarModelDistance"
+              },
+              {
+                "propertyName": "TransitionLength"
               },
               {
                 "propertyName": "LeafTranslucency"
