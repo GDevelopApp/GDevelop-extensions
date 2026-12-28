@@ -606,6 +606,27 @@ const extensionsAllowedProperties = {
       runtimeSceneAllowedProperties: [],
       javaScriptObjectAllowedProperties: [],
     },
+    Rain3D: {
+      gdjsAllowedProperties: ['__rain3DExtension', 'CustomRuntimeObject3D'],
+      gdjsEvtToolsAllowedProperties: [],
+      runtimeSceneAllowedProperties: [],
+      javaScriptObjectAllowedProperties: [],
+    },
+    CameraDrops3D: {
+      gdjsAllowedProperties: [
+        '__cameraDrops3DExtension',
+        'CustomRuntimeObject3D',
+      ],
+      gdjsEvtToolsAllowedProperties: [],
+      runtimeSceneAllowedProperties: [],
+      javaScriptObjectAllowedProperties: [],
+    },
+    WetGround3D: {
+      gdjsAllowedProperties: ['__wetGround3DExtension', 'RuntimeScene'],
+      gdjsEvtToolsAllowedProperties: [],
+      runtimeSceneAllowedProperties: ['getTimeManager'],
+      javaScriptObjectAllowedProperties: [],
+    },
     Road3D: {
       gdjsAllowedProperties: [
         '__road3DExtension',
